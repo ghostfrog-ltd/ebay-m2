@@ -1,0 +1,55 @@
+{
+    "ghostfrog_ebay_insights_demand": {
+        "column": {
+            "id": true,
+            "category": true,
+            "model_key": true,
+            "condition_grade": true,
+            "sales_count": true,
+            "distinct_weeks": true,
+            "distinct_sellers": true,
+            "seller_known_sales": true,
+            "ended_sold": true,
+            "ended_unsold": true,
+            "sell_through_percent": true,
+            "median_days_to_sell": true,
+            "days_to_sell_samples": true,
+            "median_price": true,
+            "price_low": true,
+            "price_high": true,
+            "spread_basis": true,
+            "price_spread_percent": true,
+            "price_trend_percent": true,
+            "max_buy_price": true,
+            "profit_at_max_buy": true,
+            "roi_at_max_buy": true,
+            "score": true,
+            "first_sale_at": true,
+            "last_sale_at": true,
+            "days_covered": true,
+            "rebuilt_at": true
+        },
+        "index": {
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_SCORE": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_CATEGORY_SCORE": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_CONDITION_GRADE_SCORE": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_SALES_COUNT": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_SELL_THROUGH_PERCENT": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_DISTINCT_WEEKS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_EBAY_INSIGHTS_DEMAND_MODEL_KEY_CONDITION_GRADE": true
+        }
+    },
+    "ghostfrog_ebay_insights_state": {
+        "column": {
+            "name": true,
+            "value": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

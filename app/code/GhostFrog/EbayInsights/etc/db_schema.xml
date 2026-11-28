@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!--
+        Repeat Demand report: one row per model key and working condition grade. Rebuilt in full into a copy
+        of this table and swapped in by RENAME TABLE, so readers never see it empty or half built.
+    -->
+    <table name="ghostfrog_ebay_insights_demand" resource="default" engine="innodb" comment="Repeat demand report">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="category" nullable="false" length="64" comment="Category, the GhostFrog source"/>
+        <column xsi:type="varchar" name="model_key" nullable="false" length="255" comment="Model and variant key"/>
+        <column xsi:type="varchar" name="condition_grade" nullable="false" length="16" comment="Effective condition grade"/>
+        <column xsi:type="int" name="sales_count" unsigned="true" nullable="false" default="0" comment="Verified sales in the window"/>
+        <column xsi:type="smallint" name="distinct_weeks" unsigned="true" nullable="false" default="0" comment="ISO weeks with at least one sale"/>
+        <column xsi:type="int" name="distinct_sellers" unsigned="true" nullable="true" comment="Distinct sellers, null when no sale has a seller"/>
+        <column xsi:type="int" name="seller_known_sales" unsigned="true" nullable="false" default="0" comment="Sales with a known seller"/>
+        <column xsi:type="int" name="ended_sold" unsigned="true" nullable="false" default="0" comment="Ended auctions that sold, price verified or not"/>
+        <column xsi:type="int" name="ended_unsold" unsigned="true" nullable="false" default="0" comment="Ended auctions that did not sell"/>
+        <column xsi:type="decimal" name="sell_through_percent" precision="5" scale="1" nullable="true" comment="Sold over sold plus unsold"/>
+        <column xsi:type="decimal" name="median_days_to_sell" precision="8" scale="1" nullable="true" comment="Median days from listing to sale, Buy It Now only"/>
+        <column xsi:type="int" name="days_to_sell_samples" unsigned="true" nullable="false" default="0" comment="Buy It Now sales with a listing date"/>
+        <column xsi:type="decimal" name="median_price" precision="12" scale="2" nullable="false" comment="Median sold price in GBP"/>
+        <column xsi:type="decimal" name="price_low" precision="12" scale="2" nullable="false" comment="Lower quartile, or minimum when few sales"/>
+        <column xsi:type="decimal" name="price_high" precision="12" scale="2" nullable="false" comment="Upper quartile, or maximum when few sales"/>
+        <column xsi:type="varchar" name="spread_basis" nullable="false" length="8" comment="iqr or range"/>
+        <column xsi:type="decimal" name="price_spread_percent" precision="8" scale="1" nullable="false" comment="Spread over median price"/>
+        <column xsi:type="decimal" name="price_trend_percent" precision="8" scale="1" nullable="true" comment="Later half median against earlier half median"/>
+        <column xsi:type="decimal" name="max_buy_price" precision="12" scale="2" nullable="true" comment="Max safe buy at the median, ranking logic"/>
+        <column xsi:type="decimal" name="profit_at_max_buy" precision="12" scale="2" nullable="true" comment="Profit in GBP when bought at max buy"/>
+        <column xsi:type="decimal" name="roi_at_max_buy" precision="8" scale="1" nullable="true" comment="ROI percent when bought at max buy"/>
+        <column xsi:type="decimal" name="score" precision="5" scale="1" nullable="false" default="0" comment="Keeps coming back score, 0 to 100"/>
+        <column xsi:type="datetime" name="first_sale_at" nullable="false" on_update="false" comment="First sale in the window, UTC"/>
+        <column xsi:type="datetime" name="last_sale_at" nullable="false" on_update="false" comment="Last sale in the window, UTC"/>
+        <column xsi:type="smallint" name="days_covered" unsigned="true" nullable="false" default="0" comment="Days from first to last sale, inclusive"/>
+        <column xsi:type="datetime" name="rebuilt_at" nullable="false" on_update="false" comment="Rebuild time, UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_MODEL_KEY_CONDITION_GRADE">
+            <column name="model_key"/>
+            <column name="condition_grade"/>
+        </constraint>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_SCORE" indexType="btree">
+            <column name="score"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_CATEGORY_SCORE" indexType="btree">
+            <column name="category"/>
+            <column name="score"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_CONDITION_GRADE_SCORE" indexType="btree">
+            <column name="condition_grade"/>
+            <column name="score"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_SALES_COUNT" indexType="btree">
+            <column name="sales_count"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_SELL_THROUGH_PERCENT" indexType="btree">
+            <column name="sell_through_percent"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_INSIGHTS_DEMAND_DISTINCT_WEEKS" indexType="btree">
+            <column name="distinct_weeks"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_ebay_insights_state" resource="default" engine="innodb" comment="Insights rebuild state">
+        <column xsi:type="varchar" name="name" nullable="false" length="64" comment="Name"/>
+        <column xsi:type="text" name="value" nullable="true" comment="Value"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Updated at, UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="name"/>
+        </constraint>
+    </table>
+</schema>

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="GhostFrog_EbayInsights::insights" title="Insights" translate="title" module="GhostFrog_EbayInsights"
+             sortOrder="70" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_EbayInsights::insights"/>
+        <add id="GhostFrog_EbayInsights::demand" title="Repeat Demand" translate="title" module="GhostFrog_EbayInsights"
+             sortOrder="10" parent="GhostFrog_EbayInsights::insights" action="ghostfrog_insights/demand/index"
+             resource="GhostFrog_EbayInsights::demand"/>
+    </menu>
+</config>

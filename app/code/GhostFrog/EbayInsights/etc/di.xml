@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="ghostfrog_insights_rebuild_demand" xsi:type="object">GhostFrog\EbayInsights\Console\Command\RebuildDemand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\EbayInsights\Console\Command\RebuildDemand">
+        <arguments>
+            <argument name="rebuild" xsi:type="object">GhostFrog\EbayInsights\Model\Demand\Rebuild\Proxy</argument>
+        </arguments>
+    </type>
+</config>

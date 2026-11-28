@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_ebayinsights_demand_data_source" xsi:type="string">GhostFrog\EbayInsights\Model\ResourceModel\Grid\DemandCollection</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\EbayInsights\Model\ResourceModel\Grid\DemandCollection">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">ghostfrog_ebay_insights_demand</argument>
+            <argument name="resourceModel" xsi:type="string">GhostFrog\EbayInsights\Model\ResourceModel\Demand</argument>
+            <argument name="identifierName" xsi:type="string">id</argument>
+        </arguments>
+    </type>
+
+    <!-- The grid's keyword search matches words in the model key instead of MySQL full-text. -->
+    <virtualType name="GhostFrogInsightsDemandFilterPool" type="Magento\Framework\View\Element\UiComponent\DataProvider\FilterPool">
+        <arguments>
+            <argument name="appliers" xsi:type="array">
+                <item name="regular" xsi:type="object">Magento\Framework\View\Element\UiComponent\DataProvider\RegularFilter</item>
+                <item name="fulltext" xsi:type="object">GhostFrog\EbayInsights\Model\ResourceModel\Grid\ModelSearch</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GhostFrogInsightsDemandReporting" type="Magento\Framework\View\Element\UiComponent\DataProvider\Reporting">
+        <arguments>
+            <argument name="filterPool" xsi:type="object">GhostFrogInsightsDemandFilterPool</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GhostFrogInsightsDemandDataProvider" type="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider">
+        <arguments>
+            <argument name="reporting" xsi:type="object">GhostFrogInsightsDemandReporting</argument>
+        </arguments>
+    </virtualType>
+</config>

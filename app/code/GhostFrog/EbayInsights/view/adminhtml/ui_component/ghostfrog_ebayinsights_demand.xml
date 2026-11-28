@@ -1,0 +1,291 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_ebayinsights_demand.ghostfrog_ebayinsights_demand_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="rebuild" class="GhostFrog\EbayInsights\Block\Adminhtml\Demand\RebuildButton"/>
+        </buttons>
+        <spinner>ghostfrog_ebayinsights_demand_columns</spinner>
+        <deps>
+            <dep>ghostfrog_ebayinsights_demand.ghostfrog_ebayinsights_demand_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_ebayinsights_demand_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_EbayInsights::demand</aclResource>
+        <dataProvider class="GhostFrogInsightsDemandDataProvider" name="ghostfrog_ebayinsights_demand_data_source">
+            <settings>
+                <requestFieldName>id</requestFieldName>
+                <primaryFieldName>id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filterSearch name="fulltext">
+            <settings>
+                <placeholder translate="true">Search model / variant, e.g. iphone 13 128</placeholder>
+            </settings>
+        </filterSearch>
+        <exportButton name="export_button"/>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_ebayinsights_demand_columns">
+        <selectionsColumn name="ids" sortOrder="0">
+            <settings>
+                <indexField>id</indexField>
+            </settings>
+        </selectionsColumn>
+        <column name="category" component="Magento_Ui/js/grid/columns/select" sortOrder="10">
+            <settings>
+                <options class="GhostFrog\EbayInsights\Model\Source\Categories"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Category</label>
+            </settings>
+        </column>
+        <column name="model_key" sortOrder="20">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Model / Variant</label>
+            </settings>
+        </column>
+        <column name="condition_grade" component="Magento_Ui/js/grid/columns/select" sortOrder="30">
+            <settings>
+                <options class="GhostFrog\EbayInsights\Model\Source\Grades"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Grade</label>
+            </settings>
+        </column>
+        <column name="score" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="40">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Score 0-100 = 100 × volume^0.30 × regularity^0.25 × sellers^0.15 × sell-through^0.15 × stability^0.15. Volume = 1 − e^(−sales/10). Regularity = weeks with a sale ÷ weeks in the window. Sellers = 1 − e^(−distinct sellers/5). Sell-through = sell-through % ÷ 100. Stability = 1 ÷ (1 + spread% ÷ 100 + |trend%| ÷ 100). Unknown sellers or sell-through count as 0.5.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <sorting>desc</sorting>
+                <label translate="true">Score</label>
+            </settings>
+        </column>
+        <column name="sales_count" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="50">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Verified sales of working items in the window, one per eBay item.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Verified Sales</label>
+            </settings>
+        </column>
+        <column name="distinct_weeks" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="60">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">ISO weeks in the window with at least one verified sale.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Weeks With a Sale</label>
+            </settings>
+        </column>
+        <column name="distinct_sellers" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="70">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Different sellers among the verified sales. Blank when no sale has a seller recorded (we only record sellers from Aug 2026).</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Distinct Sellers</label>
+            </settings>
+        </column>
+        <column name="seller_known_sales" sortOrder="80">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Sales With Seller</label>
+            </settings>
+        </column>
+        <column name="sell_through_percent" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="90">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Auctions only: ended auctions that sold (verified price, or sold at an unverified price) over all ended auctions in the window. Buy It Now is left out because most Buy It Now listings that disappear are never checked, so their unsold side is missing.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Sell-Through %</label>
+            </settings>
+        </column>
+        <column name="ended_sold" sortOrder="100">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Ended Sold</label>
+            </settings>
+        </column>
+        <column name="ended_unsold" sortOrder="110">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Ended Unsold</label>
+            </settings>
+        </column>
+        <column name="median_days_to_sell" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="120">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Median days from the listing going up to the sale, Buy It Now sales only (an auction just measures how long it ran). A relisted item restarts the clock. Blank when no Buy It Now sale has a listing date.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Median Days to Sell</label>
+            </settings>
+        </column>
+        <column name="days_to_sell_samples" sortOrder="130">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Days-to-Sell Sales</label>
+            </settings>
+        </column>
+        <column name="median_price" sortOrder="140">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Median Price</label>
+            </settings>
+        </column>
+        <column name="price_low" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="150">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Lower quartile price from 8 sales; minimum below that (see Spread Basis).</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Price Low</label>
+            </settings>
+        </column>
+        <column name="price_high" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="160">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Upper quartile price from 8 sales; maximum below that (see Spread Basis).</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Price High</label>
+            </settings>
+        </column>
+        <column name="spread_basis" sortOrder="170">
+            <settings>
+                <filter>text</filter>
+                <visible>false</visible>
+                <label translate="true">Spread Basis</label>
+            </settings>
+        </column>
+        <column name="price_spread_percent" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="180">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">(Price high - price low) / median price.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Spread %</label>
+            </settings>
+        </column>
+        <column name="price_trend_percent" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="190">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Median of the later half of the sales against the earlier half, in sale order. Blank below 6 sales.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Trend %</label>
+            </settings>
+        </column>
+        <column name="max_buy_price" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="200">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Most you can pay and still meet the source profit and ROI targets, exactly as the Opportunities ranking works it out: 365-day comps median, eBay fees, postage, packaging reserve and Buyer Protection. Blank when the ranking would not value it (too few comps).</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Max Buy</label>
+            </settings>
+        </column>
+        <column name="profit_at_max_buy" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="210">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Profit after fees, postage and packaging reserve if bought at Max Buy. Close to the source profit target by design.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Profit at Max Buy</label>
+            </settings>
+        </column>
+        <column name="roi_at_max_buy" sortOrder="220">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">ROI % at Max Buy</label>
+            </settings>
+        </column>
+        <column name="days_covered" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="230">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="tooltip" xsi:type="string" translate="true">Days from the first to the last sale in the window. Low means the result rests on a short stretch of data.</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Days Covered</label>
+            </settings>
+        </column>
+        <column name="first_sale_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="240">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <visible>false</visible>
+                <label translate="true">First Sale</label>
+            </settings>
+        </column>
+        <column name="last_sale_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="250">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <visible>false</visible>
+                <label translate="true">Last Sale</label>
+            </settings>
+        </column>
+        <column name="rebuilt_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="260">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Last Rebuilt At</label>
+            </settings>
+        </column>
+    </columns>
+</listing>

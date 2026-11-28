@@ -1,0 +1,30 @@
+<?php
+/** @var \GhostFrog\EbayInsights\Block\Adminhtml\Demand\Status $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$rebuilt = $block->lastRebuilt();
+?>
+<div class="message message-info" style="margin-bottom: 1rem">
+    <div>
+        <?php if ($rebuilt === null): ?>
+            <strong><?= $escaper->escapeHtml(__('Not built yet.')) ?></strong>
+            <?= $escaper->escapeHtml(__('Click "Rebuild now", or wait for the nightly rebuild.')) ?>
+        <?php else: ?>
+            <strong><?= $escaper->escapeHtml(__('Last rebuilt at %1', $rebuilt)) ?></strong>
+            (<?= $escaper->escapeHtml(__('%1 rows in %2s', $block->rows(), $block->seconds())) ?>).
+        <?php endif; ?>
+        <?php if ($block->pending()): ?>
+            <?= $escaper->escapeHtml(__('A rebuild is queued.')) ?>
+        <?php elseif ($block->running()): ?>
+            <?= $escaper->escapeHtml(__('A rebuild is running.')) ?>
+        <?php endif; ?>
+        <?= $escaper->escapeHtml(__('Verified sales of working items (grades A–C) over the last %1 days. Faulty, unconfirmed and best-offer prices are left out.', $block->windowDays())) ?>
+    </div>
+    <div style="margin-top: .5rem; font-size: 1.2rem">
+        <?= $escaper->escapeHtml($block->scoreFormula()) ?>
+    </div>
+    <?php if ($error = $block->error()): ?>
+        <div style="margin-top: .5rem; color: #e22626">
+            <?= $escaper->escapeHtml(__('Last rebuild failed: %1', $error)) ?>
+        </div>
+    <?php endif; ?>
+</div>
