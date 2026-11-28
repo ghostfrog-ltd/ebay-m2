@@ -20,6 +20,20 @@ class Builder
      */
     public const OUTCOMES_FROM = '2026-08-28 00:00:00';
 
+    /**
+     * Max Buy also needs this many verified sales in the report's own window, on top of the ranking's
+     * 365-day comps minimum, so an item with one recent sale gets no buy price.
+     */
+    public const MAX_BUY_MIN_SALES = 5;
+
+    /**
+     * A Max Buy under this share of the resale median means fees, postage and the fixed profit target eat
+     * most of the sale price, and you would have to buy at 75%+ off to hit it. That is no real margin, so it
+     * is shown as 0 with no profit or ROI. Otherwise ROI (target profit / a tiny Max Buy) reads in the
+     * hundreds or thousands and sorts to the top.
+     */
+    public const MAX_BUY_MIN_SHARE = 0.25;
+
     public function __construct(
         private readonly Source $source,
         private readonly Calculator $calculator,
@@ -44,7 +58,8 @@ class Builder
     /**
      * Max buy, and profit and ROI when bought at it, exactly as the Opportunities ranking would value the item:
      * core's comps median (with the configured resale basis), the source's fees, postage and targets, and the
-     * packaging reserve. Null where the ranking would not value it (too few comps for the source).
+     * packaging reserve. Null where the ranking would not value it (too few comps for the source) or where the
+     * window has fewer than MAX_BUY_MIN_SALES sales. 0, with no profit or ROI, where there is no real margin.
      */
     private function withPricing(array $rows, ?array $modelKeys): array
     {
@@ -54,7 +69,7 @@ class Builder
         foreach ($rows as &$row) {
             $comp = $comps[$row['model_key']][$row['condition_grade']] ?? null;
             $settings = $sources[$row['category']] ?? [];
-            if ($comp === null) {
+            if ($comp === null || $row['sales_count'] < self::MAX_BUY_MIN_SALES) {
                 continue;
             }
             [$median] = ResaleBasis::median($comp, $basis);
@@ -63,7 +78,7 @@ class Builder
                 continue;
             }
             $maxBuy = (float)$this->pricing->calculate($median, $median, $settings)['max_safe_buy'];
-            if ($maxBuy <= 0) {
+            if (!self::hasMargin($maxBuy, $median)) {
                 $row['max_buy_price'] = 0.0;
                 continue;
             }
@@ -73,5 +88,10 @@ class Builder
             $row['roi_at_max_buy'] = round((float)$atMax['expected_roi_percent'], 1);
         }
         return $rows;
+    }
+
+    public static function hasMargin(float $maxBuy, float $resaleMedian): bool
+    {
+        return $maxBuy > 0 && $maxBuy >= self::MAX_BUY_MIN_SHARE * $resaleMedian;
     }
 }

@@ -11,6 +11,12 @@ namespace GhostFrog\EbayInsights\Model\Demand;
 final class Calculator
 {
     /**
+     * Fewer ended auctions than this and sell-through is left blank: with a handful of endings, most of them
+     * sales, it reads 100% without meaning anything.
+     */
+    public const SELL_THROUGH_MIN_ENDINGS = 10;
+
+    /**
      * @param iterable<array{item_id: string, model_key: string, condition_grade: string, category: string,
      *     final_price: float|string, end_time: string, sale_type: ?string, seller: ?string, created_at: ?string}> $sales
      *     Verified sales, one per eBay item.
@@ -72,7 +78,8 @@ final class Calculator
 
         $sold = $verifiedSinceOutcomes + (int)($outcome['sold'] ?? 0);
         $unsold = (int)($outcome['unsold'] ?? 0);
-        $sellThrough = $sold + $unsold > 0 ? round(100 * $sold / ($sold + $unsold), 1) : null;
+        $sellThrough = $sold + $unsold >= self::SELL_THROUGH_MIN_ENDINGS
+            ? round(100 * $sold / ($sold + $unsold), 1) : null;
         $spread = Statistics::spread($prices);
         $trend = Statistics::trend($timeline);
         $distinctSellers = $sellerKnown > 0 ? count($sellers) : null;

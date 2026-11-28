@@ -44,21 +44,33 @@ final class CalculatorTest extends TestCase
             self::sale('k', 'B', 90, '2026-09-20 10:00:00'),
             // Buy It Now: counted as a sale, but not in sell-through.
             self::sale('k', 'B', 95, '2026-09-19 10:00:00', ['sale_type' => 'bin']),
-        ], ['k' => ['B' => ['sold' => 1, 'unsold' => 4]]], 13, '2026-08-28 00:00:00', self::NOW);
+        ], ['k' => ['B' => ['sold' => 1, 'unsold' => 6]]], 13, '2026-08-28 00:00:00', self::NOW);
 
         $row = $rows[0];
         self::assertSame(5, $row['sales_count']);
         self::assertSame(3, $row['distinct_weeks']);
         self::assertSame(2, $row['distinct_sellers']);
         self::assertSame(3, $row['seller_known_sales']);
-        // Three verified auction sales since outcomes began plus one unverified, against four unsold.
+        // Three verified auction sales since outcomes began plus one unverified, against six unsold.
         self::assertSame(4, $row['ended_sold']);
-        self::assertSame(4, $row['ended_unsold']);
-        self::assertSame(50.0, $row['sell_through_percent']);
+        self::assertSame(6, $row['ended_unsold']);
+        self::assertSame(40.0, $row['sell_through_percent']);
         self::assertSame(100.0, $row['median_price']);
         self::assertSame('range', $row['spread_basis']);
         self::assertSame(51, $row['days_covered']);
         self::assertSame(self::NOW, $row['rebuilt_at']);
+    }
+
+    public function testNoSellThroughFromFewerThanTenEndings(): void
+    {
+        $rows = (new Calculator())->rows([
+            self::sale('k', 'B', 100, '2026-09-01 10:00:00'),
+            self::sale('k', 'B', 100, '2026-09-08 10:00:00'),
+        ], ['k' => ['B' => ['sold' => 0, 'unsold' => 7]]], 13, '2026-08-28 00:00:00', self::NOW);
+
+        // Nine endings: blank rather than a figure that rests on almost nothing.
+        self::assertSame(9, $rows[0]['ended_sold'] + $rows[0]['ended_unsold']);
+        self::assertNull($rows[0]['sell_through_percent']);
     }
 
     public function testDaysToSellUseBuyItNowSalesOnly(): void

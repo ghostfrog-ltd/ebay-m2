@@ -128,7 +128,7 @@
         <column name="sell_through_percent" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="90">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="tooltip" xsi:type="string" translate="true">Auctions only: ended auctions that sold (verified price, or sold at an unverified price) over all ended auctions in the window. Buy It Now is left out because most Buy It Now listings that disappear are never checked, so their unsold side is missing.</item>
+                    <item name="tooltip" xsi:type="string" translate="true">Auctions only: ended auctions that sold (verified price, or sold at an unverified price) over all ended auctions in the window. Blank below 10 ended auctions, where it would read 100% without meaning anything. Buy It Now is left out because most Buy It Now listings that disappear are never checked, so their unsold side is missing.</item>
                 </item>
             </argument>
             <settings>
@@ -153,7 +153,7 @@
         <column name="median_days_to_sell" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="120">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="tooltip" xsi:type="string" translate="true">Median days from the listing going up to the sale, Buy It Now sales only (an auction just measures how long it ran). A relisted item restarts the clock. Blank when no Buy It Now sale has a listing date.</item>
+                    <item name="tooltip" xsi:type="string" translate="true">Median days from the listing going up to the sale, Buy It Now sales only (an auction just measures how long it ran). Sources we only collect auctions from, such as graphics cards and CPUs, have none. A relisted item restarts the clock. Blank when no Buy It Now sale has a listing date.</item>
                 </item>
             </argument>
             <settings>
@@ -228,7 +228,7 @@
         <column name="max_buy_price" component="GhostFrog_EbayInsights/js/grid/columns/tooltip" sortOrder="200">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="tooltip" xsi:type="string" translate="true">Most you can pay and still meet the source profit and ROI targets, exactly as the Opportunities ranking works it out: 365-day comps median, eBay fees, postage, packaging reserve and Buyer Protection. Blank when the ranking would not value it (too few comps).</item>
+                    <item name="tooltip" xsi:type="string" translate="true">Most you can pay and still meet the source profit and ROI targets, exactly as the Opportunities ranking works it out: 365-day comps median, eBay fees, postage, packaging reserve and Buyer Protection. Blank when the ranking would not value it (too few 365-day comps) or there are fewer than 5 verified sales in this report's window. 0 when there is no real margin: under 25% of the resale median, where you would need to buy at 75%+ off.</item>
                 </item>
             </argument>
             <settings>
