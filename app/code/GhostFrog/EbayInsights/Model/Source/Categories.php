@@ -7,7 +7,7 @@ namespace GhostFrog\EbayInsights\Model\Source;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Data\OptionSourceInterface;
 
-/** Categories present in the report. */
+/** Categories in the report whose source is enabled. */
 class Categories implements OptionSourceInterface
 {
     public function __construct(private readonly ResourceConnection $resource)
@@ -18,7 +18,10 @@ class Categories implements OptionSourceInterface
     {
         $db = $this->resource->getConnection();
         $values = $db->fetchCol($db->select()->distinct()
-            ->from($this->resource->getTableName('ghostfrog_ebay_insights_demand'), ['category'])->order('category'));
+            ->from(['d' => $this->resource->getTableName('ghostfrog_ebay_insights_demand')], ['category'])
+            ->join(['s' => $this->resource->getTableName('ghostfrog_ebay_sources')],
+                's.domain = d.category AND s.enabled = 1', [])
+            ->order('d.category'));
         return array_map(static fn(string $value): array => ['value' => $value, 'label' => $value], $values);
     }
 }

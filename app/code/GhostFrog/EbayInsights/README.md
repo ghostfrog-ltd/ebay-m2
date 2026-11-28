@@ -88,6 +88,10 @@ model keys, and call `Builder::rows($now, $keys)` to replace just those rows (de
 
 ## Grid
 
+Only sources that are **enabled** in GhostFrog_Ebay's Sources show, in the rows, the Category filter and
+the export. This is checked when the grid reads, so enabling or pausing a source shows at once without a
+rebuild; the rebuild still covers every source.
+
 Sortable on every column, default sort Score descending. Filters: category, grade, and ranges on every
 number (use "from" for minimum sales, score, sell-through %, weeks…). The keyword search matches every
 word in the model key ("iphone 13 128" finds `apple-iphone-13-128gb`); it uses LIKE rather than MySQL
