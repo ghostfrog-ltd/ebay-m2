@@ -274,6 +274,10 @@ final class Consoles extends Rule
             'sd card',
             'memory card',
             'video game',
+            // "Official Nintendo Licensed Product Switch 2 Joy-Con": Nintendo's own consoles are never
+            // "licensed products".
+            'licensed product',
+            'officially licensed',
         ]);
         return ($accessoryUnlessHardware && !$hardwareSignal);
     }
@@ -296,7 +300,13 @@ final class Consoles extends Rule
             'xbox game',
             'switch game',
             'nintendo switch game',
-        ])) {
+            // Magazine and shop demo discs ("PS3 OPSM Blu-Ray Demo ... Not For Resale") name the console and
+            // "Blu-Ray" but are software.
+            'demo disc',
+            'demo disk',
+            'not for resale',
+            'opsm',
+        ]) || self::search('\\bdemo\\b.{0,30}\\b(19|20)\\d\\d\\b', $text)) {
             return true;
         }
         $hardwareSignal = (self::containsAny($text, [

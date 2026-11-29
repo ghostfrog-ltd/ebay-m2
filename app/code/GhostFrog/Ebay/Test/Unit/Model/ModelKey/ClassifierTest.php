@@ -529,6 +529,36 @@ final class ClassifierTest extends TestCase
             [],
             'accessory-xbox-360-controller-official',
         ];
+        yield 'Licensed Switch 2 Joy-Con product is not a console' => [
+            'ebay-consoles',
+            'New Airex ILX2S398 Official Nintendo Licensed Product Switch 2 Joy-Con Japan',
+            [],
+            'accessory-switch-2-joy-con-third-party',
+        ];
+        yield 'Apple Watch band in the straps category is not a watch' => [
+            'ebay-apple',
+            'Genuine Apple Watch Ultra 2,3 Black Titanium Milanese Loop 49mm - Small',
+            ['Type' => 'Strap', 'Browse categoryPath' => 'Watch Straps|Mobile Phones & Communication|Smart Watch Accessories'],
+            'unknown',
+        ];
+        yield 'Apple Watch listed with a Type of Strap stays a watch' => [
+            'ebay-apple',
+            'Apple Watch Series 10 46mm Jet Black GPS - BNWB',
+            ['Type' => 'Strap'],
+            'apple-watch-series-10-46mm-gps',
+        ];
+        yield 'Apple Watch sold with a loop stays a watch' => [
+            'ebay-apple',
+            'Apple Watch Ultra 2 49mm Titanium Case with Alpine Loop GPS + Cellular',
+            ['Browse categoryPath' => 'Smart Watches|Mobile Phones & Communication'],
+            'apple-watch-ultra-2-49mm-cellular',
+        ];
+        yield 'PS3 magazine demo disc is not a console' => [
+            'ebay-consoles',
+            'PS3 OPSM Blu-Ray Demo 2009/12 Not For Resale PAL Good Condition',
+            [],
+            'unknown',
+        ];
         yield 'PS3 games bundle is not a console' => [
             'ebay-consoles',
             'Bundle of 10 Games for the Sony PS3 PlayStation 3 FREE POSTAGE',

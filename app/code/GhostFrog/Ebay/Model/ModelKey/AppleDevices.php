@@ -112,6 +112,14 @@ final class AppleDevices
 
     public function watch(array $attrs, string $title): string
     {
+        // Bands and boxes sit in eBay's "Smart Watch Accessories" category; their titles name the watch they
+        // fit ("Apple Watch Ultra 2 Black Titanium Milanese Loop 49mm - Small"). The seller's Type is no guide:
+        // whole watches are often listed with a Type of "Strap".
+        if (Evidence::any('~\b(?:watch straps|smart watch accessories)\b~',
+            Evidence::texts($attrs, '', 'Browse categoryPath', 'Trading PrimaryCategoryName'))
+        ) {
+            return 'unknown';
+        }
         $texts = Evidence::texts($attrs, $title, 'Model', 'Product Line', 'Series', 'MPN');
         $ids = Evidence::identifiers($texts);
         $models = [];

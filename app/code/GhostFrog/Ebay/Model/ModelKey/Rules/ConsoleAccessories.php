@@ -83,7 +83,7 @@ final class ConsoleAccessories extends Rule
     private const THIRD_PARTY = '\\b(?:power\\s*a|pdp|hori|8\\s?bitdo|gamesir|nacon|razer|turtle\\s+beach|afterglow|'
         . 'venom|snakebyte|orzly|nexigo|gamrombo|nyko|thrustmaster|steelseries|astro|hyperx|logitech|corsair|sades|'
         . 'kontrol\\s?freek|gameware|skull\\s*&\\s*co|playvital|dbrand|scuf|ghost|subsonic|bigben|compatible|generic|'
-        . 'unbranded|aftermarket|non[\\s-]?official|replica|clone)\\b';
+        . 'unbranded|aftermarket|non[\\s-]?official|replica|clone|licensed\\s+product|officially\\s+licensed|airex|eyelex)\\b';
 
     private const OFFICIAL = '\\b(?:official|genuine|oem|original|sony|microsoft|nintendo|dual\\s*sense|dual\\s*shock|'
         . 'xbox\\s+wireless\\s+controller)\\b';
