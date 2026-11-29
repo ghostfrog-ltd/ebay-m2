@@ -77,6 +77,8 @@ final class ObservationTest extends TestCase
             'estimatedAvailabilities' => [['estimatedAvailabilityStatus' => 'IN_STOCK']]] + $this->item();
         self::assertSame(1, $observation->fields(self::ID, $item, $now)['best_offer']);
         self::assertSame(0, $observation->fields(self::ID, $this->item(), $now)['best_offer']);
+        $auction = ['buyingOptions' => ['AUCTION', 'BEST_OFFER'], 'bidCount' => 0] + $this->item();
+        self::assertSame(0, $observation->fields(self::ID, $auction, $now)['best_offer']);
     }
 
     private function item(): array

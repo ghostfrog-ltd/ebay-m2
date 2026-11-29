@@ -140,10 +140,14 @@ final class ListingSummary
         };
     }
 
+    /**
+     * eBay also tags plain auctions with BEST_OFFER, but buyers can only make offers
+     * against a fixed price, so the flag counts only alongside FIXED_PRICE.
+     */
     public function bestOffer(array $item): bool
     {
         $options = array_map('strtoupper', array_filter((array)($item['buyingOptions'] ?? []), 'is_string'));
-        return in_array('BEST_OFFER', $options, true);
+        return in_array('BEST_OFFER', $options, true) && in_array('FIXED_PRICE', $options, true);
     }
 
     public function prices(array $item, string $saleType, bool $requireCurrency = false): array
