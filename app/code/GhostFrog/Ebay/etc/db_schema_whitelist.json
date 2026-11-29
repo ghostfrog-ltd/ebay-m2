@@ -663,5 +663,52 @@
         "constraint": {
             "PRIMARY": true
         }
+    },
+    "ghostfrog_ebay_research_listings": {
+        "column": {
+            "listing_id": true,
+            "research_source": true,
+            "seller": true,
+            "ships_from_country": true,
+            "ships_from_city": true,
+            "listing_started_at": true,
+            "chassis": true,
+            "part_type": true,
+            "first_found_at": true,
+            "last_found_at": true,
+            "last_snapshot_date": true,
+            "last_snapshot_status": true
+        },
+        "index": {
+            "IDX_0D965DDDF8F53F8AD64A762A3DEA260B": true,
+            "GHOSTFROG_EBAY_RESEARCH_LISTINGS_CHASSIS_PART_TYPE": true,
+            "GHOSTFROG_EBAY_RESEARCH_LISTINGS_SELLER": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_B2C54C2475DF499813A13D3951A45D0B": true
+        }
+    },
+    "ghostfrog_ebay_listing_snapshots": {
+        "column": {
+            "id": true,
+            "listing_id": true,
+            "snapshot_date": true,
+            "checked_at": true,
+            "status": true,
+            "availability_status": true,
+            "available_quantity": true,
+            "sold_quantity": true,
+            "remaining_quantity": true,
+            "price": true
+        },
+        "index": {
+            "GHOSTFROG_EBAY_LISTING_SNAPSHOTS_SNAPSHOT_DATE": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_EBAY_LISTING_SNAPSHOTS_LISTING_ID_SNAPSHOT_DATE": true,
+            "FK_4E794E250D443B4D48662CF3904B398C": true
+        }
     }
 }

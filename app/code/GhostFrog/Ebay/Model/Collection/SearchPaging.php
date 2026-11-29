@@ -73,6 +73,15 @@ final class SearchPaging
         return $pagesFetched >= $maxPages ? self::CAPPED : null;
     }
 
+    /** The reason a full-sweep search stops after a fetched page, or null to fetch the next one. */
+    public static function sweepStopReason(array $items, bool $hasNext, int $pagesFetched, int $maxPages): ?string
+    {
+        if ($items === [] || !$hasNext) {
+            return self::EXHAUSTED;
+        }
+        return $pagesFetched >= $maxPages ? self::CAPPED : null;
+    }
+
     /** Listings on a page that the previous run should already have seen. */
     public static function repeats(string $saleType, array $items, ?DateTimeImmutable $lastRun): int
     {

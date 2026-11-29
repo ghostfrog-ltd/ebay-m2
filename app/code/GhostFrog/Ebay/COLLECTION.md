@@ -222,6 +222,50 @@ measured against the key after item specifics. The listing therefore carries a
 A listing whose Trading lookup fails keeps the mark, so it can stay in the grid
 as pending but never alerts.
 
+### Research sources: 3D-printed RC parts
+
+A source whose definition in `SourceSearches` sets `'research' => true` collects
+research data only. It goes further than `collect_only`:
+
+- It never appears in Opportunities, gets no price checks and sends no alerts.
+  These are the `collect_only` exclusions, which research sources inherit.
+- Its sales are never sold comparables, so they also stay out of Repeat Demand.
+- Its listings get no early model key, Trading enrichment, condition checks or
+  final-price checks.
+
+`ebay-rc-3d` is the first one. It searches RC Model Vehicle Parts & Accs
+(182187) once a day for "3d printed" plus the common chassis and models, plus a
+few broad accessory searches. It drops the aircraft, boat, tank and drone leaf
+categories (`exclude_leaf_categories`). It covers Buy It Now listings located
+in the UK. Worldwide the same searches return about 11,000 listings, more than
+the daily Browse quota could snapshot. Each run reads every result
+(`full_sweep`, 200 per page), which costs about 30 Browse calls for about 1,300
+listings.
+
+Each listing a research search returns, including one another source collected
+first, gets a row in `ghostfrog_ebay_research_listings`. The row holds:
+
+- the seller and the ships-from country and city
+- the listing start date
+- the chassis and part type read from the title (`Model/Research/RcPrintParser`)
+
+Once per UTC day the snapshot job (cron at :25 each hour) calls Browse getItem
+for each tracked listing not yet read that day. It stores
+`estimatedAvailableQuantity`, `estimatedSoldQuantity` and the price in
+`ghostfrog_ebay_listing_snapshots`, one row per listing per day. Units sold in
+a week is today's `sold_quantity` minus the value from seven days earlier.
+
+These calls are logged as **Research daily snapshot** in API usage. The job is
+switched on and limited under **GhostFrog → eBay Configuration → Research
+Snapshots**: a daily cap (default 1,500) and a per-run batch. It pauses while
+fewer than **Browse Headroom to Keep** calls (default 600) remain above the
+discovery reserve, so opportunity price checks come first. A listing stops
+being tracked once eBay reports it ended or not found, or once no research
+search has returned it for 30 days.
+
+    ddev exec bin/magento ghostfrog:ebay:research:snapshot --dry-run
+    ddev exec bin/magento ghostfrog:ebay:research:snapshot --limit=50
+
 ## Sold comparables
 
 The GhostFrog eBay Comps indexer rebuilds the Magento comps table from the

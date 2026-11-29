@@ -52,6 +52,22 @@ class Source
         );
     }
 
+    /**
+     * SQL condition that is true unless the listing aliased $listingAlias belongs to a research source
+     * (SourceSearches::research()). Research listings stay out of comps, enrichment and final-price checks.
+     */
+    public static function notResearch(ResourceConnection $resource, string $listingAlias = 'a'): string
+    {
+        $db = $resource->getConnection();
+        return sprintf(
+            'NOT EXISTS (SELECT 1 FROM %s AS gf_research_source WHERE gf_research_source.id = %s.source_id'
+            . ' AND gf_research_source.domain IN (%s))',
+            $db->quoteIdentifier($resource->getTableName(self::TABLE)),
+            $listingAlias,
+            $db->quote(SourceSearches::research() ?: [''])
+        );
+    }
+
     /** Scalar subquery for the display colour of a listing's source, matched on source_id. */
     public static function colourOf(ResourceConnection $resource, string $listingAlias = 'a'): Expression
     {

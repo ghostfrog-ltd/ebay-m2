@@ -96,6 +96,7 @@ final class Queue
             ])
             ->where('queue.name = ?', $name)
             ->where('listing.id IS NULL OR ' . Source::activeListing($this->resource, 'listing'))
+            ->where('listing.id IS NULL OR ' . Source::notResearch($this->resource, 'listing'))
             ->order($order)
             ->limit($limit);
         if (count($order) > 2) {
@@ -130,10 +131,11 @@ final class Queue
     public function topUp(int $buffer): int
     {
         $db = $this->resource->getConnection();
-        $open = $db->select()
-            ->from(['m' => $this->resource->getTableName('queue_message')], [
-                'listing_id' => new \Magento\Framework\DB\Sql\Expression('CAST(m.body AS UNSIGNED)'),
-            ])
+        // Read the open deliveries' listing IDs first. Joining them to the listing table on the message body
+        // cannot use an index, so MySQL rescanned the open deliveries for every listing (12-18 minutes, with
+        // the listing table's metadata lock held throughout). There are only a few hundred open deliveries.
+        $open = array_values(array_unique(array_map('intval', $db->fetchCol($db->select()
+            ->from(['m' => $this->resource->getTableName('queue_message')], 'body')
             ->join(['s' => $this->resource->getTableName('queue_message_status')], 's.message_id = m.id', [])
             ->join(['q' => $this->resource->getTableName('queue')], 'q.id = s.queue_id', [])
             ->where('q.name = ?', self::NAME)
@@ -141,31 +143,35 @@ final class Queue
                 QueueManagement::MESSAGE_STATUS_NEW,
                 QueueManagement::MESSAGE_STATUS_IN_PROGRESS,
                 QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED,
-            ]);
-        $waiting = (int)$db->fetchOne($db->select()
-            ->from(['o' => $open], new \Magento\Framework\DB\Sql\Expression('COUNT(*)'))
-            ->join(['listing' => $this->listingTable()], 'listing.id = o.listing_id', [])
+            ])
+            ->where("m.body REGEXP '^[1-9][0-9]{0,18}$'")))));
+        $waiting = $open === [] ? 0 : (int)$db->fetchOne($db->select()
+            ->from(['listing' => $this->listingTable()], new \Magento\Framework\DB\Sql\Expression('COUNT(*)'))
+            ->where('listing.id IN (?)', $open)
             ->where(Source::activeListing($this->resource, 'listing')));
         if ($waiting >= $buffer) {
             return 0;
         }
 
-        $ids = $db->fetchCol($db->select()
+        $select = $db->select()
             ->from(['a' => $this->listingTable()], 'id')
-            ->joinLeft(['o' => $open], 'o.listing_id = a.id', [])
-            ->where('o.listing_id IS NULL')
             ->where("JSON_EXTRACT(a.raw_attrs, '$." . self::STATUS_KEY . "') IS NULL")
             ->where("a.status IN ('sold', 'live', 'unknown')")
             ->where("a.external_id REGEXP '^([0-9]{1,20}|v[12][|][0-9]{1,20}[|]0)$'")
             ->where('COALESCE(a.end_time, a.last_seen_at) >= UTC_TIMESTAMP() - INTERVAL 90 DAY')
             ->where(Source::activeListing($this->resource))
+            ->where(Source::notResearch($this->resource))
             ->order([
                 new \Magento\Framework\DB\Sql\Expression("a.status = 'sold' DESC"),
                 new \Magento\Framework\DB\Sql\Expression("a.status = 'live' DESC"),
                 new \Magento\Framework\DB\Sql\Expression('COALESCE(a.end_time, a.last_seen_at) ASC'),
                 'a.id ASC',
             ])
-            ->limit($buffer - $waiting));
+            ->limit($buffer - $waiting);
+        if ($open !== []) {
+            $select->where('a.id NOT IN (?)', $open);
+        }
+        $ids = $db->fetchCol($select);
         foreach ($ids as $id) {
             $this->enqueue((string)$id);
         }

@@ -6,6 +6,7 @@ namespace GhostFrog\Ebay\Model\Condition;
 
 use GhostFrog\Ebay\Model\Opportunities\Rows;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
+use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\MysqlMq\Model\QueueManagement;
@@ -33,7 +34,8 @@ final class Backfill
         }
         try {
             $db = $this->resource->getConnection();
-            $listings = $db->select()->from($this->resource->getTableName(Listing::TABLE), 'id');
+            $listings = $db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)], 'id')
+                ->where(Source::notResearch($this->resource));
             if ($listingId !== null) {
                 $listings->where('id = ?', $listingId);
             }

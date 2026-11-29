@@ -308,6 +308,28 @@
                     <comment>Still collected and their sales still recorded, but never ranked, queued or alerted on.</comment>
                 </field>
             </group>
+            <group id="research" translate="label" sortOrder="58" showInDefault="1">
+                <label>Research Snapshots</label>
+                <field id="snapshot_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Enable Daily Research Snapshots</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Reads each listing from research sources (such as ebay-rc-3d) once per UTC day with Browse getItem, storing quantity available and estimated sold. Needs Allow eBay API Calls.</comment>
+                </field>
+                <field id="snapshot_daily_cap" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Daily Snapshot Cap</label>
+                    <validate>validate-digits</validate>
+                    <comment>Most getItem calls per UTC day across all research listings.</comment>
+                </field>
+                <field id="snapshot_batch" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Snapshots per Hourly Run</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="snapshot_headroom" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Browse Headroom to Keep</label>
+                    <validate>validate-digits</validate>
+                    <comment>Snapshots pause while fewer Browse calls than this remain above the discovery reserve, so opportunity price checks and searches keep their share.</comment>
+                </field>
+            </group>
             <group id="opportunity_monitoring" translate="label" sortOrder="57" showInDefault="1">
                 <label>Opportunity Price Refresh and Alerts</label>
                 <field id="auction_24_hours" translate="label comment" type="text" sortOrder="10" showInDefault="1">

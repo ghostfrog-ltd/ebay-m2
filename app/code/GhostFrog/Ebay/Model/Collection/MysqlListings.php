@@ -9,6 +9,7 @@ use DateTimeZone;
 use GhostFrog\Ebay\Model\Enrichment\Queue;
 use GhostFrog\Ebay\Model\ModelKey\Classifier;
 use GhostFrog\Ebay\Model\ModelKey\Pending;
+use GhostFrog\Ebay\Model\Research\Store as ResearchStore;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Sql\Expression;
@@ -25,7 +26,8 @@ final class MysqlListings
         private readonly ResourceConnection $resource,
         private readonly LockManagerInterface $lock,
         private readonly Queue $enrichmentQueue,
-        private readonly Classifier $classifier
+        private readonly Classifier $classifier,
+        private readonly ResearchStore $research
     ) {
     }
 
@@ -99,6 +101,11 @@ final class MysqlListings
                 }
             }
 
+            if ($this->isResearch($source) && $rows !== []) {
+                // Every listing a research search returns is tracked, including one another source collected first.
+                $this->research->record($db, (string)$source['domain'], $rows, $seen);
+            }
+
             $live = ['status = ?' => 'live', 'COALESCE(finalized, 0) = 0'];
             if ($unavailable !== []) {
                 $db->update($listings, ['status' => 'unknown'], $live + [
@@ -142,15 +149,19 @@ final class MysqlListings
         if ($row['end_time'] !== null) {
             $row['end_time'] = $this->utcDateTime(new DateTimeImmutable($row['end_time']));
         }
+        $research = $this->isResearch($source);
         if (!$existing) {
-            $db->insert($table, $this->withEarlyKey($source, $row) + [
+            // Research listings are never valued, so they get no early key and no Trading enrichment.
+            $db->insert($table, ($research ? $row : $this->withEarlyKey($source, $row)) + [
                 'source' => isset(SourceSearches::DEFINITIONS[$source['domain']]['seller'])
                     ? $source['domain'] : $source['name'],
                 'source_id' => $source['id'],
                 'external_id' => $externalId,
                 'first_seen' => $seen,
             ]);
-            $this->enrichmentQueue->enqueue((string)$db->lastInsertId($table));
+            if (!$research) {
+                $this->enrichmentQueue->enqueue((string)$db->lastInsertId($table));
+            }
             return true;
         }
 
@@ -174,11 +185,16 @@ final class MysqlListings
             $row['raw_attrs'] = json_encode((object)array_replace((array)$attrs, $incoming), JSON_THROW_ON_ERROR);
         }
         // A blank key means the listing has never been classified; "unknown" is a finished answer.
-        if (trim((string)$existing['model_key']) === '') {
+        if (!$research && trim((string)$existing['model_key']) === '') {
             $row = $this->withEarlyKey($source, $row);
         }
         $db->update($table, $row, ['id = ?' => $existing['id']]);
         return true;
+    }
+
+    private function isResearch(array $source): bool
+    {
+        return !empty(SourceSearches::DEFINITIONS[(string)$source['domain']]['research']);
     }
 
     /**

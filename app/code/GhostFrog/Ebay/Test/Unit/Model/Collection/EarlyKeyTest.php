@@ -6,6 +6,7 @@ namespace GhostFrog\Ebay\Test\Unit\Model\Collection;
 
 use DateTimeImmutable;
 use GhostFrog\Ebay\Model\Collection\MysqlListings;
+use GhostFrog\Ebay\Model\Research\Store as ResearchStore;
 use GhostFrog\Ebay\Model\Condition\Settings;
 use GhostFrog\Ebay\Model\Enrichment\Queue;
 use GhostFrog\Ebay\Model\ModelKey\AppleDevices;
@@ -145,7 +146,13 @@ final class EarlyKeyTest extends TestCase
             $this->createMock(MessageResource::class),
             $classifier
         );
-        $listings = new MysqlListings($resource, $this->createMock(LockManagerInterface::class), $queue, $classifier);
+        $listings = new MysqlListings(
+            $resource,
+            $this->createMock(LockManagerInterface::class),
+            $queue,
+            $classifier,
+            new ResearchStore($resource)
+        );
         $now = new DateTimeImmutable('2026-11-27 08:00:00 UTC');
 
         $listings->save(['id' => 6, 'name' => 'ebay-apple', 'domain' => 'ebay-apple'], ['v1|1|0' => [

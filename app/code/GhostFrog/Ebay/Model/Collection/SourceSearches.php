@@ -6,10 +6,26 @@ namespace GhostFrog\Ebay\Model\Collection;
 
 final class SourceSearches
 {
-    /** Source domains collected for price history only, with no opportunities, price checks or alerts. */
+    /**
+     * Source domains collected for price history only, with no opportunities, price checks or alerts.
+     * Research sources are included: they are collect-only and more besides (see research()).
+     */
     public static function collectOnly(): array
     {
-        return array_keys(array_filter(self::DEFINITIONS, static fn(array $definition): bool => !empty($definition['collect_only'])));
+        return array_keys(array_filter(
+            self::DEFINITIONS,
+            static fn(array $definition): bool => !empty($definition['collect_only']) || !empty($definition['research'])
+        ));
+    }
+
+    /**
+     * Source domains collected as research data only. On top of the collect-only exclusions, their sales never
+     * become sold comparables and their listings get no Trading enrichment, condition checks or final-price
+     * checks. They are tracked by the daily research snapshot instead (Model/Research).
+     */
+    public static function research(): array
+    {
+        return array_keys(array_filter(self::DEFINITIONS, static fn(array $definition): bool => !empty($definition['research'])));
     }
 
     // Search seeds from the Python retrieve adapters, keyed by sources.domain.
@@ -82,6 +98,55 @@ final class SourceSearches
                     '(schumacher, xray, "team associated", losi, tlr, kyosho, yokomo, mugen)',
                     '(tekno, infinity, awesomatix, serpent, trf)',
                 ],
+            ],
+        ],
+        'ebay-rc-3d' => [
+            // Research data on 3D-printed and aftermarket RC car parts: who sells what, and how fast.
+            // Never ranked, never a sold comparable, never alerted on.
+            'research' => true,
+            // RC Model Vehicle Parts & Accs (182187), which leaves out toy-grade RC (84912) and complete
+            // vehicles. Its body-part and electronics leaves for aircraft, boats, tanks and drones are dropped.
+            'categories' => [182187],
+            'exclude_leaf_categories' => [182204, 182205, 34058, 116077, 182207, 27652, 183470],
+            // Every match on 2026-11-28 was Buy It Now. UK-located sellers only: the same searches return
+            // about 11,000 listings worldwide, more than the daily Browse quota could snapshot.
+            'sale_types' => ['bin'],
+            'filters' => ['bin' => 'itemLocationCountry:GB'],
+            // Each daily run re-reads every result, so listings that drop out of search are noticed. About 30
+            // calls at 200 per page for roughly 1,300 listings.
+            'page_size' => 200,
+            'full_sweep' => true,
+            // Printed parts are often one listing offered in several colours. Each such listing is kept once,
+            // keyed by its listing ID, and the snapshot sums sold and available across its variations.
+            'keep_variations' => true,
+            'max_pages' => 5,
+            'queries' => [
+                '3d printed (tt02, tt-02)',
+                '3d printed (tt01, tt-01)',
+                '3d printed (m05, m-05, m06, m-06, m08, m-08, "m chassis")',
+                '3d printed (ta07, ta-07)',
+                '3d printed trf',
+                '3d printed scx24',
+                '3d printed scx10',
+                '3d printed scx6',
+                '3d printed (trx4, trx-4)',
+                '3d printed (trx4m, trx-4m)',
+                '3d printed slash',
+                '3d printed maxx',
+                '3d printed (kraton, typhon, granite)',
+                '3d printed (fcx24, fcx18)',
+                '3d printed (mini-z, miniz)',
+                '3d printed (144001, 124019)',
+                '3d printed hyper go',
+                '3d printed enduro',
+                '3d printed gen8',
+                '3d printed rc',
+                '3d printed crawler',
+                'rc crawler accessories',
+                'rc scale accessories',
+                'rc body mounts',
+                'rc battery tray',
+                'rc light buckets',
             ],
         ],
         'ebay-consoles' => [

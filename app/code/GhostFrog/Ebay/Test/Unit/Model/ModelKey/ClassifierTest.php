@@ -15,7 +15,8 @@ final class ClassifierTest extends TestCase
 {
     public function testEveryCollectorSourceHasAnIdentityFixture(): void
     {
-        $sources = array_keys(SourceSearches::DEFINITIONS);
+        // Research sources are never valued, so their listings are never keyed.
+        $sources = array_values(array_diff(array_keys(SourceSearches::DEFINITIONS), SourceSearches::research()));
         $fixtures = array_keys(iterator_to_array(self::sourceCases()));
         sort($sources);
         sort($fixtures);

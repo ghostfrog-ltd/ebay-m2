@@ -43,10 +43,13 @@ final class BrowseClient
     ): iterable {
         $stats = [];
         $maxPages = max(1, (int)($definition['max_pages'] ?? SearchPaging::DEFAULT_MAX_PAGES));
+        $pageSize = min(200, max(1, (int)($definition['page_size'] ?? self::PAGE_SIZE)));
+        // A full sweep reads every result each run instead of stopping at what the previous run covered.
+        $fullSweep = !empty($definition['full_sweep']);
         $saleTypes = $definition['sale_types'] ?? ['bin', 'auction'];
         foreach ($saleTypes as $saleType) {
             $params = [
-                'limit' => self::PAGE_SIZE,
+                'limit' => $pageSize,
                 'sort' => $saleType === 'bin' ? 'newlyListed' : 'endingSoon',
             ];
             $option = $saleType === 'bin' ? 'FIXED_PRICE' : 'AUCTION';
@@ -80,7 +83,7 @@ final class BrowseClient
                             'q' => $query,
                             'category_ids' => $category,
                             'filter' => $categoryFilter,
-                            'offset' => self::PAGE_SIZE * $row['pages'],
+                            'offset' => $pageSize * $row['pages'],
                         ], Usage::CATEGORY_SEARCH);
                         $items = $this->summaries($payload);
                         $row['pages']++;
@@ -89,14 +92,16 @@ final class BrowseClient
                         foreach ($items as $item) {
                             yield [$saleType, $item];
                         }
-                        $row['stop'] = SearchPaging::stopReason(
-                            $saleType,
-                            $items,
-                            $boundary,
-                            !empty($payload['next']),
-                            $row['pages'],
-                            $maxPages
-                        );
+                        $row['stop'] = $fullSweep
+                            ? SearchPaging::sweepStopReason($items, !empty($payload['next']), $row['pages'], $maxPages)
+                            : SearchPaging::stopReason(
+                                $saleType,
+                                $items,
+                                $boundary,
+                                !empty($payload['next']),
+                                $row['pages'],
+                                $maxPages
+                            );
                     }
                     $stats[] = $row;
                 }
@@ -197,6 +202,27 @@ final class BrowseClient
         );
     }
 
+    /** Browse getItem for the daily research snapshot, logged and budgeted as its own service. */
+    public function researchItem(string $externalId): ?array
+    {
+        if (!preg_match('/\Av[12]\|[0-9]{1,20}\|[0-9]{1,20}\z/', $externalId)) {
+            throw new RuntimeException('Unsupported eBay item identity.');
+        }
+        return $this->get([], Usage::RESEARCH_SNAPSHOT, path: 'item/' . rawurlencode($externalId));
+    }
+
+    /** Every variation of a multi-variation listing, for the daily research snapshot. Null when eBay has none. */
+    public function researchItemGroup(string $groupId): ?array
+    {
+        if (!preg_match('/\A[0-9]{1,20}\z/', $groupId)) {
+            throw new RuntimeException('Unsupported eBay item group.');
+        }
+        $payload = $this->get(['item_group_id' => $groupId], Usage::RESEARCH_SNAPSHOT,
+            path: 'item/get_items_by_item_group');
+        $items = $payload['items'] ?? null;
+        return is_array($items) && $items !== [] ? array_values(array_filter($items, 'is_array')) : null;
+    }
+
     private function get(
         array $params,
         string $service,
@@ -207,7 +233,7 @@ final class BrowseClient
         ?callable $onReservation = null
     ): ?array
     {
-        $itemRefresh = $service === Usage::ITEM_REFRESH || $service === Usage::CANDIDATE_REFRESH;
+        $itemRefresh = in_array($service, [Usage::ITEM_REFRESH, Usage::CANDIDATE_REFRESH, Usage::RESEARCH_SNAPSHOT], true);
         $this->quota->refreshIfDue(Usage::BROWSE, $itemRefresh);
         if ($candidateBudget === null) {
             $this->usage->requireAvailable(Usage::BROWSE, $itemRefresh);

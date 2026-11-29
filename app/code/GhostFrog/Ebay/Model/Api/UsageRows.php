@@ -23,6 +23,7 @@ final class UsageRows
         Usage::SELLER_SEARCH => 'Seller search',
         Usage::ITEM_REFRESH => 'Item price refresh',
         Usage::CANDIDATE_REFRESH => 'Auction prequalification',
+        Usage::RESEARCH_SNAPSHOT => 'Research daily snapshot',
         Usage::TOKEN => 'Application token',
         Usage::RATE_LIMITS => 'Quota lookup',
     ];

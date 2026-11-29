@@ -166,7 +166,9 @@ final class Queue
             ->where("(COALESCE(a.backfill_last_reason, '') <> 'trading_item_unavailable'
                 OR a.last_seen_at > a.backfill_checked_at)")
             // Queued jobs for a paused source finish without an eBay call and are refilled once re-enabled.
-            ->where(Source::activeListing($this->resource));
+            ->where(Source::activeListing($this->resource))
+            // Research listings are followed by the daily research snapshot instead.
+            ->where(Source::notResearch($this->resource));
     }
 
     private function ensureStatus(string $status, bool $terminal): void

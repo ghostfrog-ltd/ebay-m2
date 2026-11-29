@@ -37,7 +37,8 @@ final class SourceTest extends TestCase
 
     public function testMotomineIsCollectedForPriceHistoryOnly(): void
     {
-        self::assertSame(['motomine'], \GhostFrog\Ebay\Model\Collection\SourceSearches::collectOnly());
+        self::assertSame(['motomine', 'ebay-rc-3d'], \GhostFrog\Ebay\Model\Collection\SourceSearches::collectOnly());
+        self::assertSame(['ebay-rc-3d'], \GhostFrog\Ebay\Model\Collection\SourceSearches::research());
     }
 
     public function testSearchSummaryMatchesCodeDefinitions(): void

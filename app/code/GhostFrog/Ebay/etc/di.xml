@@ -44,6 +44,7 @@
             <argument name="commands" xsi:type="array">
                 <item name="ghostfrog_ebay_api_health" xsi:type="object">GhostFrog\Ebay\Console\Command\ApiHealth</item>
                 <item name="ghostfrog_ebay_collect" xsi:type="object">GhostFrog\Ebay\Console\Command\CollectListings</item>
+                <item name="ghostfrog_ebay_research_snapshot" xsi:type="object">GhostFrog\Ebay\Console\Command\ResearchSnapshot</item>
                 <item name="ghostfrog_ebay_condition_requeue" xsi:type="object">GhostFrog\Ebay\Console\Command\RequeueCondition</item>
                 <item name="ghostfrog_ebay_model_key_rebuild" xsi:type="object">GhostFrog\Ebay\Console\Command\RebuildModelKeys</item>
                 <item name="ghostfrog_ebay_rc_reclassify" xsi:type="object">GhostFrog\Ebay\Console\Command\ReclassifyRc</item>

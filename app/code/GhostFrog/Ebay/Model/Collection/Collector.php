@@ -141,17 +141,29 @@ final class Collector
         $unavailable = [];
         $lastRun = $source['last_scraped_at'] === null
             ? null : new DateTimeImmutable($source['last_scraped_at'], new DateTimeZone('UTC'));
+        $excludedLeaves = array_map('strval', $definition['exclude_leaf_categories'] ?? []);
+        $keepVariations = !empty($definition['keep_variations']);
         $search = $this->browse->search($definition, $now, $lastRun, (int)$source['scrape_interval_seconds']);
         foreach ($search as [$saleType, $item]) {
             $id = $this->summary->externalId($item, $sellerMode);
+            $group = $keepVariations ? $this->summary->variationGroup($item) : null;
+            if ($group !== null) {
+                // Searches return one variation of the listing; every variation is the same listing here.
+                $id = "v1|$group|0";
+            }
             if ($id === '') {
                 continue;
             }
-            if ($this->summary->unavailable($item, $now)) {
+            $leaf = $item['leafCategoryIds'][0] ?? null;
+            if ($excludedLeaves !== [] && is_scalar($leaf) && in_array((string)$leaf, $excludedLeaves, true)) {
+                continue;
+            }
+            // One sold-out variation says nothing about the others; the snapshot reads the whole listing.
+            if ($group === null && $this->summary->unavailable($item, $now)) {
                 $unavailable[$id] = true;
                 continue;
             }
-            $row = $this->summary->normalize($item, $saleType, $now);
+            $row = $this->summary->normalize($item, $saleType, $now, $keepVariations);
             if ($row !== null) {
                 $rows[$id] = $row;
             }

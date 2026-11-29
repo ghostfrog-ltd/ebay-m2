@@ -30,6 +30,7 @@ final class Usage
     public const SELLER_SEARCH = 'ebay_base_seller_items_v1';
     public const ITEM_REFRESH = 'ebay_base_fetch_items_by_id_v1';
     public const CANDIDATE_REFRESH = 'ebay_auction_prequalification_v1';
+    public const RESEARCH_SNAPSHOT = 'ebay_research_snapshot_v1';
     public const TOKEN = 'ebay_auth_v1';
     public const RATE_LIMITS = 'ebay_developer_analytics_v1';
 
@@ -40,6 +41,7 @@ final class Usage
         self::SELLER_SEARCH => self::BROWSE,
         self::ITEM_REFRESH => self::BROWSE,
         self::CANDIDATE_REFRESH => self::BROWSE,
+        self::RESEARCH_SNAPSHOT => self::BROWSE,
         self::TOKEN => self::OAUTH,
         self::RATE_LIMITS => self::ANALYTICS,
     ];
@@ -109,7 +111,7 @@ final class Usage
             $now = time();
             $state = $this->state($db, $bucket, $now);
             $isCandidate = $service === self::CANDIDATE_REFRESH;
-            $this->check($bucket, $state, $service === self::ITEM_REFRESH || $isCandidate);
+            $this->check($bucket, $state, $service === self::ITEM_REFRESH || $service === self::RESEARCH_SNAPSHOT || $isCandidate);
             if ($isCandidate) {
                 $this->checkCandidate($state, $candidateBudget, $refreshHeadroom);
                 if ($onReservation !== null) {

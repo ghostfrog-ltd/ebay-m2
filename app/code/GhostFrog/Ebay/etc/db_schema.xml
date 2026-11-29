@@ -764,4 +764,62 @@
             <column name="description"/>
         </index>
     </table>
+    <table name="ghostfrog_ebay_research_listings" resource="default" engine="innodb"
+           comment="Listings found by research sources, with seller, location and the part read from the title">
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="Auction listing ID"/>
+        <column xsi:type="varchar" name="research_source" nullable="false" length="64" comment="Research source domain that found it"/>
+        <column xsi:type="varchar" name="seller" nullable="true" length="255" comment="eBay seller username"/>
+        <column xsi:type="varchar" name="ships_from_country" nullable="true" length="2" comment="Item location country code"/>
+        <column xsi:type="varchar" name="ships_from_city" nullable="true" length="255" comment="Item location city"/>
+        <column xsi:type="datetime" name="listing_started_at" nullable="true" on_update="false" comment="Listing start (itemCreationDate) in UTC"/>
+        <column xsi:type="varchar" name="chassis" nullable="false" length="32" default="other" comment="Chassis or model read from the title"/>
+        <column xsi:type="varchar" name="part_type" nullable="false" length="32" default="other" comment="Part type read from the title"/>
+        <column xsi:type="datetime" name="first_found_at" nullable="false" on_update="false" comment="First returned by a research search, UTC"/>
+        <column xsi:type="datetime" name="last_found_at" nullable="false" on_update="false" comment="Last returned by a research search, UTC"/>
+        <column xsi:type="date" name="last_snapshot_date" nullable="true" comment="UTC date of the latest daily snapshot"/>
+        <column xsi:type="varchar" name="last_snapshot_status" nullable="true" length="32" comment="live, ended or not_found at the latest snapshot"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="listing_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_EBAY_RESEARCH_LISTINGS_LISTING_ID"
+                    table="ghostfrog_ebay_research_listings" column="listing_id"
+                    referenceTable="ghostfrog_ebay_auction_listings" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_EBAY_RESEARCH_LISTINGS_SNAPSHOT" indexType="btree">
+            <column name="last_snapshot_status"/>
+            <column name="last_snapshot_date"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_RESEARCH_LISTINGS_CHASSIS_PART" indexType="btree">
+            <column name="chassis"/>
+            <column name="part_type"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAY_RESEARCH_LISTINGS_SELLER" indexType="btree">
+            <column name="seller"/>
+        </index>
+    </table>
+    <table name="ghostfrog_ebay_listing_snapshots" resource="default" engine="innodb"
+           comment="One Browse getItem reading per listing per UTC day: quantity available and estimated sold">
+        <column xsi:type="bigint" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="Auction listing ID"/>
+        <column xsi:type="date" name="snapshot_date" nullable="false" comment="UTC date"/>
+        <column xsi:type="datetime" name="checked_at" nullable="false" on_update="false" comment="Reading time, UTC"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="32" comment="live, ended or not_found"/>
+        <column xsi:type="varchar" name="availability_status" nullable="true" length="32" comment="estimatedAvailabilityStatus"/>
+        <column xsi:type="int" name="available_quantity" nullable="true" comment="estimatedAvailableQuantity"/>
+        <column xsi:type="int" name="sold_quantity" nullable="true" comment="estimatedSoldQuantity, cumulative over the listing"/>
+        <column xsi:type="int" name="remaining_quantity" nullable="true" comment="estimatedRemainingQuantity"/>
+        <column xsi:type="decimal" name="price" nullable="true" precision="12" scale="2" comment="Buy It Now price in GBP"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_EBAY_LISTING_SNAPSHOTS_LISTING_DATE">
+            <column name="listing_id"/>
+            <column name="snapshot_date"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_EBAY_LISTING_SNAPSHOTS_LISTING_ID"
+                    table="ghostfrog_ebay_listing_snapshots" column="listing_id"
+                    referenceTable="ghostfrog_ebay_auction_listings" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_EBAY_LISTING_SNAPSHOTS_DATE" indexType="btree">
+            <column name="snapshot_date"/>
+        </index>
+    </table>
 </schema>

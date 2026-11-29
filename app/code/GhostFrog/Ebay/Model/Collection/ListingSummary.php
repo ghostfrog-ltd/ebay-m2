@@ -62,17 +62,31 @@ final class ListingSummary
         return $negative ? false : null;
     }
 
-    public function normalize(array $item, string $requestedSaleType, DateTimeImmutable $now): ?array
+    /** Key under raw_attrs marking a listing stored once for all its variations. */
+    public const VARIATION_GROUP = '_variation_group';
+
+    /** The listing ID of a multi-variation listing (its item group), or null for a single listing. */
+    public function variationGroup(array $item): ?string
     {
-        $multi = $item['isMultiVariationListing'] ?? false;
-        if (is_array($multi)) {
-            $multi = $multi['__value__'] ?? $multi[0] ?? false;
+        if (!$this->isVariation($item)) {
+            return null;
         }
-        $group = strtoupper(trim((string)($item['itemGroupType'] ?? '')));
-        if ($multi === true || (is_string($multi) && strcasecmp($multi, 'true') === 0)
-            || in_array($group, ['SELLER_DEFINED_VARIATIONS', 'GROUP', 'MULTI_SKU'], true)
-            || array_key_exists('variations', $item) || array_key_exists('variation', $item)
-        ) {
+        $legacy = $item['legacyItemId'] ?? null;
+        if (is_scalar($legacy) && preg_match('/\A[0-9]{1,20}\z/', (string)$legacy)) {
+            return (string)$legacy;
+        }
+        return preg_match('/\Av[12]\|([0-9]{1,20})\|[0-9]{1,20}\z/', (string)($item['itemId'] ?? ''), $match)
+            ? $match[1] : null;
+    }
+
+    public function normalize(
+        array $item,
+        string $requestedSaleType,
+        DateTimeImmutable $now,
+        bool $keepVariations = false
+    ): ?array {
+        $variation = $this->isVariation($item);
+        if ($variation && !$keepVariations) {
             return null;
         }
 
@@ -83,6 +97,10 @@ final class ListingSummary
 
         $prices = $this->prices($item, $saleType);
         $end = $this->endTime($item);
+        $evidence = $this->evidence($item);
+        if ($variation) {
+            $evidence[self::VARIATION_GROUP] = true;
+        }
         return [
             'title' => mb_substr((string)($item['title'] ?? ''), 0, 255),
             'price_current' => $prices['price_bid_current'] ?? $prices['price_bin_current']
@@ -93,8 +111,20 @@ final class ListingSummary
             'sale_type' => $saleType,
             'best_offer' => (int)$this->bestOffer($item),
             'time_left_s' => $end === null ? null : max(0, $end->getTimestamp() - $now->getTimestamp()),
-            'raw_attrs' => json_encode((object)$this->evidence($item), JSON_THROW_ON_ERROR),
+            'raw_attrs' => json_encode((object)$evidence, JSON_THROW_ON_ERROR),
         ] + $prices;
+    }
+
+    private function isVariation(array $item): bool
+    {
+        $multi = $item['isMultiVariationListing'] ?? false;
+        if (is_array($multi)) {
+            $multi = $multi['__value__'] ?? $multi[0] ?? false;
+        }
+        $group = strtoupper(trim((string)($item['itemGroupType'] ?? '')));
+        return $multi === true || (is_string($multi) && strcasecmp($multi, 'true') === 0)
+            || in_array($group, ['SELLER_DEFINED_VARIATIONS', 'GROUP', 'MULTI_SKU'], true)
+            || array_key_exists('variations', $item) || array_key_exists('variation', $item);
     }
 
     public function saleType(array $item): ?string

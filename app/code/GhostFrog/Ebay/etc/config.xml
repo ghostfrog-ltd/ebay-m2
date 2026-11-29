@@ -57,6 +57,12 @@
             <telegram>
                 <telegram_bot_token backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
             </telegram>
+            <research>
+                <snapshot_enabled>0</snapshot_enabled>
+                <snapshot_daily_cap>1500</snapshot_daily_cap>
+                <snapshot_batch>500</snapshot_batch>
+                <snapshot_headroom>600</snapshot_headroom>
+            </research>
             <rc>
                 <brand_aliases><![CDATA[Unbranded: No Brand, NoBrand, Non-Branded, Not Branded, Unbranded/Generic, Generic, N/A, NA, None, Unknown, Does not apply, Not specified, Other, Custom, Various, - Sans marque/Générique -, Sans marque, Markenlos, Senza marca, Sin marca
 Tamiya: Tamiya RC, Tamiya TRF

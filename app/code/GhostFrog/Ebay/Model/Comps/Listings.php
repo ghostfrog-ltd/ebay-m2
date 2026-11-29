@@ -8,6 +8,7 @@ use GhostFrog\Ebay\Model\Collection\SourceSearches;
 use GhostFrog\Ebay\Model\Condition\Stage;
 use GhostFrog\Ebay\Model\ModelKey\Pending;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
+use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Select;
 use Magento\Framework\DB\Sql\Expression;
@@ -54,7 +55,9 @@ final class Listings
             ->where('a.end_time <= ?', $until)
             ->where("a.model_key IS NOT NULL AND a.model_key NOT IN ('', 'unknown')")
             // A sale keyed at collection joins its cohort once the checks have confirmed the key.
-            ->where('NOT (' . Pending::sql('a') . ')');
+            ->where('NOT (' . Pending::sql('a') . ')')
+            // Research listings are never sold comparables.
+            ->where(Source::notResearch($this->resource));
     }
 
     public static function itemId(string $externalId): string
