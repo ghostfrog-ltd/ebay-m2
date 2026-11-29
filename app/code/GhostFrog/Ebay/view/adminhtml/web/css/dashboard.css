@@ -39,3 +39,11 @@ a.gf-tile:hover { border-color: var(--gf-accent); text-decoration: none; }
 .gf-tab:hover { color: var(--gf-ink); background: none; }
 .gf-tab--active { color: var(--gf-ink); border-bottom-color: var(--gf-accent); }
 .gf-tab__meta { margin-left: .4rem; color: var(--gf-ink-2); font-weight: normal; font-variant-numeric: tabular-nums; }
+.gf-hot__card { margin-bottom: 1.2rem; }
+.gf-hot__card h3 a { color: inherit; }
+.gf-hot__card h3 .gf-muted { margin-left: .6rem; font-weight: normal; font-size: 1.2rem; }
+.gf-hot__sub { font-size: 1.2rem; margin-top: .2rem; }
+.gf-badge { display: inline-block; margin-left: .4rem; padding: 0 .6rem; border-radius: 3px; font-size: 1.1rem; font-weight: 600; color: #fff; }
+.gf-badge--new { background: #1f8a4c; }
+.gf-badge--drop { background: #d03b3b; }
+.gf-badge--offer { background: #2a78d6; }

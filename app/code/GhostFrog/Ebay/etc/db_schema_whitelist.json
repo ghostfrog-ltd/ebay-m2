@@ -710,5 +710,19 @@
             "GHOSTFROG_EBAY_LISTING_SNAPSHOTS_LISTING_ID_SNAPSHOT_DATE": true,
             "FK_4E794E250D443B4D48662CF3904B398C": true
         }
+    },
+    "ghostfrog_ebay_hot_pick_sent": {
+        "column": {
+            "listing_id": true,
+            "list_code": true,
+            "price": true,
+            "profit": true,
+            "first_sent_at": true,
+            "last_sent_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_98303F30503B1343BC7DA04288C1E147": true
+        }
     }
 }

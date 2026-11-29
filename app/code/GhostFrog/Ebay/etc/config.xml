@@ -47,6 +47,34 @@
                 <prequalification_batch>5</prequalification_batch>
                 <prequalification_budget>100</prequalification_budget>
             </opportunity_monitoring>
+            <hot_picks>
+                <enabled>0</enabled>
+                <email_enabled>0</email_enabled>
+                <send_every_minutes>3</send_every_minutes>
+                <recipients/>
+                <window_start_hour>7</window_start_hour>
+                <window_end_hour>23</window_end_hour>
+                <resend_drop_percent>10</resend_drop_percent>
+                <rank_by>profit</rank_by>
+                <auction_hours>24</auction_hours>
+                <skip_pending>1</skip_pending>
+                <working_count>5</working_count>
+                <working_min_profit>50</working_min_profit>
+                <working_min_roi>0</working_min_roi>
+                <working_min_comps>5</working_min_comps>
+                <faulty_count>5</faulty_count>
+                <faulty_min_profit>50</faulty_min_profit>
+                <faulty_min_roi>50</faulty_min_roi>
+                <faulty_min_comps>5</faulty_min_comps>
+                <best_offer_count>3</best_offer_count>
+                <best_offer_min_profit>30</best_offer_min_profit>
+                <best_offer_min_roi>0</best_offer_min_roi>
+                <best_offer_min_comps>5</best_offer_min_comps>
+                <accessories_count>3</accessories_count>
+                <accessories_min_profit>15</accessories_min_profit>
+                <accessories_min_roi>30</accessories_min_roi>
+                <accessories_min_comps>5</accessories_min_comps>
+            </hot_picks>
             <email>
                 <alert_smtp_pass backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
             </email>

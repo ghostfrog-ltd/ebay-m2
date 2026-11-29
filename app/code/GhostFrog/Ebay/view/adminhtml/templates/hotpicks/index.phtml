@@ -1,0 +1,92 @@
+<?php
+/** @var \GhostFrog\Ebay\Block\Adminhtml\HotPicks $block */
+/** @var \Magento\Framework\Escaper $escaper */
+use GhostFrog\Ebay\Model\HotPicks\Digest;
+use GhostFrog\Ebay\Model\HotPicks\Settings;
+
+$settings = $block->getSettings();
+$money = static fn (?float $v): string => $v === null ? '–' : '£' . number_format($v, 2);
+$types = ['auction' => 'Auction', 'bin' => 'Buy It Now', 'both' => 'Auction + BIN'];
+?>
+<div class="gf-dash gf-hot">
+    <div class="gf-dash__bar">
+        <div class="gf-dash__meta">
+            <?php if ($settings->emailEnabled()): ?>
+                <?= $escaper->escapeHtml(__('Email every %1 min, %2:00–%3:00. Last email: %4.',
+                    $settings->sendEveryMinutes(), $settings->windowStart(), $settings->windowEnd(), $block->getLastSent())) ?>
+            <?php else: ?>
+                <?= $escaper->escapeHtml(__('Email is off. Last email: %1.', $block->getLastSent())) ?>
+            <?php endif; ?>
+        </div>
+        <div>
+            <a class="action-default" href="<?= $escaper->escapeUrl($block->getConfigUrl()) ?>"><?= $escaper->escapeHtml(__('Settings')) ?></a>
+            <?php if ($settings->enabled()): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($block->getSendUrl()) ?>" style="display:inline">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Email These Now')) ?></button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if (!$settings->enabled()): ?>
+        <div class="message message-notice"><?= $escaper->escapeHtml(__('Hot Picks is turned off. Turn it on under Settings.')) ?></div>
+    <?php endif; ?>
+
+    <?php foreach ($block->getGroups() as $list => $picks): ?>
+        <div class="gf-card gf-card--wide gf-hot__card">
+            <h3>
+                <a href="<?= $escaper->escapeUrl($block->getListUrl($list)) ?>"><?= $escaper->escapeHtml(Settings::LISTS[$list]) ?></a>
+                <span class="gf-muted"><?= $escaper->escapeHtml(__('top %1, profit ≥ £%2%3, %4+ comps',
+                    $settings->count($list), number_format($settings->minProfit($list), 0),
+                    $settings->minRoi($list) > 0 ? ', ROI ≥ ' . number_format($settings->minRoi($list), 0) . '%' : '',
+                    $settings->minComps($list))) ?></span>
+            </h3>
+            <?php if (!$picks): ?>
+                <p class="gf-muted"><?= $escaper->escapeHtml(__('Nothing meets the bar right now.')) ?></p>
+            <?php else: ?>
+                <table class="gf-table">
+                    <thead><tr>
+                        <th><?= $escaper->escapeHtml(__('Item')) ?></th>
+                        <th class="gf-num"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                        <th class="gf-num"><?= $escaper->escapeHtml(__('Max buy')) ?></th>
+                        <th class="gf-num"><?= $escaper->escapeHtml(__('Profit')) ?></th>
+                        <th class="gf-num"><?= $escaper->escapeHtml(__('ROI')) ?></th>
+                        <th class="gf-num"><?= $escaper->escapeHtml(__('Comps')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Ends')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($picks as $p): ?>
+                        <tr>
+                            <td>
+                                <?php if ($p['url']): ?>
+                                    <a href="<?= $escaper->escapeUrl($p['url']) ?>" target="_blank" rel="noopener noreferrer"><?= $escaper->escapeHtml($p['title']) ?></a>
+                                <?php else: ?>
+                                    <?= $escaper->escapeHtml($p['title']) ?>
+                                <?php endif; ?>
+                                <div class="gf-muted gf-hot__sub">
+                                    <?= $escaper->escapeHtml(($types[$p['sale_type']] ?? $p['sale_type']) . ' · grade ' . ($p['condition_grade'] ?: '?') . ' · #' . $p['listing_id']) ?>
+                                    <?php if ($p['status'] === Digest::NEW): ?>
+                                        <span class="gf-badge gf-badge--new"><?= $escaper->escapeHtml(__('Not emailed yet')) ?></span>
+                                    <?php elseif ($p['status'] === Digest::DROP): ?>
+                                        <span class="gf-badge gf-badge--drop"><?= $escaper->escapeHtml(__('Price drop from %1', $money($p['sent_price']))) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($p['best_offer']): ?>
+                                        <span class="gf-badge gf-badge--offer"><?= $escaper->escapeHtml(__('Best Offer')) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                            <td class="gf-num"><?= $escaper->escapeHtml($money($p['price'])) ?></td>
+                            <td class="gf-num"><?= $escaper->escapeHtml($money($p['max_safe_buy'])) ?></td>
+                            <td class="gf-num"><strong><?= $escaper->escapeHtml($money($p['profit'])) ?></strong></td>
+                            <td class="gf-num"><?= $escaper->escapeHtml($p['roi'] === null ? '–' : number_format($p['roi'], 0) . '%') ?></td>
+                            <td class="gf-num"><?= (int)$p['comp_count'] ?></td>
+                            <td><?= $escaper->escapeHtml($block->ends($p['end_time'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>

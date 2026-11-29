@@ -37,5 +37,8 @@
         <job name="ghostfrog_ebay_monitor_opportunities" instance="GhostFrog\Ebay\Cron\MonitorOpportunities" method="execute">
             <schedule>* * * * *</schedule>
         </job>
+        <job name="ghostfrog_ebay_send_hot_picks" instance="GhostFrog\Ebay\Cron\SendHotPicks" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
     </group>
 </config>
