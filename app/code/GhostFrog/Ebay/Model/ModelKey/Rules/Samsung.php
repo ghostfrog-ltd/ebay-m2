@@ -135,7 +135,25 @@ final class Samsung extends Rule
 
     private static function has5g(array $attrs, string $title): bool
     {
-        return (bool)(self::search('\\b5g\\b', self::blob($attrs, $title)));
+        // Sellers tick every network eBay offers in Connectivity and the cellular fields, so a 4G-only
+        // Galaxy A12 or SM-A145R often lists 5G. Only the title and the model fields name the variant.
+        $titleText = mb_strtolower($title);
+        $title5g = (bool)self::search('\\b5g\\b', $titleText);
+        if ($title5g || self::search('\\b4g\\b', $titleText)) {
+            return $title5g;
+        }
+        // A field listing many phones ("SM-A105F, Galaxy A12, Galaxy A13 5G, ...") is keyword spam.
+        $single = static fn($value) => (is_array($value) && count($value) > 2) ? '' : self::text($value);
+        $named = mb_strtolower(implode(' ', array_filter([$title, $single($attrs['Model'] ?? null),
+            $single($attrs['Model Number'] ?? null), $single($attrs['MPN'] ?? null),
+            $single($attrs['Product Line'] ?? null), $single($attrs['Series'] ?? null)])));
+        // The title decides first. After it, Samsung's A and M codes end in 5 for the 4G phone and 6 for the
+        // 5G one (SM-A145 / SM-A146), and outrank a "5G" typed into the Model field.
+        $code5g = self::search('\\bsm-?[am]\\d{2}6', $named);
+        if (!$code5g && self::search('\\bsm-?[am]\\d{2}5', $named)) {
+            return false;
+        }
+        return (bool)($code5g ?: self::search('\\b5g\\b', $named));
     }
 
     private static function foldableFromModelNumber(string $blob): string

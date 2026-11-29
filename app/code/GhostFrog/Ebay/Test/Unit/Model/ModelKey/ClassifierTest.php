@@ -535,6 +535,24 @@ final class ClassifierTest extends TestCase
             [],
             'accessory-switch-2-joy-con-third-party',
         ];
+        yield 'Samsung titled 4G stays 4G when Connectivity lists 5G' => [
+            'ebay-samsung',
+            'Samsung Galaxy A13 4G 64GB Unlocked Android - Good Condition Warranty',
+            ['Model' => 'Samsung Galaxy A13', 'Connectivity' => ['2G', '3G', '4G', '5G', 'Wi-Fi']],
+            'samsung-galaxy-a13-64gb',
+        ];
+        yield 'Samsung 4G model code outranks a 5G model name' => [
+            'ebay-samsung',
+            'Samsung Galaxy A14 Green 64GB Grade B',
+            ['Model' => 'Samsung Galaxy A14 5G', 'Model Number' => 'SM-A145'],
+            'samsung-galaxy-a14-64gb',
+        ];
+        yield 'Samsung 5G model code gives the 5G key' => [
+            'ebay-samsung',
+            'Samsung Galaxy A34 SM-A346B/DSN - 128GB - Silver (Unlocked)',
+            [],
+            'samsung-galaxy-a34-128gb-5g',
+        ];
         yield 'Apple Watch band in the straps category is not a watch' => [
             'ebay-apple',
             'Genuine Apple Watch Ultra 2,3 Black Titanium Milanese Loop 49mm - Small',
