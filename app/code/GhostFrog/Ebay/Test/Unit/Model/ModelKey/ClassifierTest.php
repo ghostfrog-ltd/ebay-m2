@@ -571,6 +571,43 @@ final class ClassifierTest extends TestCase
             ['Browse categoryPath' => 'Smart Watches|Mobile Phones & Communication'],
             'apple-watch-ultra-2-49mm-cellular',
         ];
+        yield 'Switch game listed with console item specifics is not a console' => [
+            'ebay-consoles',
+            'Nintendo Switch - Animal Crossing',
+            ['Type' => 'Handheld System', 'Model' => 'Nintendo Switch', 'Storage Capacity' => '32 GB',
+                'Browse categoryId' => '139971'],
+            'unknown',
+        ];
+        yield 'Xbox 360 game title is not a console' => [
+            'ebay-consoles',
+            'Xbox 360 Halo 3 EUR Good Condition',
+            [],
+            'unknown',
+        ];
+        yield 'Switch with games after a plus is still the console' => [
+            'ebay-consoles',
+            'Nintendo Switch , Ring Fit + Games + 2 Extra Controls',
+            ['Type' => 'Handheld System'],
+            'nintendo-switch-base',
+        ];
+        yield 'Faulty Xbox 360 with condition words is still the console' => [
+            'ebay-consoles',
+            'White Microsoft XBOX 360 – Working',
+            [],
+            'microsoft-xbox-360',
+        ];
+        yield 'Switch special edition is still the console' => [
+            'ebay-consoles',
+            'Nintendo Switch Fortnite Special Edition Yellow/Blue',
+            ['Type' => 'Handheld System'],
+            'nintendo-switch-base',
+        ];
+        yield 'Switch with a model number is still the console' => [
+            'ebay-consoles',
+            'Nintendo Switch V1 Unpatched HAC-001 - Used',
+            ['Type' => 'Handheld System'],
+            'nintendo-switch-base',
+        ];
         yield 'PS3 magazine demo disc is not a console' => [
             'ebay-consoles',
             'PS3 OPSM Blu-Ray Demo 2009/12 Not For Resale PAL Good Condition',

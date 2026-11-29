@@ -339,6 +339,76 @@ final class Consoles extends Rule
         return ($platformOnly && !$hardwareSignal);
     }
 
+    /** Words a console title uses besides the platform: models, colours, condition, faults and sale terms. */
+    private const CONSOLE_TITLE_WORDS = [
+        'nintendo', 'switch', 'sony', 'playstation', 'ps', 'vita', 'microsoft', 'xbox', 'one', 'series',
+        'original', 'fat', 'phat', 'slim', 'pro', 'lite', 'oled', 'arcade', 'elite', 'jasper', 'falcon', 'xenon',
+        'black', 'white', 'grey', 'gray', 'red', 'blue', 'neon', 'gold', 'silver', 'pink', 'purple', 'green',
+        'yellow', 'orange', 'camo', 'matte', 'glossy', 'carbon', 'coral', 'turquoise', 'glacier', 'cosmic',
+        'midnight', 'piano', 'jet', 'charcoal', 'robot',
+        'working', 'works', 'worked', 'used', 'new', 'brand', 'sealed', 'boxed', 'unboxed', 'faulty', 'fault',
+        'spares', 'spare', 'repairs', 'repair', 'parts', 'untested', 'tested', 'fully', 'good', 'great', 'very',
+        'excellent', 'condition', 'mint', 'immaculate', 'clean', 'perfect', 'pristine', 'only', 'see',
+        'description', 'desc', 'pic', 'pics', 'picture', 'pictures', 'photos', 'read', 'unpatched', 'patched',
+        'modded', 'jailbroken', 'hackable', 'hacked', 'cfw', 'genuine', 'official', 'uk', 'pal', 'eu', 'eur',
+        'european', 'version', 'japan', 'japanese', 'import', 'usa', 'ntsc', 'broken', 'cracked', 'screen',
+        'damaged', 'dead', 'not', 'no', 'power', 'turns', 'on', 'off', 'fine', 'boots', 'screened', 'rrod',
+        'ring', 'light', 'lights', 'error', 'needs', 'issue', 'issues', 'port', 'charging', 'hdmi', 'fan',
+        'noisy', 'loud', 'overheating', 'the', 'a', 'an', 'for', 'or', 'to', 'in', 'of', 'is', 'it', 'as', 'but',
+        'was', 'has', 'had', 'been', 'just', 'free', 'fast', 'postage', 'delivery', 'rare', 'games', 'case',
+        'charger', 'controller', 'controllers', 'pad', 'pads', 'cables', 'leads', 'box', 'extras', 'dock',
+        'disc', 'disk', 'digital', 'model', 'body', 'tablet', 'refurb', 'refurbished', 'firmware', 'fw', 'low',
+        'factory', 'unopened', 'bnib', 'complete', 'cib', 'launch', 'ready', 'pre-order', 'preorder',
+        'confirmed', 'hand', 'ship', 'played', 'briefly', 'few', 'times', 'never', 'terabyte', 'terrabyte', 'hd',
+        'hdd', 'missing', 'cover', 'casing', 'stick', 'drift', 'bit', 'won', 'up', 'ylod', 'yld', 'boot', 'loop',
+        'eject', 'debug', 'dev', 'kit', 'nice', 'everything', 'upgraded', 'warranty', 'wifi', 'wi-fi', 'plays',
+        'dvd', 'cd', 'dualshock', 'dualsense', 'controls', 'titanium', 'crystal', 'cobalt', 'volcanic',
+        'sterling', 'starlight', 'chroma', 'console', 'system', 'handheld', 'unit', 'tv', 'mode', 'collection',
+        'stand', 'joy-con', 'joy-cons', 'joycon', 'joycons', 'accessories', 'super', 'gen', 'generation',
+        'homebrew', 'region', 'offers', 'welcome', 'unwanted', 'gift', 'unlocked', 'once', 'couple', 'day',
+        'days', 'lightly', 'barely', 'bearly', 'year', 'old', 'near', 'grade', 'rank', 'value', 'pack', 'cert',
+        'opened', 'damage', 'sapphire', 'aqua', 'collecter', 'scratched', 'dirt', 'marks', 'reset', 'contents',
+        'all', 'set', 'full', 'comes', 'cable', 'wires', 'charges', 'ejecting', 'removed', 'blod', 'button',
+        'drive', 'sd', 'card', 'memory', 'pre-owned', 'owned', 'spairs', 'be',
+    ];
+
+    /** "Deluxe Edition" and "Game of the Year Edition" are editions of a game, not of a console. */
+    private const GAME_EDITION = '~\b(?:deluxe|legendary|definitive|ultimate|gold|complete|standard|collector\'?s|'
+        . 'goty|year|premium|launch|day\s+one)\s+edition\b~u';
+
+    /**
+     * "Nintendo Switch - Animal Crossing" and "Xbox 360 Halo 3 EUR Good Condition" are games: with no hardware
+     * word in the title, any word that is not a platform, colour, condition or fault word names something else.
+     * Sellers' item specifics ("Type: Handheld System") cannot decide it. What follows "+", "with", a comma or a
+     * bracket is what comes with the item, so only the part before it is read.
+     */
+    private static function namesSomethingElse(string $titleText): bool
+    {
+        // "Switch 2 Mario Kart World Bundle", "PS4 Days of Play Edition": console bundles and editions name a game.
+        // A storage size or a console model number ("HAC-001", "CUH-1216A") names the hardware.
+        if (preg_match('~\bbundle\b|\b\d+\s?(?:gb|tb)\b|\b(?:hac|heg|hdh|cuh|cech|cfi|pchj?|dech|decr)[\s-]?\d~u',
+            $titleText)
+            || (preg_match('~\bedition\b~u', $titleText) && !preg_match(self::GAME_EDITION, $titleText))
+        ) {
+            return false;
+        }
+        $head = preg_split('~[+,(\[|/;:*]|\.(?:\s|$)|\s&\s|\bw/|\b(?:with|plus|incl\w*|and)\b~u', $titleText, 2)[0];
+        preg_match_all('~[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*~u', $head, $matches);
+        foreach ($matches[0] as $word) {
+            if (preg_match('~\d~', $word) || mb_strlen($word) === 1) {
+                continue;
+            }
+            // "Refurb-A": a known word with a grade letter.
+            $parts = array_filter(explode('-', $word), static fn(string $part): bool => mb_strlen($part) > 1);
+            if (!in_array($word, self::CONSOLE_TITLE_WORDS, true)
+                && array_diff($parts, self::CONSOLE_TITLE_WORDS) !== []
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** "Pro" must name the console itself ("PS5 Pro"), not a "Pro Controller" or a word like "provide". */
     private static function isProModel(string $titleText, array $attrs, string $generation): bool
     {
@@ -603,17 +673,20 @@ final class Consoles extends Rule
         }
         $storage = self::extractStorage($attrs, $title);
         $key = self::playstationKey($attrs, $titleText, $text, $storage);
-        if ($key !== self::UNKNOWN_KEY) {
-            return $key;
+        if ($key === self::UNKNOWN_KEY) {
+            $key = self::xboxKey($titleText, $text, $storage);
         }
-        $key = self::xboxKey($titleText, $text, $storage);
-        if ($key !== self::UNKNOWN_KEY) {
-            return $key;
+        if ($key === self::UNKNOWN_KEY) {
+            $key = self::switchKey($attrs, $titleText, $text);
         }
-        $key = self::switchKey($attrs, $titleText, $text);
+        $titleNamesConsole = self::hasConsoleHardwareSignal($titleText, $titleText);
         // "Xbox One Controllers" names no console and none of the phrases above: it may still be an accessory.
-        if ($key === self::UNKNOWN_KEY && !self::hasConsoleHardwareSignal($titleText, $titleText)) {
+        if ($key === self::UNKNOWN_KEY && !$titleNamesConsole) {
             return ConsoleAccessories::key($title);
+        }
+        // A game whose seller filled in console item specifics.
+        if (!$titleNamesConsole && self::namesSomethingElse($titleText)) {
+            return self::UNKNOWN_KEY;
         }
         return $key;
     }
