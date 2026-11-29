@@ -39,7 +39,7 @@ final class SendHotPicks
             return;
         }
         try {
-            $count = $this->digest->send();
+            $count = $this->digest->send(!$this->settings->emailOnlyNew());
             if ($count > 0) {
                 $this->flags->saveFlag(self::LAST_ATTEMPT_FLAG, time());
                 $this->logger->info('GhostFrog emailed {count} hot picks.', ['count' => $count]);

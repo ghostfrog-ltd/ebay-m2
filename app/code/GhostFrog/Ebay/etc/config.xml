@@ -50,6 +50,7 @@
             <hot_picks>
                 <enabled>0</enabled>
                 <email_enabled>0</email_enabled>
+                <email_only_new>1</email_only_new>
                 <send_every_minutes>3</send_every_minutes>
                 <recipients/>
                 <window_start_hour>7</window_start_hour>

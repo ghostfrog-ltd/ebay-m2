@@ -37,6 +37,12 @@ final class Settings
         return $this->enabled() && $this->config->isSetFlag(self::PREFIX . 'email_enabled');
     }
 
+    /** Whether the email waits for a new or price-dropped pick, rather than sending the full list each time. */
+    public function emailOnlyNew(): bool
+    {
+        return $this->config->isSetFlag(self::PREFIX . 'email_only_new');
+    }
+
     public function sendEveryMinutes(): int
     {
         return $this->number('send_every_minutes', 3, 1, 1440);

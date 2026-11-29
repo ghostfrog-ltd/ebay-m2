@@ -432,6 +432,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Uses the SMTP settings under Email Alerts. Only picks you have not been sent yet are emailed, and nothing is sent when there are none.</comment>
                 </field>
+                <field id="email_only_new" translate="label comment" type="select" sortOrder="25" showInDefault="1">
+                    <label>Email Only New Picks</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Yes: an email goes out only when there is a new pick or a price drop. No: the full current list is emailed every time, with new picks marked.</comment>
+                </field>
                 <field id="send_every_minutes" translate="label comment" type="text" sortOrder="30" showInDefault="1">
                     <label>Send Every (Minutes)</label>
                     <validate>required-entry validate-digits validate-number-range number-range-1-1440</validate>
