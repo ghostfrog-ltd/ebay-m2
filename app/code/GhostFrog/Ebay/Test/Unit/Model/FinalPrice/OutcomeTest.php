@@ -61,13 +61,30 @@ final class OutcomeTest extends TestCase
         yield 'malformed end date' => [['end_time' => '2000-02-31T17:21:06Z'], 'retry', null];
         yield 'auction bought at BIN' => [['bin' => '<SoldAsBin>true</SoldAsBin>'], 'ended', null];
         yield 'single fixed-price sale' => [['type' => 'FixedPriceItem', 'bids' => '0'], 'sold', '241.50'];
-        yield 'fixed-price best offer' => [[
+        yield 'best offer without offer count' => [[
             'type' => 'FixedPriceItem',
             'extra' => '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled></BestOfferDetails>',
+        ], 'ended', null];
+        yield 'best offer with no offers' => [[
+            'type' => 'FixedPriceItem',
+            'extra' => '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled><BestOfferCount>0</BestOfferCount></BestOfferDetails>',
+        ], 'sold', '241.50'];
+        yield 'best offer with offers made' => [[
+            'type' => 'FixedPriceItem',
+            'extra' => '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled><BestOfferCount>2</BestOfferCount></BestOfferDetails>',
         ], 'ended', null];
         yield 'fixed-price revision' => [[
             'type' => 'FixedPriceItem',
             'extra' => '<ReviseStatus><ItemRevised>true</ItemRevised></ReviseStatus>',
+        ], 'sold', '241.50'];
+        yield 'multi-quantity fixed-price sale' => [[
+            'type' => 'FixedPriceItem',
+            'quantity' => '3',
+            'sold' => '<QuantitySold>3</QuantitySold>',
+        ], 'sold', '241.50'];
+        yield 'fixed-price promotion' => [[
+            'type' => 'FixedPriceItem',
+            'extra' => '<DiscountPriceInfo/>',
         ], 'ended', null];
         yield 'fixed-price variations' => [['type' => 'FixedPriceItem', 'extra' => '<Variations/>'], 'ended', null];
         yield 'foreign currency' => [['currency' => 'USD'], 'ended', null];

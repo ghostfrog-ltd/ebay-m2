@@ -47,17 +47,19 @@ final class Outcome
 
         $auction = $type === 'chinese' && $bids > 0 && in_array($reserve, ['true', '1'], true)
             && in_array(self::text($xpath, $item, 'SellingStatus/SoldAsBin'), ['', 'false', '0'], true);
-        $bestOffer = self::text($xpath, $item, 'BestOfferDetails/BestOfferEnabled');
+        // A Best Offer listing sold at its asking price unless an offer was made, because eBay hides the
+        // accepted amount. With offers enabled, only an explicit count of zero proves no offer was made.
+        $bestOffer = in_array(self::text($xpath, $item, 'BestOfferDetails/BestOfferEnabled'), ['', 'false', '0'], true);
         $offerCount = self::text($xpath, $item, 'BestOfferDetails/BestOfferCount');
+        $noOffers = $offerCount === '0' || ($bestOffer && $offerCount === '');
+        // A revision only changes the listing while it runs, so CurrentPrice is still the price it sold at.
+        // On a multi-quantity listing CurrentPrice is the price of each unit.
         $fixedPrice = in_array($type, ['fixedpriceitem', 'storesfixedprice'], true)
-            && self::count(self::text($xpath, $item, 'Quantity')) === 1
-            && in_array(self::text($xpath, $item, 'ReviseStatus/ItemRevised'), ['', 'false', '0'], true)
             && self::node($xpath, $item, 'SellingStatus/PromotionalSaleDetails') === null
             && self::node($xpath, $item, 'DiscountPriceInfo') === null;
         $price = self::node($xpath, $item, 'SellingStatus/CurrentPrice');
         $amount = trim((string)$price?->textContent);
-        if ($quantity !== 1 || (!$auction && !$fixedPrice)
-            || !in_array($bestOffer, ['', 'false', '0'], true) || !in_array($offerCount, ['', '0'], true)
+        if (($auction ? $quantity !== 1 : !$fixedPrice) || !$noOffers
             || self::node($xpath, $item, 'Variations') !== null
             || in_array(self::text($xpath, $item, 'SellingStatus/AdminEnded'), ['true', '1'], true)
             || $price?->getAttribute('currencyID') !== 'GBP'

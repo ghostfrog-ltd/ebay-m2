@@ -398,8 +398,16 @@ has an unconfirmed outcome unless it was already marked ended.
 
 Only sales with a usable GBP price can contribute to comps. Auctions require
 a reported sale, bids and confirmation that the reserve was met or absent.
-Fixed-price checks exclude ambiguous offers, revised prices, multi-unit and
-variation sales. A confirmed ending without a verifiable price stays ended.
+A fixed-price sale uses eBay's final current price, which is the price per
+unit on a multi-quantity listing. Revisions during the listing do not matter.
+Best Offer listings count only when eBay reports zero offers, because eBay
+hides the accepted amount. Promotions, discounts and variation listings are
+excluded. A confirmed ending without a verifiable price stays ended.
+
+Until 2026-11-29 revised, multi-quantity and Best Offer sales were all
+rejected as `ended_price_unverified`, about 40% of checked sales. The
+`RecheckUnverifiedSales` data patch requeues those that ended within the last
+90 days.
 After recording a sale, the worker rebuilds its same-model, same-grade comp
 group and any group affected by another stored ID for the same eBay item.
 The queue retains the comp job until the comp and opportunity writes succeed,
