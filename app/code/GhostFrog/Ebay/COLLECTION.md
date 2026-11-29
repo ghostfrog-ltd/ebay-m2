@@ -390,7 +390,7 @@ within 90 days. Listings with a known end time are queued first. The
 no-end-time backlog follows, oldest first, so items nearest eBay's 90-day
 cutoff are checked before they expire. The queue is a buffer: running out of
 quota leaves jobs in place, and each enqueue run re-adds any eligible listing
-that is not queued. A separate worker handles up to 100 due jobs every five
+that is not queued. A separate worker handles up to 250 due jobs every five
 minutes with the existing Trading API quota. It
 restores active listings only when eBay returns a future end time. Temporary
 errors retry with backoff. An inaccessible item keeps its local evidence and

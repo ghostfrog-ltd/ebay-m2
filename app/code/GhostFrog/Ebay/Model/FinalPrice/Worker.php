@@ -18,8 +18,11 @@ final class Worker
 {
     private const LOCK = 'ghostfrog_ebay_final_price';
     private const AUTH_COOLDOWN = 'ghostfrog_ebay_final_price_auth';
-    /** 100 checks every five minutes is up to 28,800 Trading calls a day; the quota guard stops it sooner. */
-    private const BATCH_SIZE = 100;
+    /**
+     * 250 checks take about 3.5 minutes, inside the five-minute schedule. That is up to 72,000 Trading calls a
+     * day, above the 50,000 allowance, so the quota guard stops it once backlogs are large.
+     */
+    private const BATCH_SIZE = 250;
 
     public function __construct(
         private readonly ScopeConfigInterface $config,
