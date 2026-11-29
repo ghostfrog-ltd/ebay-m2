@@ -83,7 +83,7 @@ $chartData = [
         <div class="gf-tile">
             <span class="gf-tile__label"><?= $escaper->escapeHtml(__('Close-price coverage')) ?></span>
             <span class="gf-tile__value"><?= $pct($t['ended_priced'], $t['ended']) ?></span>
-            <span class="gf-tile__sub"><?= $escaper->escapeHtml(__('of %1 ended listings', $n($t['ended']))) ?></span>
+            <span class="gf-tile__sub"><?= $escaper->escapeHtml(__('of %1 ended listings, not counting %2 that did not sell', $n($t['ended']), $n($t['ended_unsold']))) ?></span>
         </div>
         <div class="gf-tile">
             <span class="gf-tile__label"><?= $escaper->escapeHtml(__('Comp groups')) ?></span>
@@ -144,7 +144,7 @@ $chartData = [
     <h2 class="gf-dash__h"><?= $escaper->escapeHtml(__('Close prices')) ?></h2>
     <div class="gf-dash__grid">
         <div class="gf-card">
-            <h3><?= $escaper->escapeHtml(__('Ended listings (past end time)')) ?></h3>
+            <h3><?= $escaper->escapeHtml(__('Ended listings that sold or are unchecked')) ?></h3>
             <div class="gf-chart"><canvas data-chart="closePrices"></canvas></div>
         </div>
         <div class="gf-card">
@@ -152,6 +152,7 @@ $chartData = [
             <dl class="gf-stats">
                 <dt><?= $escaper->escapeHtml(__('Listings with a close price')) ?></dt><dd><?= $n($t['priced']) ?></dd>
                 <dt><?= $escaper->escapeHtml(__('Recoverable, still missing')) ?></dt><dd><?= $n($t['ended_recoverable']) ?></dd>
+                <dt><?= $escaper->escapeHtml(__('Ended without selling (not counted)')) ?></dt><dd><?= $n($t['ended_unsold']) ?></dd>
                 <dt><?= $escaper->escapeHtml(__('Final price queue')) ?></dt><dd><?= $n($fp['queued']) ?></dd>
                 <dt><?= $escaper->escapeHtml(__('Ready to check now')) ?></dt><dd><?= $n($fp['ready']) ?></dd>
                 <dt><?= $escaper->escapeHtml(__('Sold, awaiting comp write')) ?></dt><dd><?= $n($fp['needs_comp']) ?></dd>

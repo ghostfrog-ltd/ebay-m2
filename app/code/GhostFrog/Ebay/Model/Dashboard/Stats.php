@@ -77,7 +77,10 @@ final class Stats
         $table = $this->table(Listing::TABLE);
         $unknownKey = "(a.model_key LIKE 'unknown%' OR a.model_key LIKE '%generic%' OR a.model_key LIKE '%gen-unk%')";
         $priced = '(a.final_price > 0)';
-        $ended = 'a.end_time < UTC_TIMESTAMP()';
+        // eBay confirmed these ended with nothing sold, so they can never have a close price.
+        $unsold = "(a.status = 'ended' AND NOT COALESCE($priced, 0) AND a.backfill_last_reason IN "
+            . "('ended_without_confirmed_sale', 'ended_without_verified_sale', 'reserve_not_met'))";
+        $ended = "a.end_time < UTC_TIMESTAMP() AND NOT COALESCE($unsold, 0)";
         $active = Source::activeListing($this->resource, 'a');
 
         $totals = $db->fetchRow($db->select()->from(['a' => $table], [
@@ -88,6 +91,7 @@ final class Stats
                 'SUM(a.end_time BETWEEN UTC_TIMESTAMP() AND UTC_TIMESTAMP() + INTERVAL 1 DAY)'
             ),
             'ended' => new Expression("SUM($ended)"),
+            'ended_unsold' => new Expression("SUM(a.end_time < UTC_TIMESTAMP() AND $unsold)"),
             'ended_priced' => new Expression("SUM($ended AND $priced)"),
             'ended_recoverable' => new Expression(
                 "SUM($ended AND NOT COALESCE($priced, 0) AND a.end_time >= UTC_TIMESTAMP() - INTERVAL 90 DAY)"
