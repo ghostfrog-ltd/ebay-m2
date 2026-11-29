@@ -71,7 +71,9 @@ $types = ['auction' => 'Auction', 'bin' => 'Buy It Now', 'both' => 'Auction + BI
                                     <?php elseif ($p['status'] === Digest::DROP): ?>
                                         <span class="gf-badge gf-badge--drop"><?= $escaper->escapeHtml(__('Price drop from %1', $money($p['sent_price']))) ?></span>
                                     <?php endif; ?>
-                                    <?php if ($p['best_offer']): ?>
+                                    <?php if ($p['offer_only']): ?>
+                                        <span class="gf-badge gf-badge--offer"><?= $escaper->escapeHtml(__('Offer %1', $money($p['max_safe_buy']))) ?></span>
+                                    <?php elseif ($p['best_offer']): ?>
                                         <span class="gf-badge gf-badge--offer"><?= $escaper->escapeHtml(__('Best Offer')) ?></span>
                                     <?php endif; ?>
                                 </div>

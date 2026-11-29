@@ -29,7 +29,8 @@ final class Picker
     /**
      * @return array<int, array{list: string, listing_id: int, title: string, url: ?string, sale_type: string,
      *     condition_grade: ?string, price: float, max_safe_buy: ?float, profit: float, roi: ?float,
-     *     comp_count: int, best_offer: bool, end_time: ?string}>
+     *     comp_count: int, best_offer: bool, offer_only: bool, end_time: ?string}>
+     *     An offer-only pick's profit and ROI are for a Best Offer at the max safe buy, not the price.
      */
     public function picks(): array
     {
@@ -56,6 +57,7 @@ final class Picker
                 'listing_id', 'title', 'url', 'external_id', 'sale_type', 'condition_grade', 'end_time',
                 'best_offer', 'max_safe_buy', 'comp_count',
                 'price' => 'o.current_price',
+                'offer_only',
                 'profit' => 'o.expected_profit',
                 'roi' => 'o.expected_roi_percent',
             ])
@@ -63,8 +65,8 @@ final class Picker
             ->where('o.eligible_until > UTC_TIMESTAMP()');
         match ($list) {
             'best_offer' => $select->where('o.best_offer = 1'),
-            'faulty' => $select->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
-            default => $select->where('o.condition_grade <> ?', Eligibility::FAULTY_GRADE),
+            'faulty' => $select->where('o.offer_only = 0')->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
+            default => $select->where('o.offer_only = 0')->where('o.condition_grade <> ?', Eligibility::FAULTY_GRADE),
         };
         return $select;
     }
@@ -79,6 +81,7 @@ final class Picker
             ->from(['l' => $this->resource->getTableName(Listing::TABLE)], [
                 'listing_id' => 'l.id', 'title', 'url', 'external_id', 'sale_type', 'condition_grade', 'end_time',
                 'best_offer' => new \Zend_Db_Expr('0'),
+                'offer_only' => new \Zend_Db_Expr('0'),
                 'max_safe_buy' => new \Zend_Db_Expr('NULL'),
                 'comp_count' => 'c.samples',
                 'price' => new \Zend_Db_Expr($price),
@@ -141,6 +144,7 @@ final class Picker
             'roi' => $row['roi'] === null ? null : (float)$row['roi'],
             'comp_count' => (int)$row['comp_count'],
             'best_offer' => (bool)$row['best_offer'],
+            'offer_only' => (bool)$row['offer_only'],
             'end_time' => $row['end_time'],
         ];
     }

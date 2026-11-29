@@ -600,6 +600,7 @@
             "last_seen_at": true,
             "last_price_checked_at": true,
             "best_offer": true,
+            "offer_only": true,
             "is_accessory": true
         },
         "index": {

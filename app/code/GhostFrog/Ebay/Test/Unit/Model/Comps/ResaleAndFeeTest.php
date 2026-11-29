@@ -32,6 +32,26 @@ final class ResaleAndFeeTest extends TestCase
         self::assertSame(129.96, $pricing->calculate(420, 234, ['source_selling_fee_percent' => '6.9'])['expected_profit']);
     }
 
+    public function testBestOfferIsPricedAtTheMaxSafeBuyWithinTheDiscount(): void
+    {
+        $pricing = new Pricing($this->config([
+            'target_profit' => '50', 'selling_fee_percent' => '13', 'shipping' => '12',
+            'best_offer_discount_percent' => '20',
+        ]));
+        $asking = $pricing->calculate(420, 320);
+        self::assertFalse($asking['meets_target']);
+        $offer = $pricing->offer(420, $asking, 320);
+        self::assertNotNull($offer);
+        self::assertSame($asking['max_safe_buy'], $offer['offer_price']);
+        self::assertTrue($offer['meets_target']);
+        self::assertGreaterThanOrEqual(49.99, $offer['expected_profit']);
+
+        // More than 20% above the max safe buy, or already meeting target, gets no offer.
+        self::assertNull($pricing->offer(420, $pricing->calculate(420, 400), 400));
+        self::assertNull($pricing->offer(420, $pricing->calculate(420, 234), 234));
+        self::assertTrue(Pricing::isSettingPath('ghostfrog_ebay/comps/best_offer_discount_percent'));
+    }
+
     public function testSourceFeeIsValidatedAsAPercentage(): void
     {
         self::assertSame('6.90', Source::minimum(' 6.9 ', 'selling_fee_percent'));

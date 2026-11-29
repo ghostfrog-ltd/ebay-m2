@@ -108,7 +108,9 @@ final class Digest
                 } elseif ($p['status'] === self::DROP) {
                     $badges .= $this->badge('PRICE DROP from ' . $money($p['sent_price']), '#d03b3b');
                 }
-                if ($p['best_offer']) {
+                if ($p['offer_only']) {
+                    $badges .= $this->badge('OFFER ' . $money($p['max_safe_buy']), '#2a78d6');
+                } elseif ($p['best_offer']) {
                     $badges .= $this->badge('BEST OFFER', '#2a78d6');
                 }
                 $title = $e->escapeHtml($p['title']);
@@ -141,7 +143,8 @@ final class Digest
                     default => '',
                 };
                 $lines[] = sprintf('- %s%s', $flag, $p['title']);
-                $lines[] = sprintf('  £%.2f, profit £%.2f%s, %s, ends %s', $p['price'], $p['profit'],
+                $lines[] = sprintf('  £%.2f%s, profit £%.2f%s, %s, ends %s', $p['price'],
+                    $p['offer_only'] ? sprintf(' (offer £%.2f)', $p['max_safe_buy']) : '', $p['profit'],
                     $p['roi'] === null ? '' : sprintf(' (%d%%)', $p['roi']), $this->describe($p), $this->ends($p['end_time']));
                 if ($p['url']) {
                     $lines[] = '  ' . $p['url'];

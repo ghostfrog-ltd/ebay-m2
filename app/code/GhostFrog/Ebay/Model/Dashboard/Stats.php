@@ -333,6 +333,8 @@ final class Stats
     {
         $db = $this->resource->getConnection();
         $table = $this->table('ghostfrog_ebay_opportunities');
+        // Offer-only rows need a Best Offer accepted, so they stay out of the totals.
+        $working = 'offer_only = 0';
         $summary = $db->fetchRow($db->select()->from($table, [
             'count' => new Expression('COUNT(*)'),
             'profit' => new Expression('COALESCE(SUM(expected_profit), 0)'),
@@ -340,9 +342,9 @@ final class Stats
             'ending_24h' => new Expression(
                 'COALESCE(SUM(end_time BETWEEN UTC_TIMESTAMP() AND UTC_TIMESTAMP() + INTERVAL 1 DAY), 0)'
             ),
-        ]));
+        ])->where($working));
         $rois = array_map('floatval', $db->fetchCol($db->select()->from($table, 'expected_roi_percent')
-            ->where('expected_roi_percent IS NOT NULL')->order('expected_roi_percent')));
+            ->where($working)->where('expected_roi_percent IS NOT NULL')->order('expected_roi_percent')));
         // Median, not mean: a near-zero buy price produces six-figure ROI percentages.
         $summary['median_roi'] = $rois ? $rois[intdiv(count($rois), 2)] : null;
 
@@ -356,15 +358,15 @@ final class Stats
             'summary' => $summary,
             'by_source' => $this->pairs($db->select()->from($table, [
                 'label' => new Expression("COALESCE(source, '(none)')"), 'n' => new Expression('COUNT(*)'),
-            ])->group('source')->order('n DESC')),
+            ])->where($working)->group('source')->order('n DESC')),
             'by_sale_type' => $this->pairs($db->select()->from($table, [
                 'label' => new Expression("COALESCE(sale_type, '(none)')"), 'n' => new Expression('COUNT(*)'),
-            ])->group('sale_type')->order('n DESC')),
+            ])->where($working)->group('sale_type')->order('n DESC')),
             'roi_buckets' => $roiBuckets,
             'top' => $db->fetchAll($db->select()->from($table, [
                 'listing_id', 'title', 'source', 'sale_type', 'current_price', 'sold_median',
                 'expected_profit', 'expected_roi_percent', 'end_time', 'url',
-            ])->order('expected_profit DESC')->limit(8)),
+            ])->where($working)->order('expected_profit DESC')->limit(8)),
         ];
     }
 

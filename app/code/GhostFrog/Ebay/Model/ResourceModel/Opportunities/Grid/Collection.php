@@ -30,7 +30,8 @@ class Collection extends SearchResult
         if (static::BEST_OFFER) {
             $this->getSelect()->where('main_table.best_offer = 1');
         } else {
-            $this->getSelect()->where(
+            // Offer-only rows meet target only with a Best Offer, so they stay on the Best Offer grid.
+            $this->getSelect()->where('main_table.offer_only = 0')->where(
                 'main_table.condition_grade ' . (static::FAULTY ? '=' : '<>') . ' ?',
                 Eligibility::FAULTY_GRADE
             );

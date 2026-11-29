@@ -100,6 +100,12 @@ final class Valuation
         }
 
         $pricing = $this->pricing->calculate($median, $price, $listing);
+        if (!empty($listing['best_offer'])) {
+            $offer = $this->pricing->offer($median, $pricing, $price, $listing);
+            if ($offer !== null) {
+                $valuation['offer'] = $offer;
+            }
+        }
         return $valuation + $pricing + [
             'signal' => $pricing['meets_target'] ? __('Meets profit target') : __('Below profit target'),
         ];

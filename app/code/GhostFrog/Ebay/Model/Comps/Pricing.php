@@ -25,6 +25,7 @@ final class Pricing
     public const SELLING_FEE = 'selling_fee_percent';
     public const TARGET_ROI = 'target_roi_percent';
     public const SHIPPING = 'shipping';
+    public const OFFER_DISCOUNT = 'best_offer_discount_percent';
     public const MAX_ROI_PERCENT = 1000.0;
 
     private const DEFAULTS = [
@@ -32,6 +33,7 @@ final class Pricing
         self::TARGET_ROI => 0.0,
         self::SELLING_FEE => 13.0,
         self::SHIPPING => 12.0,
+        self::OFFER_DISCOUNT => 20.0,
     ];
     private const PACKAGING_AND_RESERVE = 5.0;
     // eBay UK Buyer Protection fee: a flat £0.10 plus a rate on each band of the item price.
@@ -65,6 +67,20 @@ final class Pricing
             'meets_target' => $price <= $ceiling && $profit >= $required,
             'shipping' => $shipping,
         ];
+    }
+
+    /**
+     * For a Best Offer listing priced above the max safe buy: the pricing of an offer at the max safe buy, when
+     * that is no more than the Best Offer discount setting below the asking price. Null otherwise.
+     */
+    public function offer(float $median, array $pricing, float $price, array $source = []): ?array
+    {
+        $offer = (float)$pricing['max_safe_buy'];
+        $floor = $price * (1 - $this->setting(self::OFFER_DISCOUNT) / 100);
+        if ($pricing['meets_target'] || $offer <= 0 || $offer >= $price || $offer < $floor) {
+            return null;
+        }
+        return ['offer_price' => $offer] + $this->calculate($median, $offer, $source);
     }
 
     /** @return array{0: float, 1: float} Minimum profit in GBP and minimum ROI percent. */
@@ -153,7 +169,7 @@ final class Pricing
     public static function validSetting(mixed $value, string $field): bool
     {
         $max = match ($field) {
-            self::SELLING_FEE => 100.0,
+            self::SELLING_FEE, self::OFFER_DISCOUNT => 100.0,
             self::TARGET_ROI => self::MAX_ROI_PERCENT,
             default => 999999999.99,
         };

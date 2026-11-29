@@ -74,9 +74,13 @@ final class Rows
             $rows = [];
             foreach ($batch as $listing) {
                 $value = $valuations[$listing['id']] ?? [];
-                if (empty($value['meets_target'])) {
+                // A Best Offer listing priced above the max safe buy is kept, as offer only, when an offer at the
+                // max safe buy is within the discount setting. Its profit and ROI are for that offer.
+                $offer = empty($value['meets_target']) ? ($value['offer'] ?? null) : null;
+                if (empty($value['meets_target']) && $offer === null) {
                     continue;
                 }
+                $paid = $offer ?? $value;
                 $rows[] = [
                     'listing_id' => $listing['id'],
                     'title' => $listing['title'],
@@ -88,6 +92,7 @@ final class Rows
                     'bid_price' => $listing['price_bid_current'],
                     'bin_price' => $listing['price_bin_current'],
                     'best_offer' => (int)$listing['best_offer'],
+                    'offer_only' => (int)($offer !== null),
                     'is_accessory' => (int)($listing['is_accessory'] ?? 0),
                     'last_seen_at' => $listing['last_seen_at'],
                     'last_price_checked_at' => $listing['last_price_checked_at'],
@@ -96,8 +101,8 @@ final class Rows
                     'comp_count' => $value['comp_count'],
                     'max_safe_buy' => $value['max_safe_buy'],
                     'shipping' => $value['shipping'],
-                    'expected_profit' => $value['expected_profit'],
-                    'expected_roi_percent' => $value['expected_roi_percent'],
+                    'expected_profit' => $paid['expected_profit'],
+                    'expected_roi_percent' => $paid['expected_roi_percent'],
                     'end_time' => $listing['end_time'],
                     'eligible_until' => $listing['eligible_until'],
                     'external_id' => $listing['external_id'],
