@@ -26,6 +26,8 @@ use GhostFrog\Ebay\Model\ModelKey\Rules\Watches;
 final class Classifier
 {
     private const CONSOLES = 'ebay-consoles';
+    /** Switch games have their own source but share the console and game rules. */
+    private const CONSOLE_SOURCES = [self::CONSOLES, 'ebay-switch-games'];
 
     /** Columns a classification may set besides the key. Sources without item types leave them alone. */
     public const DETAIL_COLUMNS = ['item_type', 'key_source', 'brand', 'is_accessory'];
@@ -69,7 +71,7 @@ final class Classifier
     {
         if (strtolower(trim($source)) !== RcCars::SOURCE) {
             $key = $this->plainKey($source, $title, $attrs);
-            if (strtolower(trim($source)) !== self::CONSOLES) {
+            if (!in_array(strtolower(trim($source)), self::CONSOLE_SOURCES, true)) {
                 return ['model_key' => $key];
             }
             return ['model_key' => $key, 'is_accessory' => ConsoleAccessories::isAccessoryKey($key) ? '1' : '0'];
@@ -94,7 +96,7 @@ final class Classifier
         // Packaging and empty boxes are not the product. Faulty and repair listings keep their identity:
         // comps eligibility values them only against other faulty sales.
         // For consoles a case or charger is an accessory with a key of its own.
-        $notTheItem = $source === self::CONSOLES ? 'box only|empty box|packaging only'
+        $notTheItem = in_array($source, self::CONSOLE_SOURCES, true) ? 'box only|empty box|packaging only'
             : 'box only|empty box|packaging only|case only|charger only';
         if (preg_match('~\b(?:' . $notTheItem . ')\b~i', $title)) {
             return 'unknown';
@@ -117,7 +119,7 @@ final class Classifier
             'ebay-ipod' => Ipod::key($attrs, $title),
             'ebay-actioncams' => Cameras::cameraDroneModelKey($attrs, $title),
             'ebay-camera-lenses' => Components::cameraLensModelKey($attrs, $title),
-            'ebay-consoles' => Consoles::consoleOrGameModelKey($attrs, $title),
+            'ebay-consoles', 'ebay-switch-games' => Consoles::consoleOrGameModelKey($attrs, $title),
             'ebay-cpus' => Components::cpuModelKey($attrs, $title),
             'ebay-graphics-cards' => Components::graphicsCardModelKey($attrs, $title),
             'ebay-headphones' => Headphones::headphonesModelKey($attrs, $title),

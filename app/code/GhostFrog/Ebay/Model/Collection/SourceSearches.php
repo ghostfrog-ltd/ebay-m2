@@ -166,12 +166,18 @@ final class SourceSearches
                     '("switch oled", "switch lite", "switch 2")',
                     '"nintendo switch"',
                 ],
+                // Switch games moved to ebay-switch-games, which has game-sized postage and profit settings.
                 139973 => [
-                    '(switch, "switch 2")',
                     '(ps5, ps4, ps3, ps2, ps1)',
                     '(xbox, gamecube, wii, 3ds, ds, gameboy)',
                 ],
             ],
+        ],
+        'ebay-switch-games' => [
+            // Switch and Switch 2 games (139973), moved out of ebay-consoles so games are valued with
+            // their own postage and minimum profit. Same query as before, so it adds no Browse calls.
+            'categories' => [139973],
+            'queries' => ['(switch, "switch 2")'],
         ],
         'ebay-retro-pc' => [
             'categories' => [

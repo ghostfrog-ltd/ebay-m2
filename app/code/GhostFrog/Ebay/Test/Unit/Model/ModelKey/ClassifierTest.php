@@ -41,6 +41,18 @@ final class ClassifierTest extends TestCase
         self::assertArrayNotHasKey('is_accessory', $classifier->columns('ebay-lego', 'LEGO 75192 Millennium Falcon', []));
     }
 
+    public function testSwitchGamesSourceKeysLikeConsoles(): void
+    {
+        $classifier = new Classifier(new AppleMac(), new AppleDevices());
+        foreach (['Mario Kart 8 Deluxe Nintendo Switch', 'Pokemon Lets Go Pikachu Switch', 'Nintendo Switch Pro Controller'] as $title) {
+            self::assertSame(
+                $classifier->columns('ebay-consoles', $title, []),
+                $classifier->columns('ebay-switch-games', $title, []),
+                $title
+            );
+        }
+    }
+
     public static function sourceCases(): iterable
     {
         yield 'ebay-actioncams' => [
@@ -77,6 +89,12 @@ final class ClassifierTest extends TestCase
             'Sony FE 85mm F1.4 GM Lens',
             [],
             'sony-fe-85mm-f14-gm',
+        ];
+        yield 'ebay-switch-games' => [
+            'ebay-switch-games',
+            'Nintendo Pokémon: Let\'s Go, Pikachu! Nintendo Switch',
+            ['Game Name' => 'Pokémon: Let\'s Go, Pikachu!', 'Platform' => 'Nintendo Switch', 'Trading PrimaryCategoryID' => '139973'],
+            'game-switch-pokemon-lets-go-pikachu',
         ];
         yield 'ebay-consoles' => [
             'ebay-consoles',
