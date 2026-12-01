@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\Ebay\Model\Comps;
 
 use GhostFrog\Ebay\Model\Collection\SourceSearches;
+use GhostFrog\Ebay\Model\Condition\Settings;
 use GhostFrog\Ebay\Model\Condition\Stage;
 use GhostFrog\Ebay\Model\ModelKey\Pending;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
@@ -17,8 +18,10 @@ final class Listings
 {
     public const FRESH_OBSERVATION = 'COALESCE(a.last_seen_at, a.first_seen) >= UTC_TIMESTAMP() - INTERVAL 24 HOUR';
 
-    public function __construct(private readonly ResourceConnection $resource)
-    {
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly Settings $conditionSettings
+    ) {
     }
 
     public function sold(string $from, string $until): iterable
@@ -160,6 +163,10 @@ final class Listings
                     'source_selling_fee_percent' => 'selling_fee_percent',
                 ]);
         foreach (Stage::cases() as $stage) {
+            // A switched-off check no longer counts, so its old results neither grade nor exclude listings.
+            if (!$this->conditionSettings->enabled($stage)) {
+                continue;
+            }
             $alias = $stage->value . '_condition';
             $table = $this->resource->getTableName('ghostfrog_ebay_listing_' . $stage->value . '_conditions');
             $latest = $db->select()->from(['c' => $table], ['id'])->where('c.listing_id = a.id')
