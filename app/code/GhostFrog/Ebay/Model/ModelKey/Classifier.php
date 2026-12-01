@@ -166,6 +166,9 @@ final class Classifier
                 Evidence::texts($attrs, '', 'Product Line', 'Series', 'Model', 'Type')));
             $family = Evidence::only(Evidence::unique($families));
         }
+        if (($family === 'iphone' || $family === 'ipad') && self::accessoryOnly($title)) {
+            return 'unknown';
+        }
         if (str_starts_with($family, 'mac') || str_starts_with($family, 'imac')) {
             return $this->mac->key($attrs, $title, $family);
         }
@@ -180,6 +183,21 @@ final class Classifier
             'ipod' => Ipod::key($attrs, $title),
             default => 'unknown',
         };
+    }
+
+    /**
+     * A phone or tablet title that names a case or cover but nothing that says the device comes with it,
+     * such as "iPhone 16 Pro Max 256GB Black Titanium CASE". "With case", "+ 3 cases", "unlocked" or a battery
+     * figure mean the device is for sale. Watches and AirPods are left alone: there "case" is the product.
+     */
+    private static function accessoryOnly(string $title): bool
+    {
+        if (!preg_match('~\b(?:case|cover|skin)\b~', $title)) {
+            return false;
+        }
+        return !preg_match('~\b(?:with|incl|inc|included|including|bundle|plus|cases|covers|unlocked|locked|'
+            . 'battery|bh|condition|working|works|faulty|cracked|damaged|broken|parts|smartphone|tablet|grade)\b'
+            . '|\bw/|\+|&|\d\s*%~', $title);
     }
 
     private function family(string $text): string

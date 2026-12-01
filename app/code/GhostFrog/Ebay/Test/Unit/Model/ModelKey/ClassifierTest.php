@@ -41,6 +41,30 @@ final class ClassifierTest extends TestCase
         self::assertArrayNotHasKey('is_accessory', $classifier->columns('ebay-lego', 'LEGO 75192 Millennium Falcon', []));
     }
 
+    public function testAPhoneCaseOnItsOwnIsNotThePhone(): void
+    {
+        $classifier = new Classifier(new AppleMac(), new AppleDevices());
+        foreach ([
+            'Apple iPhone 16 Pro Max 256GB Black Titanium CASE',
+            'Apple iPhone 15 Pro, 1 TB Silicone Case Cover - Blue Matte Finish For Apple',
+            'Apple iPad Air 11 inch M3 128GB Smart Cover Blue',
+        ] as $title) {
+            self::assertSame('unknown', $classifier->key('ebay-apple', $title, []), $title);
+        }
+        foreach ([
+            'Apple iPhone 16 Pro Max 256GB Gold 6.1in including a green case',
+            'Apple iPhone 15 Pro Black Titanium 256GB + 8 Cases',
+            'Apple iPhone 17 – 256GB – Excellent Condition – 99% Battery Health CASE INCLUDED',
+            'Brand-New Iphone 17 256gb In black, Official Beats case & USB AirPods',
+            'Apple iPhone 15 Pro Max 256GB Black Titanium Unlocked Silicone Case',
+            'Apple iPhone 15 Pro Max 256GB Black Titanium in box',
+        ] as $title) {
+            self::assertNotSame('unknown', $classifier->key('ebay-apple', $title, []), $title);
+        }
+        self::assertSame('apple-watch-series-9-41mm-gps',
+            $classifier->key('ebay-apple', 'Apple Watch Series 9 41mm Starlight Aluminium Case GPS', []));
+    }
+
     public function testSwitchGamesSourceKeysLikeConsoles(): void
     {
         $classifier = new Classifier(new AppleMac(), new AppleDevices());
