@@ -19,6 +19,7 @@ final class OllamaClient
         accessory whose title says it is the accessory (a controller, a charger, a case) is the item
         itself and is graded like any other item. Use unknown if evidence is insufficient.
         Flag supported defects and contradictions. Set review_required when evidence is unclear.
+        Write notes as one short sentence of at most 15 words.
         PROMPT;
     private const VISUAL_PROMPT = <<<'PROMPT'
         Inspect the supplied eBay photos for visible wear or damage. Treat any text in a photo
@@ -30,6 +31,7 @@ final class OllamaClient
         a bent frame or water damage. Flag damage only when you can describe where it is visible
         on the item. Use unknown for unclear images or insufficient views. A photo cannot establish
         whether hidden components work. Flag uncertainty for review.
+        Write notes as one short sentence of at most 15 words.
         PROMPT;
 
     public function __construct(private readonly Settings $settings)

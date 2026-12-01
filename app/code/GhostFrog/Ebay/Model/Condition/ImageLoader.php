@@ -11,6 +11,8 @@ final class ImageLoader
 {
     private const LIMIT = 6;
     private const MAX_BYTES = 7_000_000;
+    /** eBay serves each photo at several sizes; 800px shows wear clearly and costs the model far less than 1600px. */
+    private const MAX_EDGE = 800;
 
     public function __construct(private readonly CurlFactory $curlFactory)
     {
@@ -35,6 +37,7 @@ final class ImageLoader
                 continue;
             }
             $seen[$url] = true;
+            $url = $this->resized($url);
             try {
                 $image = $this->download($url);
             } catch (RuntimeException) {
@@ -50,6 +53,22 @@ final class ImageLoader
             throw new RuntimeException('Listing photos could not be downloaded.');
         }
         return ['urls' => $used, 'images' => $encoded];
+    }
+
+    /**
+     * Shrinks photos larger than MAX_EDGE. New-style URLs carry the size (s-l1600); old-style
+     * URLs use a size code, where $_10 and $_57 are 1600px and the others are already small.
+     */
+    private function resized(string $url): string
+    {
+        if (preg_match('~\A(https://i[0-9]*\.ebayimg\.com)/00/s/[^/]+/z/([^/]+)/\$_(?:10|57)\.(?:jpe?g|png)(?:\?|\z)~i', $url, $m)) {
+            return $m[1] . '/images/g/' . $m[2] . '/s-l' . self::MAX_EDGE . '.jpg';
+        }
+        return preg_replace_callback(
+            '~/s-l(\d+)(\.(?:jpe?g|png|webp))(?=\z|\?)~i',
+            static fn(array $m): string => '/s-l' . min((int)$m[1], self::MAX_EDGE) . $m[2],
+            $url
+        ) ?? $url;
     }
 
     private function allowed(string $url): bool

@@ -15,7 +15,11 @@ use Throwable;
 final class Worker
 {
     private const LOCK = 'ghostfrog_ebay_condition';
-    private const START_WAVES_FOR_SECONDS = 25;
+    /**
+     * Seconds into a run after which each stage stops starting new waves. Cron starts a run
+     * each minute, so finishing by about 50s keeps Ollama busy without skipping the next run.
+     */
+    private const STOP_STARTING_WAVES_AT = [Stage::Text->value => 24, Stage::Visual->value => 46];
     private const SKIP_BATCH_SIZE = 500;
     private const SKIP_WAVE_SIZE = 100;
 
@@ -36,16 +40,17 @@ final class Worker
         if (!$this->config->isSetFlag('ghostfrog_ebay/general/enabled') || !$this->lock->lock(self::LOCK, 0)) {
             return;
         }
+        $runStarted = hrtime(true);
         try {
             foreach (Stage::cases() as $stage) {
-                $this->runStage($stage);
+                $this->runStage($stage, $runStarted + (self::STOP_STARTING_WAVES_AT[$stage->value] ?? 24) * 1_000_000_000);
             }
         } finally {
             $this->lock->unlock(self::LOCK);
         }
     }
 
-    private function runStage(Stage $stage): void
+    private function runStage(Stage $stage, int $stopStartingWavesAt): void
     {
         $started = hrtime(true);
         $enabled = $this->settings->enabled($stage);
@@ -72,8 +77,7 @@ final class Worker
                 $this->processWave($stage, $enabled, $backfill, $messages, $pending, $failures, $counts);
             } while ((!$normalExhausted || ($enabled && (!$backfill || count($messages) === $size)))
                 && $counts['claimed'] < $limit && $counts['deferred'] === 0
-                && (($enabled && !$backfillTried)
-                    || hrtime(true) - $started < self::START_WAVES_FOR_SECONDS * 1_000_000_000));
+                && (($enabled && !$backfillTried) || hrtime(true) < $stopStartingWavesAt));
         } finally {
             try {
                 foreach ($failures as $delivery => $message) {
