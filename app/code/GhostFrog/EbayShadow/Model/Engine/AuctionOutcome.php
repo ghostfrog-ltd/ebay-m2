@@ -51,6 +51,11 @@ final class AuctionOutcome
                     ? $result(self::WON, 'won_unopposed', round($start, 2))
                     : $result(self::LOST, 'below_start');
             }
+            // Bids only go up, so a last seen bid above our max means we were outbid whatever the final price.
+            $lastBid = (float)($outcome['price_current'] ?? 0);
+            if ($lastBid > $maxBid + 0.001) {
+                return $result(self::LOST, 'outbid');
+            }
             return $result(self::VOID, 'price_unverified');
         }
 

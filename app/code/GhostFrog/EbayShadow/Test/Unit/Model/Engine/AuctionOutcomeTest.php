@@ -60,6 +60,13 @@ final class AuctionOutcomeTest extends TestCase
         self::assertSame(['void', 'price_unverified'], [$void['result'], $void['reason']]);
     }
 
+    public function testAnUnverifiedPriceIsLostWhenTheLastSeenBidAlreadyBeatOurMax(): void
+    {
+        $lost = AuctionOutcome::resolve(82.62, self::outcome('ended', null, 14, 'ended_price_unverified', 122.96),
+            self::END, self::now(), 7);
+        self::assertSame(['lost', 'outbid', null], [$lost['result'], $lost['reason'], $lost['price']]);
+    }
+
     public function testWaitsForAnOutcomeThenVoidsAfterTheLimit(): void
     {
         self::assertSame('pending', AuctionOutcome::resolve(60.0, self::outcome('live', null), self::END, self::now(2), 7)['result']);
