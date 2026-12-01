@@ -16,8 +16,8 @@ use Magento\Framework\Controller\Result\Redirect;
 use Throwable;
 
 /**
- * Creates or updates a pot. Starting capital and start date are fixed once the pot exists, because the
- * capital is a cash movement and later results depend on it.
+ * Creates or updates a pot. Starting capital and start date can change only until the pot has bought something,
+ * because the capital is a cash movement and later results depend on it.
  */
 class Save extends Action implements HttpPostActionInterface
 {
@@ -54,15 +54,25 @@ class Save extends Action implements HttpPostActionInterface
         }
         $pot->setData('name', mb_substr($name, 0, 255));
         $pot->setData('status', $status);
-        if ($id === 0) {
-            $capital = (float)($data['starting_capital'] ?? 0);
+        $capital = round((float)($data['starting_capital'] ?? 0), 2);
+        $start = strtotime((string)($data['start_date'] ?? '') . ' UTC') ?: time();
+        $startDate = gmdate('Y-m-d H:i:s', $start);
+        $capitalChanged = $id === 0
+            || abs($capital - (float)$pot->getData('starting_capital')) >= 0.005
+            || $startDate !== (string)$pot->getData('start_date');
+        if ($capitalChanged) {
             if ($capital <= 0) {
                 $this->messageManager->addErrorMessage(__('Starting capital must be above zero.'));
-                return $redirect->setPath('*/*/edit');
+                return $redirect->setPath('*/*/edit', $id ? ['pot_id' => $id] : []);
             }
-            $start = strtotime((string)($data['start_date'] ?? '') . ' UTC') ?: time();
-            $pot->setData('starting_capital', round($capital, 2));
-            $pot->setData('start_date', gmdate('Y-m-d H:i:s', $start));
+            if ($id > 0 && $this->cash->hasTraded($id)) {
+                $this->messageManager->addErrorMessage(
+                    __('Starting capital and start date cannot change once the pot has bought something. Create a new pot instead.')
+                );
+                return $redirect->setPath('*/*/edit', ['pot_id' => $id]);
+            }
+            $pot->setData('starting_capital', $capital);
+            $pot->setData('start_date', $startDate);
         }
 
         $overrides = [];
@@ -76,8 +86,10 @@ class Save extends Action implements HttpPostActionInterface
 
         try {
             $this->resource->save($pot);
-            $this->cash->ensureCapital((int)$pot->getId(), (float)$pot->getData('starting_capital'),
-                (string)$pot->getData('start_date'));
+            if ($capitalChanged) {
+                $this->cash->replaceCapital((int)$pot->getId(), (float)$pot->getData('starting_capital'),
+                    (string)$pot->getData('start_date'));
+            }
             $this->messageManager->addSuccessMessage(__('The pot was saved.'));
         } catch (Throwable $error) {
             $this->messageManager->addErrorMessage(__('The pot could not be saved: %1', $error->getMessage()));

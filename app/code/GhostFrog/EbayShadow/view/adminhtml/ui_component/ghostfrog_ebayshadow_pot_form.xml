@@ -66,7 +66,7 @@
                 <dataType>text</dataType>
                 <label translate="true">Starting Capital (GBP)</label>
                 <dataScope>starting_capital</dataScope>
-                <notice translate="true">Fixed once the pot is saved.</notice>
+                <notice translate="true">Can change until the pot has bought something.</notice>
             </settings>
         </field>
         <field name="start_date" formElement="input" sortOrder="30">
@@ -74,7 +74,7 @@
                 <dataType>text</dataType>
                 <label translate="true">Start Date (UTC, Y-m-d H:i:s)</label>
                 <dataScope>start_date</dataScope>
-                <notice translate="true">Fixed once the pot is saved.</notice>
+                <notice translate="true">Can change until the pot has bought something.</notice>
             </settings>
         </field>
         <field name="status" formElement="select" sortOrder="40">

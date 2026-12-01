@@ -67,6 +67,26 @@ class Cash
         $this->record($potId, self::CAPITAL, $capital, "capital:$potId", $startDate, null, 'Starting capital');
     }
 
+    /**
+     * True once the pot has bought, sold or written off anything. Bid holds and releases do not count: the balance
+     * is always a sum, so changing the capital before a buy leaves every figure consistent.
+     */
+    public function hasTraded(int $potId): bool
+    {
+        $db = $this->resource->getConnection();
+        return (bool)$db->fetchOne($db->select()->from($this->table(), ['movement_id'])->where('pot_id = ?', $potId)
+            ->where('type IN (?)', [self::BUY_DEBIT, self::PAYOUT_CREDIT, self::WRITE_OFF])->limit(1));
+    }
+
+    /** Rewrites the starting capital movement. Only safe before the pot has bought anything. */
+    public function replaceCapital(int $potId, float $capital, string $startDate): void
+    {
+        $db = $this->resource->getConnection();
+        $db->update($this->table(), ['amount' => round($capital, 2), 'occurred_at' => $startDate],
+            ['idempotency_key = ?' => "capital:$potId"]);
+        $this->ensureCapital($potId, $capital, $startDate);
+    }
+
     /** @return list<array{occurred_at: string, amount: string, type: string}> */
     public function movements(int $potId): array
     {
