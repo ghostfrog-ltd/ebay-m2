@@ -16,7 +16,7 @@
             <schedule>* * * * *</schedule>
         </job>
         <job name="ghostfrog_ebay_generate_model_keys" instance="GhostFrog\Ebay\Model\ModelKey\Worker" method="execute">
-            <schedule>*/5 * * * *</schedule>
+            <schedule>* * * * *</schedule>
         </job>
         <job name="ghostfrog_ebay_expire_opportunities" instance="GhostFrog\Ebay\Model\Opportunities\Index" method="expire">
             <schedule>*/5 * * * *</schedule>

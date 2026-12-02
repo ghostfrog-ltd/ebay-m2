@@ -17,7 +17,8 @@ use Throwable;
 final class Worker
 {
     private const LOCK = 'ghostfrog_ebay_model_key';
-    private const BATCH_SIZE = 100;
+    // A run of this size takes a few seconds; it runs every minute so new listings are keyed while still live.
+    private const BATCH_SIZE = 300;
 
     public function __construct(
         private readonly ScopeConfigInterface $config,

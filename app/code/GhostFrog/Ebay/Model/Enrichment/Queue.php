@@ -48,7 +48,8 @@ final class Queue
      * Bodies that are not a stored listing ID are still claimed so the worker can reject them.
      *
      * Listings that currently value as opportunities jump the queue, so their item details and condition
-     * checks finish in minutes: Buy It Now first, then auctions by end time. The rest stay oldest-first.
+     * checks finish in minutes: Buy It Now first, then auctions by end time. Listings seen live in the last
+     * day come next, then the rest oldest-first.
      * Backfill queues keep plain oldest-first order.
      */
     public function claim(int $limit, string $name = self::NAME): array
@@ -60,7 +61,11 @@ final class Queue
                 $order,
                 new \Magento\Framework\DB\Sql\Expression('candidate.listing_id IS NULL ASC'),
                 new \Magento\Framework\DB\Sql\Expression("COALESCE(candidate.sale_type, '') = 'auction' ASC"),
-                new \Magento\Framework\DB\Sql\Expression('candidate.end_time ASC')
+                new \Magento\Framework\DB\Sql\Expression('candidate.end_time ASC'),
+                // Then listings still live in search, so they are keyed and valued before they drop out.
+                // Sold and ended listings follow oldest-first; comps can wait for them, a live listing cannot.
+                new \Magento\Framework\DB\Sql\Expression("(listing.status = 'live' AND "
+                    . 'COALESCE(listing.last_seen_at, listing.first_seen) >= UTC_TIMESTAMP() - INTERVAL 24 HOUR) DESC')
             );
         }
         $select = $db->select()

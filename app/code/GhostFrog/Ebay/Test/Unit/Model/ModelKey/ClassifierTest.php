@@ -262,7 +262,7 @@ final class ClassifierTest extends TestCase
             'ebay-watches',
             'Seiko Titanium Flightmaster GMT AGS Kinetic 5M45-6A50, 90s Classic',
             [],
-            'seiko-5m456a50-kinetic-watchonly',
+            'seiko-5m456a50',
         ];
         yield 'motomine' => [
             'motomine',
@@ -278,6 +278,39 @@ final class ClassifierTest extends TestCase
 
     public static function guardCases(): iterable
     {
+        yield 'Watch placeholder model is not a key' => [
+            'ebay-watches', 'CASIO Watch G SHOCK Master of G Frogman', ['Brand' => 'Casio', 'Model' => 'Does not apply'],
+            'unknown',
+        ];
+        yield 'Watch catch-all line is not a key' => [
+            'ebay-watches', 'Seiko 5 Automatic mens watch', ['Brand' => 'Seiko', 'Model' => 'Seiko 5'], 'unknown',
+        ];
+        yield 'G-Shock is keyed as Casio by its reference' => [
+            'ebay-watches', 'CASIO G-SHOCK GW-A1000-1AJF GRAVITYMASTER', ['Brand' => 'G-Shock', 'Model' => 'G-Shock'],
+            'casio-gwa1000',
+        ];
+        yield 'Casio colour code is dropped from the reference' => [
+            'ebay-watches', 'Casio G-Shock', ['Brand' => 'Casio', 'Reference Number' => 'GA-2100-1A1ER'], 'casio-ga2100',
+        ];
+        yield 'Unhyphenated Casio reference drops its colour code' => [
+            'ebay-watches', 'Casio G-Shock', ['Brand' => 'Casio', 'Reference Number' => 'GA21001A1ER'], 'casio-ga2100',
+        ];
+        yield 'Seiko reference wins over its calibre' => [
+            'ebay-watches', 'Seiko 5 Sports Automatic SRPG37 4R36-10A0 Full Set', ['Brand' => 'Seiko'], 'seiko-srpg37',
+        ];
+        yield 'First of several references names the watch' => [
+            'ebay-watches', 'SEIKO White Quartz',
+            ['Brand' => 'Seiko', 'Reference Number' => 'V306-6350 / AAAT012 / Y136-6A70'], 'seiko-v3066350',
+        ];
+        yield 'Brand written as two words is dropped from the model' => [
+            'ebay-watches', 'TAG Heuer Aquaracer Quartz 300m', ['Brand' => 'TAG Heuer', 'Model' => 'TAG Heuer Aquaracer'],
+            'tagheuer-aquaracer-quartz-watchonly',
+        ];
+        yield 'Luxury watch keeps box and papers in its key' => [
+            'ebay-watches', 'Omega Speedmaster Professional full set with box and papers',
+            ['Brand' => 'Omega', 'Model' => 'Speedmaster Professional', 'Movement' => 'Manual'],
+            'omega-speedmasterprofessional-manual-fullset',
+        ];
         yield 'conflicting mac storage' => [
             'ebay-apple',
             'MacBook Air M2 A2681 8GB RAM 256GB SSD',
