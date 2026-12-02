@@ -21,7 +21,7 @@ class Index extends Action implements HttpGetActionInterface
     public function execute()
     {
         $page = $this->pageFactory->create();
-        $page->setActiveMenu('GhostFrog_EbayLedger::dashboard');
+        $page->setActiveMenu('GhostFrog_EbayLedger::ledger_profit_dashboard');
         $page->getConfig()->getTitle()->prepend(__('Profit Dashboard'));
         return $page;
     }

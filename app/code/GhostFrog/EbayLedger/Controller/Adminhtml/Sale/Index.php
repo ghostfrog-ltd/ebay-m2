@@ -28,7 +28,7 @@ class Index extends Action implements HttpGetActionInterface
             $this->messageManager->addNoticeMessage(__('%1 sale(s) are unmatched. Filter Match by "Unmatched", then Link each to its product or Ignore it if it is not a Ledger item.', $unmatched));
         }
         $page = $this->pageFactory->create();
-        $page->setActiveMenu('GhostFrog_EbayLedger::sales');
+        $page->setActiveMenu('GhostFrog_EbayLedger::ledger_sales');
         $page->getConfig()->getTitle()->prepend(__('eBay Sales'));
         return $page;
     }

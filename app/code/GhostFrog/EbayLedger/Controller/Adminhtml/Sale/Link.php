@@ -21,7 +21,7 @@ class Link extends Action implements HttpGetActionInterface
     public function execute()
     {
         $page = $this->pageFactory->create();
-        $page->setActiveMenu('GhostFrog_EbayLedger::sales');
+        $page->setActiveMenu('GhostFrog_EbayLedger::ledger_sales');
         $page->getConfig()->getTitle()->prepend(__('Link an eBay Sale'));
         return $page;
     }
