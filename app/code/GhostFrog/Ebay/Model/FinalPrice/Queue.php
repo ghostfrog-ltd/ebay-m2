@@ -7,6 +7,8 @@ namespace GhostFrog\Ebay\Model\FinalPrice;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Adapter\DeadlockException;
+use Magento\Framework\DB\Adapter\LockWaitException;
 use Magento\Framework\DB\Select;
 use Magento\Framework\DB\Sql\Expression;
 use Throwable;
@@ -14,6 +16,17 @@ use Throwable;
 final class Queue
 {
     private const TABLE = 'ghostfrog_ebay_final_price_queue';
+    /**
+     * Routine checks only spend Trading calls on listings whose price can become a comp, matching the
+     * key rules in Comps\Eligibility. Explicit requests (prioritise) are not limited.
+     */
+    public const USABLE_MODEL_KEY = "(a.model_key IS NOT NULL AND a.model_key <> '' AND a.model_key NOT LIKE 'unknown%'
+        AND a.model_key NOT LIKE '%generic%' AND a.model_key NOT LIKE '%gen-unk%'
+        AND a.model_key NOT REGEXP '_[a-d](-[a-d])?$')";
+    private const DEADLOCK_ATTEMPTS = 3;
+
+    /** @var array<string, true> Statuses already written to the statuses table by this process. */
+    private array $ensured = [];
 
     public function __construct(private readonly ResourceConnection $resource)
     {
@@ -35,6 +48,7 @@ final class Queue
             // Listings with a known end time come first so fresh sales reach comps quickly. The
             // no-end-time backlog follows, oldest first, so items nearest eBay's cutoff are not lost.
             ->where('q.listing_id IS NULL')
+            ->where(self::USABLE_MODEL_KEY)
             ->order([
                 new Expression('a.end_time IS NULL'),
                 new Expression('COALESCE(a.end_time, a.last_seen_at) ASC'),
@@ -91,7 +105,25 @@ final class Queue
         $this->resource->getConnection()->delete($this->table(), ['listing_id IN (?)' => $ids]);
     }
 
+    /**
+     * Saves an outcome, retrying when the save deadlocks with collection, so an eBay call already
+     * spent is not thrown away.
+     */
     public function record(string $id, array $checked, array $result): bool
+    {
+        for ($attempt = 1; ; ++$attempt) {
+            try {
+                return $this->recordOnce($id, $checked, $result);
+            } catch (DeadlockException|LockWaitException $exception) {
+                if ($attempt >= self::DEADLOCK_ATTEMPTS) {
+                    throw $exception;
+                }
+                usleep(200_000 * $attempt);
+            }
+        }
+    }
+
+    private function recordOnce(string $id, array $checked, array $result): bool
     {
         $db = $this->resource->getConnection();
         $db->beginTransaction();
@@ -173,8 +205,16 @@ final class Queue
 
     private function ensureStatus(string $status, bool $terminal): void
     {
+        // The row is static once written; skipping repeat writes keeps record()'s transaction off this table.
+        if (isset($this->ensured[$status])) {
+            return;
+        }
         $db = $this->resource->getConnection();
         $table = $this->resource->getTableName('ghostfrog_ebay_listing_statuses');
+        if ($db->fetchOne($db->select()->from($table, 'status')->where('status = ?', $status)) !== false) {
+            $this->ensured[$status] = true;
+            return;
+        }
         $db->insertOnDuplicate($table, [
             'status' => $status,
             'lifecycle_stage' => $status === 'unknown' ? 'pending_outcome' : ($terminal ? 'terminal' : 'live'),
