@@ -185,6 +185,25 @@ final class SourceSearches
             'categories' => [117042],
             'queries' => ['(drift, drifting)'],
         ],
+        'ebay-pedals' => [
+            // Guitar effects pedals, tracked model by model (Rules/Pedals). Collected for price history only
+            // from 2026-12-02; switch collect_only off after three or four weeks to start valuing and alerting.
+            'collect_only' => true,
+            // Effects Pedals (181222, from the Taxonomy API), without its Boards & Cases (41412) and
+            // Power Supplies (101975) leaves. UK sellers only, so postage matches the source setting.
+            'categories' => [181222],
+            'exclude_leaf_categories' => [41412, 101975],
+            'filters' => ['bin' => 'itemLocationCountry:GB', 'auction' => 'itemLocationCountry:GB'],
+            'queries' => [
+                '(ds-1, sd-1, bd-2, od-3, mt-2, ds-1w, sd-1w, bd-2w)',
+                '(dd-3, dd-7, dd-8, dd-200, dm-2w, ch-1, rv-6, tu-3)',
+                '(rc-1, rc-3, rc-5)',
+                '("big muff", "soul food", "holy grail", pog2, "pog 2", canyon, "memory man")',
+                '("phase 90", "carbon copy", "dyna comp", "distortion plus", m104, m234, ts9, ts808)',
+                '("hall of fame", flashback, polytune, "el capistan", flint, deco, bigsky, "big sky", timeline)',
+                '(ocd, "ep booster", "morning glory", whammy, dl4, "hx stomp")',
+            ],
+        ],
         'ebay-retro-pc' => [
             'categories' => [
                 11189,

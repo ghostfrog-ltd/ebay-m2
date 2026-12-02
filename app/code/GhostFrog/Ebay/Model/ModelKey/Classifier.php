@@ -16,6 +16,7 @@ use GhostFrog\Ebay\Model\ModelKey\Rules\Ipod;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Lego;
 use GhostFrog\Ebay\Model\ModelKey\Rules\MiniCooper;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Motors;
+use GhostFrog\Ebay\Model\ModelKey\Rules\Pedals;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Pokemon;
 use GhostFrog\Ebay\Model\ModelKey\Rules\RcCars;
 use GhostFrog\Ebay\Model\ModelKey\Rules\RetroPc;
@@ -130,6 +131,7 @@ final class Classifier
             'ebay-mini-cooper' => MiniCooper::miniCooperModelKey($attrs, $title),
             'ebay-motherboards' => Components::motherboardModelKey($attrs, $title),
             'ebay-motors' => Motors::motorsModelKey($attrs, $title),
+            'ebay-pedals' => Pedals::key($attrs, $title),
             'ebay-pokemon' => Pokemon::pokemonModelKey($attrs, $title),
             'ebay-retro-pc' => RetroPc::key($attrs, $title),
             'ebay-samsung' => Samsung::samsungModelKey($attrs, $title),

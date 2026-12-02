@@ -120,6 +120,12 @@ final class ClassifierTest extends TestCase
             ['Game Name' => 'Pokémon: Let\'s Go, Pikachu!', 'Platform' => 'Nintendo Switch', 'Trading PrimaryCategoryID' => '139973'],
             'game-switch-pokemon-lets-go-pikachu',
         ];
+        yield 'ebay-pedals' => [
+            'ebay-pedals',
+            'Boss DS-1 Distortion Guitar Effects Pedal',
+            [],
+            'pedal-boss-ds-1',
+        ];
         yield 'ebay-stick-drift' => [
             'ebay-stick-drift',
             'Sony DualSense PS5 Wireless Controller - stick drift',
