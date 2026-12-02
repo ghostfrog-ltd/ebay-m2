@@ -30,13 +30,12 @@ final class Slack
         if (!empty($parts[2])) {
             $link .= '?var=' . rawurlencode($parts[2]);
         }
-        $auction = $type === 'auction';
         $title = strtr((string)$offer['title'], ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;']);
         $text = implode("\n", [
             $title,
             $link,
-            $auction ? 'Auction (indicative, final price may be higher)' : 'Buy It Now',
-            sprintf('%s £%.2f', $auction ? 'Current auction price / bid' : 'Current price', $offer['offer_price']),
+            'Buy It Now',
+            sprintf('Current price £%.2f', $offer['offer_price']),
             sprintf('Maximum safe purchase price £%.2f', $offer['max_safe_buy']),
             sprintf('Expected profit £%.2f', $offer['expected_profit']),
             sprintf('Comparable sales %d', $offer['comp_count']),

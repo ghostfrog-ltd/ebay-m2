@@ -59,9 +59,8 @@ class Collection extends SearchResult
         }
         $platform = new Expression('CASE ' . implode(' ', $platform) . ' END');
         $kind = new Expression('CASE ' . implode(' ', $kind) . ' END');
-        // A Buy It Now price below the current bid is the price to pay.
-        $price = new Expression('IF(main_table.price_bin_current > 0 AND main_table.price_bin_current'
-            . ' < main_table.price_current, main_table.price_bin_current, main_table.price_current)');
+        // An auction with Buy It Now is bought at its Buy It Now price; plain auctions are left out below.
+        $price = new Expression("IF(main_table.sale_type = 'both', main_table.price_bin_current, main_table.price_current)");
         // A median from one or two sales is noise: it is shown only once enough sales stand behind it.
         $enough = 'c.samples >= ' . self::MIN_COMPS;
         $median = new Expression("IF($enough, ROUND(c.median_final_price, 2), NULL)");
@@ -88,6 +87,7 @@ class Collection extends SearchResult
             ->where('main_table.status = ?', 'live')
             ->where('main_table.model_key LIKE ?', ConsoleAccessories::PREFIX . '%')
             ->where('main_table.price_current > 0')
+            ->where("main_table.sale_type = 'bin' OR (main_table.sale_type = 'both' AND main_table.price_bin_current > 0)")
             ->where("main_table.end_time > UTC_TIMESTAMP() OR (main_table.end_time IS NULL AND main_table.sale_type = 'bin')")
             ->where(Source::activeListing($this->resourceConnection, 'main_table'));
 

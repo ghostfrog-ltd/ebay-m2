@@ -130,10 +130,13 @@ final class OpportunityIndexingTest extends TestCase
     public function testListingsEnterChangeAndLeaveTheGridThroughTheScheduledViews(): void
     {
         $this->sales(5);
-        $id = $this->listing(['id' => 5_000_000_000, 'model_key' => null]);
+        $id = $this->listing(['id' => 5_000_000_000, 'model_key' => null, 'sale_type' => 'bin']);
         $better = $this->listing(['price_current' => 65, 'sale_type' => 'bin', 'end_time' => null]);
+        // Auctions stay in the index for Shadow but are left off the grid.
+        $auction = $this->listing(['price_current' => 50]);
         $this->updateViews();
         self::assertFalse($this->opportunity($id));
+        self::assertNotFalse($this->opportunity($auction));
 
         $this->change($id, ['model_key' => $this->modelKey(self::PHONE)]);
         $this->updateViews();
@@ -186,7 +189,7 @@ final class OpportunityIndexingTest extends TestCase
 
         self::$objects->get(Index::class)->executeList([$id, (string)$id, $better]);
         self::$objects->get(Index::class)->executeRow($id);
-        self::assertSame(2, (int)$this->db->fetchOne('SELECT COUNT(*) FROM ' . $this->table(Rows::TABLE)));
+        self::assertSame(3, (int)$this->db->fetchOne('SELECT COUNT(*) FROM ' . $this->table(Rows::TABLE)));
 
         // Advance only this test connection's clock so time passes without a listing write.
         $this->db->query('SET timestamp = UNIX_TIMESTAMP() + 3601');
@@ -342,8 +345,12 @@ final class OpportunityIndexingTest extends TestCase
         $recent = ['last_price_checked_at' => $this->date($now - 125)];
         $near = $this->listing($recent + ['end_time' => $this->date($now + 500)]);
         $bin = $this->listing(['sale_type' => 'bin', 'end_time' => null, 'last_seen_at' => $this->date($now - 3600)]);
-        $both = $this->listing($recent + ['sale_type' => 'both', 'end_time' => $this->date($now + 570)]);
+        // Combined listings are checked at the Buy It Now interval, so one checked 125 seconds ago is not due.
+        $both = $this->listing($recent + [
+            'sale_type' => 'both', 'price_bin_current' => 100, 'end_time' => $this->date($now + 570),
+        ]);
         $hour = $this->listing(['end_time' => $this->date($now + 1800), 'last_price_checked_at' => $this->date($now - 310)]);
+        // An auction with more than an hour left is not checked at all.
         $day = $this->listing(['end_time' => $this->date($now + 7200), 'last_price_checked_at' => $this->date($now - 1810)]);
         $notYet = $this->listing($recent + ['end_time' => $this->date($now + 1800)]);
         $this->listing($recent + ['end_time' => $this->date($now + 7200)]);
@@ -357,12 +364,14 @@ final class OpportunityIndexingTest extends TestCase
         self::assertSame('* * * * *', $this->cronJobs()['ghostfrog_ebay_monitor_opportunities']['schedule']);
         self::assertSame(2, $queue->enqueueDue(2, 1));
         self::assertSame([$near, $bin], array_map('intval', array_column($queue->due(2, 1), 'listing_id')));
-        self::assertSame(3, $queue->enqueueDue(10, 1));
+        self::assertSame(1, $queue->enqueueDue(10, 1));
         self::assertSame(0, $queue->enqueueDue(10, 1));
         self::assertSame($near, (int)$queue->due(1, 1)[0]['listing_id']);
         self::assertSame($bin, (int)$queue->due(1, 4)[0]['listing_id']);
         $ids = array_map('intval', array_column($queue->due(10, 1), 'listing_id'));
-        self::assertEqualsCanonicalizing([$near, $bin, $both, $hour, $day], $ids);
+        self::assertEqualsCanonicalizing([$near, $bin, $hour], $ids);
+        self::assertNotFalse($this->opportunity($both));
+        self::assertNotFalse($this->opportunity($day));
 
         $this->setMonitoringConfig(['auction_60_minutes' => '2']);
         self::assertSame(1, $queue->enqueueDue(10, 1));
@@ -378,7 +387,9 @@ final class OpportunityIndexingTest extends TestCase
         $this->sales(5);
         $external = 'v1|950000001337|9001';
         $evidence = '{"Model":"SM-G991B","Trading condition":"Used"}';
-        $id = $this->listing(['external_id' => $external, 'sale_type' => 'both', 'raw_attrs' => $evidence]);
+        $id = $this->listing([
+            'external_id' => $external, 'sale_type' => 'both', 'price_bin_current' => 150, 'raw_attrs' => $evidence,
+        ]);
         $other = $this->listing();
         $this->updateViews();
         $previousOther = $this->opportunity($other);
@@ -406,7 +417,8 @@ final class OpportunityIndexingTest extends TestCase
         self::assertSame(json_decode($evidence, true), json_decode($row['raw_attrs'], true));
         self::assertSame($this->modelKey(self::PHONE), $row['model_key']);
         self::assertSame('B', $row['condition_grade']);
-        self::assertSame('102.13', $this->opportunity($id)['current_price']);
+        // A combined listing is a buy at its Buy It Now price, not its bid.
+        self::assertSame('140.29', $this->opportunity($id)['current_price']);
         self::assertSame('140.29', $this->opportunity($id)['bin_price']);
         self::assertSame($previousOther, $this->opportunity($other));
         $history = $this->stored('ghostfrog_ebay_auction_price_history', 'external_id', $external);
@@ -850,35 +862,35 @@ final class OpportunityIndexingTest extends TestCase
         self::assertSame('inactive', $this->stored(NotificationQueue::TABLE, 'listing_id', $id)['status']);
     }
 
-    public function testAuctionAlertsWaitForFreshnessHonourRetriesAndSuppressExpiry(): void
+    public function testAuctionsNeverAlertButStayIndexedForShadow(): void
     {
         $this->sales(5);
-        $now = time();
-        $end = $now + 240;
+        $end = time() + 240;
         $id = $this->listing(['end_time' => $this->date($end)]);
         $external = $this->stored(Listing::TABLE, 'id', $id)['external_id'];
         $this->updateViews();
         $this->enableAlerts();
-        $refresh = $this->browseWorker(static fn (): array => [200, [
-            'itemId' => "v1|$external|0", 'buyingOptions' => ['AUCTION'],
-            'currentBidPrice' => ['value' => '105.00', 'currency' => 'GBP'],
-            'bidCount' => 2, 'itemEndDate' => gmdate(DATE_ATOM, $end),
-        ], []]);
-        $refresh->execute();
+        $this->browseWorker(fn (): array => [200, $this->auctionItem($external, '105.00', $end), []])->execute();
+        self::assertSame('105.00', $this->opportunity($id)['current_price']);
+        self::assertFalse($this->stored(NotificationQueue::TABLE, 'listing_id', $id));
+    }
+
+    public function testAlertsHonourRetriesRecordUncertainDeliveryAndSuppressExpiry(): void
+    {
+        $this->sales(5);
+        $end = time() + 240;
+        $id = $this->listing(['sale_type' => 'bin', 'end_time' => $this->date($end)]);
+        $external = $this->stored(Listing::TABLE, 'id', $id)['external_id'];
+        $this->updateViews();
+        $this->enableAlerts();
+        $this->browseWorker(fn (): array => [200, $this->binItem($external, '105.00'), []])->execute();
         $calls = 0;
         $status = 429;
         $alerts = $this->alertWorker(function (array $payload) use (&$calls, &$status): array {
             ++$calls;
-            self::assertStringContainsString('Auction (indicative', $payload['text']);
+            self::assertStringContainsString('Buy It Now', $payload['text']);
             return [$status, ['retry-after' => '90']];
         });
-        $this->change($id, ['last_price_checked_at' => $this->date($now - 100), 'last_seen_at' => $this->date($now - 100)]);
-        $alerts->execute();
-        self::assertSame(0, $calls);
-        self::assertNotFalse($this->stored(PriceQueue::TABLE, 'listing_id', $id));
-
-        $refresh->execute();
-        $this->makeDue(NotificationQueue::TABLE, $id);
         $alerts->execute();
         self::assertSame(1, $calls);
         $job = $this->stored(NotificationQueue::TABLE, 'listing_id', $id);
@@ -934,10 +946,9 @@ final class OpportunityIndexingTest extends TestCase
         $this->sales(10, self::APPLE, ['source' => self::APPLE_SOURCE]);
         $end = time() + 240;
         $qualified = $this->appleCandidate(['end_time' => $this->date($end)]);
-        $expensive = $this->appleCandidate(['sale_type' => 'both', 'price_bin_current' => 70]);
         $gone = $this->appleCandidate();
-        $fixedOnly = $this->appleCandidate(['sale_type' => 'both', 'price_bin_current' => 300]);
-        $this->appleCandidate(['sale_type' => 'both', 'price_bid_current' => null, 'price_bin_current' => 80]);
+        // A combined listing is valued at its Buy It Now price, so it is never a stale-auction candidate.
+        $this->appleCandidate(['sale_type' => 'both', 'price_bin_current' => 70]);
         $this->appleCandidate(['model_key' => null]);
         $ambiguous = $this->appleCandidate();
         $this->change($ambiguous, ['title' => self::APPLE . ' faulty']);
@@ -949,55 +960,41 @@ final class OpportunityIndexingTest extends TestCase
         $this->updateViews();
         self::assertFalse($this->opportunity($qualified));
         $preview = self::$objects->get(Candidates::class)->scan(5);
-        self::assertSame([$qualified, $expensive, $gone, $fixedOnly], array_column($preview['selected'], 'listing_id'));
+        self::assertSame([$qualified, $gone], array_column($preview['selected'], 'listing_id'));
         self::assertEquals([
-            'no_stored_bid' => 1, 'missing_model_key' => 1, 'identity_condition_or_risk' => 1, 'insufficient_comps' => 1,
+            'missing_model_key' => 1, 'identity_condition_or_risk' => 1, 'insufficient_comps' => 1,
         ], $preview['excluded']);
         $queue = self::$objects->get(PriceQueue::class);
         self::assertSame(0, (int)$queue->metrics()['depth']);
 
-        $external = array_map($this->externalId(...), [$qualified, $expensive, $gone, $fixedOnly]);
+        $external = array_map($this->externalId(...), [$qualified, $gone]);
         $calls = [];
         $worker = $this->browseWorker(function (string $url) use ($external, $end, &$calls): array {
             parse_str((string)parse_url($url, PHP_URL_QUERY), $params);
             $id = $calls[] = $params['legacy_item_id'];
             return match ($id) {
                 $external[0] => [200, $this->auctionItem($id, '102', $end), []],
-                $external[1] => [200, array_replace($this->auctionItem($id, '210', time() + 3600), [
-                    'buyingOptions' => ['AUCTION', 'FIXED_PRICE'],
-                    'price' => ['value' => '220', 'currency' => 'GBP'],
-                ]), []],
-                $external[2] => [404, [], []],
-                $external[3] => [200, array_replace($this->auctionItem($id, '210', time() + 3600), [
-                    'buyingOptions' => ['AUCTION', 'FIXED_PRICE'],
-                    'price' => ['value' => '120', 'currency' => 'GBP'],
-                    'estimatedAvailabilities' => [['estimatedAvailabilityStatus' => 'IN_STOCK']],
-                ]), []],
+                $external[1] => [404, [], []],
             };
         });
         $worker->execute();
         self::assertSame([], $calls);
         $this->enableAlerts();
         $this->setMonitoringConfig(['prequalification_enabled' => '1']);
-        self::assertSame(4, $queue->enqueueCandidates($preview['selected']));
+        self::assertSame(2, $queue->enqueueCandidates($preview['selected']));
         $queue->enqueueCandidates($preview['selected']);
         $queue->request($qualified);
-        self::assertSame(4, (int)$queue->metrics()['depth']);
+        self::assertSame(2, (int)$queue->metrics()['depth']);
         $worker->execute();
         self::assertSame($external, $calls);
         self::assertSame(0, (int)$queue->metrics()['depth']);
+        // Indexed for Shadow, but auctions no longer alert.
         self::assertSame('102.00', $this->opportunity($qualified)['current_price']);
-        self::assertSame('pending', $this->stored(NotificationQueue::TABLE, 'listing_id', $qualified)['status']);
-        self::assertSame('210.00', $this->stored(Listing::TABLE, 'id', $expensive)['price_bid_current']);
-        self::assertSame('220.00', $this->stored(Listing::TABLE, 'id', $expensive)['price_bin_current']);
+        self::assertFalse($this->stored(NotificationQueue::TABLE, 'listing_id', $qualified));
         self::assertSame('unknown', $this->stored(Listing::TABLE, 'id', $gone)['status']);
-        self::assertSame('120.00', $this->opportunity($fixedOnly)['current_price']);
-        self::assertSame('bin', $this->stored(NotificationQueue::TABLE, 'listing_id', $fixedOnly)['sale_type']);
-        foreach ([$expensive, $gone] as $id) {
-            self::assertFalse($this->opportunity($id));
-            self::assertFalse($this->stored(NotificationQueue::TABLE, 'listing_id', $id));
-            self::assertNotNull($this->stored(Listing::TABLE, 'id', $id)['candidate_attempted_at']);
-        }
+        self::assertFalse($this->opportunity($gone));
+        self::assertFalse($this->stored(NotificationQueue::TABLE, 'listing_id', $gone));
+        self::assertNotNull($this->stored(Listing::TABLE, 'id', $gone)['candidate_attempted_at']);
         $worker->execute();
         self::assertSame($external, $calls);
         $this->updateViews();
@@ -1009,7 +1006,7 @@ final class OpportunityIndexingTest extends TestCase
         $worker->execute();
         self::assertSame([...$external, $external[0]], $calls);
         $usage = self::$objects->get(Usage::class)->quota(Usage::BROWSE);
-        self::assertSame(4, $usage['candidate_calls']);
+        self::assertSame(2, $usage['candidate_calls']);
         self::assertSame(1, $usage['services'][Usage::ITEM_REFRESH]);
     }
 
@@ -1403,7 +1400,7 @@ final class OpportunityIndexingTest extends TestCase
 
         $grid = $this->grid();
         $provider = $grid->getContext()->getDataProvider();
-        $filter = self::$objects->create(FilterBuilder::class)->setField('sale_type')->setValue('auction')->create();
+        $filter = self::$objects->create(FilterBuilder::class)->setField('listing_id')->setValue((string)$next)->create();
         $provider->addFilter($filter);
         $data = json_decode($grid->render('json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(1, $data['totalRecords']);

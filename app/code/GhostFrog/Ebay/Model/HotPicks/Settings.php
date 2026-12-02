@@ -69,12 +69,6 @@ final class Settings
         return $this->number($list . '_min_comps', 5, 0, 10000);
     }
 
-    /** Auctions ending further away than this are left out; 0 shows every auction. */
-    public function auctionHours(): int
-    {
-        return $this->number('auction_hours', 24, 0, 720);
-    }
-
     public function skipPending(): bool
     {
         return $this->config->isSetFlag(self::PREFIX . 'skip_pending');

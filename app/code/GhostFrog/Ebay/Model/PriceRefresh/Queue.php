@@ -20,7 +20,7 @@ final class Queue
         'id', 'external_id', 'status', 'finalized', 'final_price', 'end_time', 'sale_type',
         'last_seen_at', 'last_price_checked_at', 'price_current', 'price_bid_current', 'price_bin_current', 'bids_count',
     ];
-    private const IMMINENT = "a.sale_type IN ('auction', 'both') AND a.end_time > UTC_TIMESTAMP()
+    private const IMMINENT = "a.sale_type = 'auction' AND a.end_time > UTC_TIMESTAMP()
         AND a.end_time <= UTC_TIMESTAMP() + INTERVAL 10 MINUTE";
 
     public function __construct(
@@ -250,18 +250,10 @@ final class Queue
             $auction .= " WHEN a.end_time <= UTC_TIMESTAMP() + INTERVAL $window SECOND THEN $interval";
         }
         $auction .= ' ELSE NULL END';
-        $interval = "CASE a.sale_type WHEN 'bin' THEN $bin
-            WHEN 'both' THEN LEAST($bin, COALESCE(($auction), $bin)) ELSE ($auction) END";
+        $interval = "CASE a.sale_type WHEN 'auction' THEN ($auction) ELSE $bin END";
         $due = "IF(($interval) IS NULL, NULL, IF(a.last_price_checked_at IS NULL,
             COALESCE(a.last_seen_at, UTC_TIMESTAMP()),
             DATE_ADD(a.last_price_checked_at, INTERVAL ($interval) SECOND)))";
-        if ($this->settings->slackDestination() !== null) {
-            $window = Settings::AUCTION_ALERT_WINDOW;
-            $opens = "a.end_time - INTERVAL $window SECOND";
-            $due = "CASE WHEN a.sale_type IN ('auction', 'both') AND $opens <= UTC_TIMESTAMP()
-                AND (a.last_price_checked_at IS NULL OR a.last_price_checked_at < $opens)
-                THEN LEAST(($due), $opens) ELSE ($due) END";
-        }
         return $due;
     }
 

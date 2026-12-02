@@ -333,8 +333,8 @@ final class Stats
     {
         $db = $this->resource->getConnection();
         $table = $this->table('ghostfrog_ebay_opportunities');
-        // Offer-only rows need a Best Offer accepted, so they stay out of the totals.
-        $working = 'offer_only = 0';
+        // Offer-only rows need a Best Offer accepted, so they stay out of the totals, as do Shadow's auctions.
+        $working = 'offer_only = 0 AND ' . \GhostFrog\Ebay\Model\Opportunities\Rows::shown();
         $summary = $db->fetchRow($db->select()->from($table, [
             'count' => new Expression('COUNT(*)'),
             'profit' => new Expression('COALESCE(SUM(expected_profit), 0)'),

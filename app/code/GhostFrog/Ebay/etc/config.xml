@@ -35,13 +35,11 @@
                 <best_offer_discount_percent>20.00</best_offer_discount_percent>
             </comps>
             <opportunity_monitoring>
-                <auction_24_hours>30</auction_24_hours>
                 <auction_60_minutes>5</auction_60_minutes>
                 <auction_10_minutes>1</auction_10_minutes>
                 <bin_minutes>5</bin_minutes>
                 <refresh_batch>10</refresh_batch>
                 <notification_batch>10</notification_batch>
-                <auction_alert_age>60</auction_alert_age>
                 <notifications_enabled>0</notifications_enabled>
                 <prequalification_enabled>0</prequalification_enabled>
                 <prequalification_hours>24</prequalification_hours>
@@ -58,7 +56,6 @@
                 <window_end_hour>23</window_end_hour>
                 <resend_drop_percent>10</resend_drop_percent>
                 <rank_by>profit</rank_by>
-                <auction_hours>24</auction_hours>
                 <skip_pending>1</skip_pending>
                 <working_count>5</working_count>
                 <working_min_profit>50</working_min_profit>

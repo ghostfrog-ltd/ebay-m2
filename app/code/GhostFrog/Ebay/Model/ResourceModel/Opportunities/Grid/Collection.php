@@ -9,6 +9,7 @@ use GhostFrog\Ebay\Model\Condition\Assessment;
 use GhostFrog\Ebay\Model\Condition\Stage;
 use GhostFrog\Ebay\Model\ModelKey\Pending;
 use GhostFrog\Ebay\Model\Opportunities\ListingUrl;
+use GhostFrog\Ebay\Model\Opportunities\Rows;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\DataObject;
@@ -26,7 +27,8 @@ class Collection extends SearchResult
     protected function _initSelect()
     {
         parent::_initSelect();
-        $this->getSelect()->where('main_table.eligible_until > UTC_TIMESTAMP()');
+        $this->getSelect()->where('main_table.eligible_until > UTC_TIMESTAMP()')
+            ->where(Rows::shown('main_table'));
         if (static::BEST_OFFER) {
             $this->getSelect()->where('main_table.best_offer = 1');
         } else {

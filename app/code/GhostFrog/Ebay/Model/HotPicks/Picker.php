@@ -62,7 +62,8 @@ final class Picker
                 'roi' => 'o.expected_roi_percent',
             ])
             ->join(['l' => $this->resource->getTableName(Listing::TABLE)], 'l.id = o.listing_id', [])
-            ->where('o.eligible_until > UTC_TIMESTAMP()');
+            ->where('o.eligible_until > UTC_TIMESTAMP()')
+            ->where(Rows::shown('o'));
         match ($list) {
             'best_offer' => $select->where('o.best_offer = 1'),
             'faulty' => $select->where('o.offer_only = 0')->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
@@ -75,8 +76,7 @@ final class Picker
     private function accessories(): Select
     {
         $db = $this->resource->getConnection();
-        $price = 'IF(l.price_bin_current > 0 AND l.price_bin_current < l.price_current,'
-            . ' l.price_bin_current, l.price_current)';
+        $price = "IF(l.sale_type = 'both', l.price_bin_current, l.price_current)";
         return $db->select()
             ->from(['l' => $this->resource->getTableName(Listing::TABLE)], [
                 'listing_id' => 'l.id', 'title', 'url', 'external_id', 'sale_type', 'condition_grade', 'end_time',
@@ -97,11 +97,12 @@ final class Picker
             ->where('l.status = ?', 'live')
             ->where('l.model_key LIKE ?', ConsoleAccessories::PREFIX . '%')
             ->where('l.price_current > 0')
+            ->where("l.sale_type = 'bin' OR (l.sale_type = 'both' AND l.price_bin_current > 0)")
             ->where("l.end_time > UTC_TIMESTAMP() OR (l.end_time IS NULL AND l.sale_type = 'bin')")
             ->where(Source::activeListing($this->resource, 'l'));
     }
 
-    /** Wraps the list's select with the thresholds, auction window, ranking and limit. */
+    /** Wraps the list's select with the thresholds, ranking and limit. */
     private function ranked(Select $inner, string $list, int $count, array $exclude): Select
     {
         if ($this->settings->skipPending()) {
@@ -113,10 +114,6 @@ final class Picker
             ->where('p.comp_count >= ?', $this->settings->minComps($list));
         if ($this->settings->minRoi($list) > 0) {
             $select->where('p.roi >= ?', $this->settings->minRoi($list));
-        }
-        $hours = $this->settings->auctionHours();
-        if ($hours > 0) {
-            $select->where("p.sale_type <> 'auction' OR p.end_time <= UTC_TIMESTAMP() + INTERVAL ? HOUR", $hours);
         }
         if ($exclude !== []) {
             $select->where('p.listing_id NOT IN (?)', $exclude);

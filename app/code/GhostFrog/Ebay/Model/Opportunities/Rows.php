@@ -13,6 +13,16 @@ final class Rows
 {
     public const TABLE = 'ghostfrog_ebay_opportunities';
 
+    /**
+     * Auctions only build sold comparables now: their bid is low until the last minutes, so they crowded the
+     * list with buys that never held. They stay in the index for Shadow, which reads it through
+     * AuctionCandidates, but every screen, alert and Hot Pick leaves them out with this condition.
+     */
+    public static function shown(string $alias = ''): string
+    {
+        return ($alias === '' ? '' : "$alias.") . "sale_type <> 'auction'";
+    }
+
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Listings $listings,
@@ -65,9 +75,14 @@ final class Rows
         $db = $this->resource->getConnection();
         foreach ($batches as $batch) {
             foreach ($batch as $offset => $listing) {
-                if ($listing['sale_type'] === 'both' && $listing['price_bin_current'] > 0
-                    && $listing['price_bin_current'] < $listing['price_current']) {
-                    $batch[$offset]['price_current'] = $listing['price_bin_current'];
+                // An auction with Buy It Now is a buy only at its Buy It Now price. Without one it is a plain
+                // auction, which is left out of the screens, so it is not written at all.
+                if ($listing['sale_type'] === 'both') {
+                    if ($listing['price_bin_current'] > 0) {
+                        $batch[$offset]['price_current'] = $listing['price_bin_current'];
+                    } else {
+                        unset($batch[$offset]);
+                    }
                 }
             }
             $valuations = $this->valuation->forLiveBatch($batch, $cohorts);

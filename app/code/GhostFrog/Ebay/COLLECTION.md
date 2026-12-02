@@ -290,6 +290,22 @@ affected opportunities in one database transaction.
 `ghostfrog_ebay_opportunities` index, sorted by expected profit. Use the
 filters or row actions to find and inspect a listing.
 
+### Auctions are comps only
+
+Only Buy It Now listings, with or without Best Offer, are treated as buys.
+An auction's bid stays low until the last minutes, so auctions filled the
+list with buys that never held. Auctions are still collected, looked up with
+Trading GetItem, graded and checked for their final price, because their
+sold prices are the most reliable comps.
+
+Auctions stay in the index only for Shadow, which reads them through
+`AuctionCandidatesInterface`. The Opportunities, Faulty and Best Offer grids,
+the dashboard, Accessories, Hot Picks and Slack alerts all leave them out.
+They get price checks only in their last hour (`Rows::shown()` holds the rule).
+
+An auction with Buy It Now is valued at its Buy It Now price, which is what
+you would pay to buy it outright. Without a Buy It Now price it is left out.
+
 
 ### Faulty opportunities
 
@@ -333,9 +349,7 @@ uses the median of its Buy It Now sales when there are at least five, and
 all sales otherwise. Combined auction and Buy It Now sales count only towards
 all sales. The source's sold-comp minimum always applies to all sales. Run a
 full comps reindex after upgrading so existing cohorts get their Buy It Now
-median. The current price for
-an auction is the observed bid when available. The final purchase price can
-be higher.
+median.
 
 The index uses the same eligibility and pricing services as the listing edit
 screen. Listings must be live, within their end time when applicable, and seen
@@ -420,12 +434,12 @@ Run `setup:upgrade` after deploying. Magento cron runs the
 IDs to a dedicated MySQL queue, then checks those listings through Browse
 GetItem. The module and **Allow eBay API Calls** must be enabled. In
 **GhostFrog → eBay Configuration → Opportunity Price Refresh and Alerts**,
-set the intervals and batch limits. Auctions with more than 24 hours left
-follow normal collection. Auctions within 24 hours, 60 minutes and 10 minutes
-default to 30, 5 and 1 minute respectively. Buy It Now defaults to 5 minutes.
-Combined listings keep both prices, use the shorter interval and are valued
-in the grid using the lower available price. The grid provides optional
-separate Auction Price and Buy It Now Price columns.
+set the intervals and batch limits. Buy It Now defaults to 5 minutes, and
+auctions with Buy It Now use the same interval. Auctions, kept only for
+Shadow, are checked only in their last hour: every 5 minutes within 60
+minutes and every minute within 10 minutes. Combined listings keep both
+prices. The grid provides optional separate Auction Price and Buy It Now
+Price columns.
 
 The worker prioritises auctions ending within ten minutes and reserves a slot
 for other due listings. It shares the Browse quota with collection and leaves
@@ -443,11 +457,10 @@ checked price. Both fields are available in the grid without making API calls.
 For alerts, enter an incoming **Webhook URL** under **Slack**, then enable
 **Send Opportunity Alerts to Slack** under **Opportunity Price Refresh and
 Alerts**. The webhook selects the Slack channel. Alerts start disabled and
-require a destination. Buy It Now alerts queue on successful checks. Auction
-alerts require a successful check within the final five minutes and a price
-less than 60 seconds old by default. Delivery rechecks eligibility and prices
-with current comps. Each purchase option can alert once while it remains
-actionable. Explicit temporary Slack failures retry with backoff. Interrupted
+require a destination. Only Buy It Now prices alert, including the Buy It Now
+price of an auction with Buy It Now. Alerts queue on successful checks.
+Delivery rechecks eligibility and prices with current comps. Each listing can
+alert once while it remains actionable. Explicit temporary Slack failures retry with backoff. Interrupted
 requests with an unknown delivery outcome are recorded without automatic
 replay. The cron log reports refresh queue depth, oldest due time, stale
 opportunities, quota pauses and alert outcomes in `var/log/system.log`.
@@ -460,9 +473,10 @@ Run the monitoring cron group in DDEV to check registration and execution.
 
 The optional **Check Stale Near-Close Auctions** setting defaults to
 off. After `setup:upgrade`, the same monitoring cron can check stale auctions
-from any source missing from the active Opportunities index. It uses the current
-eligibility rules, effective grade, sold comps and configured profit target.
-Combined listings need a stored auction bid. Candidates are ranked within a
+from any source missing from the active Opportunities index, so Shadow sees
+them. It uses the current eligibility rules, effective grade, sold comps and
+configured profit target. Only plain auctions are candidates; an auction with
+Buy It Now is valued at its Buy It Now price. Candidates are ranked within a
 bounded, rotating scan by time remaining and indicative profit at that bid.
 Only the usual indexer and alert rules act on the fresh observation.
 

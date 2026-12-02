@@ -116,7 +116,8 @@ final class Candidates
                 'o.listing_id = a.id AND o.eligible_until > UTC_TIMESTAMP()', [])
             ->joinLeft(['q' => $this->resource->getTableName(Queue::TABLE)], 'q.listing_id = a.id', ['queued' => 'listing_id'])
             ->where('o.listing_id IS NULL')
-            ->where("a.sale_type IN ('auction', 'both') AND a.end_time <= UTC_TIMESTAMP() + INTERVAL $hours HOUR")
+            // Only plain auctions, for Shadow: an auction with Buy It Now is valued at that price, not its bid.
+            ->where("a.sale_type = 'auction' AND a.end_time <= UTC_TIMESTAMP() + INTERVAL $hours HOUR")
             ->where('(' . Listings::FRESH_OBSERVATION . ') IS NOT TRUE');
     }
 
@@ -135,7 +136,7 @@ final class Candidates
     private function atBid(array $listing): array
     {
         $listing['price_current'] = $listing['price_bid_current'] > 0 ? $listing['price_bid_current']
-            : ($listing['sale_type'] === 'auction' ? $listing['price_current'] : null);
+            : $listing['price_current'];
         return $listing;
     }
 

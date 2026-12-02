@@ -29,6 +29,7 @@ final class Queue
 
         $db = $this->resource->getConnection();
         $offers = $this->offers->forListing($id);
+        // Auction alerts have stopped. Offers never returns one, so any left from before are retired here.
         foreach (['bin', 'auction'] as $type) {
             $key = ['listing_id' => $id, 'sale_type' => $type];
             if (!isset($offers[$type])) {
@@ -53,8 +54,6 @@ final class Queue
         return $db->fetchAll($db->select()->from(['q' => $this->table()])
             ->join(['a' => $this->resource->getTableName(Listing::TABLE)], 'a.id = q.listing_id', [])
             ->where('q.status = ?', 'pending')->where('q.available_at <= UTC_TIMESTAMP()')
-            ->order(new Expression("CASE WHEN q.sale_type = 'auction' THEN 0 ELSE 1 END ASC"))
-            ->order(new Expression("CASE WHEN q.sale_type = 'auction' THEN a.end_time END ASC"))
             ->order(['q.available_at ASC', 'q.listing_id ASC'])->limit($limit));
     }
 

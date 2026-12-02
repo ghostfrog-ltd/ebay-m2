@@ -332,14 +332,10 @@
             </group>
             <group id="opportunity_monitoring" translate="label" sortOrder="57" showInDefault="1">
                 <label>Opportunity Price Refresh and Alerts</label>
-                <field id="auction_24_hours" translate="label comment" type="text" sortOrder="10" showInDefault="1">
-                    <label>Auction Within 24 Hours (Minutes)</label>
-                    <validate>required-entry validate-digits validate-number-range number-range-1-1440</validate>
-                    <comment>Longer auctions follow normal collection.</comment>
-                </field>
                 <field id="auction_60_minutes" translate="label comment" type="text" sortOrder="20" showInDefault="1">
                     <label>Auction Within 60 Minutes (Minutes)</label>
                     <validate>required-entry validate-digits validate-number-range number-range-1-1440</validate>
+                    <comment>Auctions are checked only for Shadow, and only in their last hour.</comment>
                 </field>
                 <field id="auction_10_minutes" translate="label comment" type="text" sortOrder="30" showInDefault="1">
                     <label>Auction Within 10 Minutes (Minutes)</label>
@@ -348,7 +344,7 @@
                 <field id="bin_minutes" translate="label comment" type="text" sortOrder="40" showInDefault="1">
                     <label>Buy It Now Interval (Minutes)</label>
                     <validate>required-entry validate-digits validate-number-range number-range-1-1440</validate>
-                    <comment>Combined listings use the shorter applicable interval.</comment>
+                    <comment>Also used for auctions with Buy It Now, which are valued at their Buy It Now price.</comment>
                 </field>
                 <field id="refresh_batch" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Maximum Refreshes per Cron Run</label>
@@ -359,11 +355,6 @@
                     <label>Maximum Notifications per Cron Run</label>
                     <validate>required-entry validate-digits validate-number-range number-range-1-100</validate>
                     <comment>1 to 100 alerts. Delivery runs one alert at a time.</comment>
-                </field>
-                <field id="auction_alert_age" translate="label comment" type="text" sortOrder="70" showInDefault="1">
-                    <label>Maximum Auction Alert Price Age (Seconds)</label>
-                    <validate>required-entry validate-digits validate-number-range number-range-1-300</validate>
-                    <comment>1 to 300 seconds. Alerts are evaluated within five minutes of the auction ending.</comment>
                 </field>
                 <field id="notifications_enabled" translate="label comment" type="select" sortOrder="80" showInDefault="1">
                     <label>Send Opportunity Alerts to Slack</label>
@@ -469,11 +460,6 @@
                 <field id="rank_by" translate="label comment" type="select" sortOrder="80" showInDefault="1">
                     <label>Rank Picks By</label>
                     <source_model>GhostFrog\Ebay\Model\Config\Source\HotPicksRank</source_model>
-                </field>
-                <field id="auction_hours" translate="label comment" type="text" sortOrder="90" showInDefault="1">
-                    <label>Auctions Ending Within (Hours)</label>
-                    <validate>required-entry validate-digits validate-number-range number-range-0-720</validate>
-                    <comment>Auctions ending later are left out. 0 shows every auction. Buy It Now listings are always included.</comment>
                 </field>
                 <field id="skip_pending" translate="label comment" type="select" sortOrder="100" showInDefault="1">
                     <label>Skip Listings Still Being Checked</label>

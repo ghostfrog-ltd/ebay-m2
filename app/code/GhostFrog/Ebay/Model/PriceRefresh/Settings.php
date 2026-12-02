@@ -9,7 +9,6 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 final class Settings
 {
     private const PREFIX = 'ghostfrog_ebay/opportunity_monitoring/';
-    public const AUCTION_ALERT_WINDOW = 300;
 
     public function __construct(private readonly ScopeConfigInterface $config)
     {
@@ -21,13 +20,15 @@ final class Settings
             && $this->config->isSetFlag('ghostfrog_ebay/ebay_api/gf_allow_ebay_api');
     }
 
-    /** Auction tiers, shortest remaining time first. */
+    /**
+     * Auction tiers, shortest remaining time first. Auctions are kept only for Shadow, which bids in the last
+     * hour, so an auction is not checked before then.
+     */
     public function auctionIntervals(): array
     {
         return [
             600 => 60 * $this->number('auction_10_minutes', 1, 1440),
             3600 => 60 * $this->number('auction_60_minutes', 5, 1440),
-            86400 => 60 * $this->number('auction_24_hours', 30, 1440),
         ];
     }
 
@@ -36,17 +37,18 @@ final class Settings
         return 60 * $this->number('bin_minutes', 5, 1440);
     }
 
+    /** An auction with Buy It Now is a buy at its Buy It Now price, so it is checked like Buy It Now. */
     public function interval(string $saleType, ?int $remaining): ?int
     {
-        $interval = $saleType === 'auction' ? null : $this->binInterval();
-        if ($saleType !== 'bin' && $remaining !== null) {
-            foreach ($this->auctionIntervals() as $window => $seconds) {
-                if ($remaining <= $window) {
-                    return min($interval ?? $seconds, $seconds);
-                }
+        if ($saleType !== 'auction') {
+            return $this->binInterval();
+        }
+        foreach ($this->auctionIntervals() as $window => $seconds) {
+            if ($remaining !== null && $remaining <= $window) {
+                return $seconds;
             }
         }
-        return $interval;
+        return null;
     }
 
     public function refreshBatch(): int
@@ -77,11 +79,6 @@ final class Settings
     public function notificationBatch(): int
     {
         return $this->number('notification_batch', 10, 100);
-    }
-
-    public function auctionAlertAge(): int
-    {
-        return $this->number('auction_alert_age', 60, self::AUCTION_ALERT_WINDOW);
     }
 
     public function slackDestination(): ?string
