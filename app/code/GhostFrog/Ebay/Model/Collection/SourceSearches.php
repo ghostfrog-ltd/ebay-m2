@@ -150,27 +150,23 @@ final class SourceSearches
             ],
         ],
         'ebay-consoles' => [
-            // Consoles (139971) and games (139973). Browse matches q against title words,
-            // so the old 'a' seed only returned titles containing "A". Accessories (54968)
-            // are left out because none of them classify to a model key. Each query is one
-            // 50-result page per sale type, so the terms are split by console family to
-            // keep each page dense. They cover the families the Consoles rules can key.
-            'categories' => [139971, 139973],
-            'category_queries' => [
-                139971 => [
-                    '(ps5, "playstation 5")',
-                    '(ps4, "playstation 4")',
-                    '(ps3, "playstation 3", "ps vita", "playstation vita")',
-                    '"xbox series"',
-                    '("xbox one", "xbox 360")',
-                    '("switch oled", "switch lite", "switch 2")',
-                    '"nintendo switch"',
-                ],
-                // Switch games moved to ebay-switch-games, which has game-sized postage and profit settings.
-                139973 => [
-                    '(ps5, ps4, ps3, ps2, ps1)',
-                    '(xbox, gamecube, wii, 3ds, ds, gameboy)',
-                ],
+            // Consoles (139971) only. Browse matches q against title words, so the old 'a' seed
+            // only returned titles containing "A". Accessories (54968) are left out because none
+            // of them classify to a model key. Each query is one 50-result page per sale type, so
+            // the terms are split by console family to keep each page dense. They cover the
+            // families the Consoles rules can key.
+            // Games (139973) were dropped on 2026-12-02: valued with console postage and profit
+            // they never became deals, yet cost a Trading call each. Switch games have their own
+            // source, ebay-switch-games, with game-sized settings.
+            'categories' => [139971],
+            'queries' => [
+                '(ps5, "playstation 5")',
+                '(ps4, "playstation 4")',
+                '(ps3, "playstation 3", "ps vita", "playstation vita")',
+                '"xbox series"',
+                '("xbox one", "xbox 360")',
+                '("switch oled", "switch lite", "switch 2")',
+                '"nintendo switch"',
             ],
         ],
         'ebay-switch-games' => [
