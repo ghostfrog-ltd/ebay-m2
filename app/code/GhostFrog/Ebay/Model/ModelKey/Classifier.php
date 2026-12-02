@@ -26,8 +26,8 @@ use GhostFrog\Ebay\Model\ModelKey\Rules\Watches;
 final class Classifier
 {
     private const CONSOLES = 'ebay-consoles';
-    /** Switch games have their own source but share the console and game rules. */
-    private const CONSOLE_SOURCES = [self::CONSOLES, 'ebay-switch-games'];
+    /** Switch games and stick-drift controllers have their own sources but share the console rules. */
+    private const CONSOLE_SOURCES = [self::CONSOLES, 'ebay-switch-games', 'ebay-stick-drift'];
 
     /** Columns a classification may set besides the key. Sources without item types leave them alone. */
     public const DETAIL_COLUMNS = ['item_type', 'key_source', 'brand', 'is_accessory'];
@@ -119,7 +119,7 @@ final class Classifier
             'ebay-ipod' => Ipod::key($attrs, $title),
             'ebay-actioncams' => Cameras::cameraDroneModelKey($attrs, $title),
             'ebay-camera-lenses' => Components::cameraLensModelKey($attrs, $title),
-            'ebay-consoles', 'ebay-switch-games' => Consoles::consoleOrGameModelKey($attrs, $title),
+            'ebay-consoles', 'ebay-switch-games', 'ebay-stick-drift' =>Consoles::consoleOrGameModelKey($attrs, $title),
             'ebay-cpus' => Components::cpuModelKey($attrs, $title),
             'ebay-graphics-cards' => Components::graphicsCardModelKey($attrs, $title),
             'ebay-headphones' => Headphones::headphonesModelKey($attrs, $title),

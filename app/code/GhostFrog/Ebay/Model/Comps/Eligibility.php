@@ -27,7 +27,11 @@ final class Eligibility
     private const FAULTY = '~\b(?:for parts|parts (?:only|missing|(?:or|and) repair)|for spares|spares only|'
         . 'spares\s*(?:(?:or|and|[&/])\s*)?repairs?|(?:for|needs?) repairs?|repair only|'
         . 'faulty|not (?:fully )?working|not starting|dead|scraps?|untested|as[ -]is|grade d|'
-        . '(?:cracked|broken|damaged) (?:lcd|display|screen)|(?:screen|touch ?id|mic(?:rophone)?) (?:issue|damage))\b~i';
+        . '(?:cracked|broken|damaged) (?:lcd|display|screen)|(?:screen|touch ?id|mic(?:rophone)?) (?:issue|damage)|'
+        // Controller stick drift, but not "anti stick drift" upgrades or "no stick drift" promises.
+        . '(?<!anti |anti-|no |zero )(?:stick|joystick|thumbstick|analog|analogue)[- ]?drift(?:s|ing)?(?![- ]free)|'
+        . 'drifting (?:sticks?|joysticks?|thumbsticks?|analogs?|analogues?)|(?:has|with|slight|minor|bad|some) drift|'
+        . '(?:joy-?cons?|controllers?|gamepads?|pads?)\W+(?:\w+\W+){0,4}?drifting)\b~i';
 
     private const EXCLUDED = '~\b(?:empty (?:original )?box|box (?:and|&) inserts|'
         . '(?:box|packaging|manual|instructions|stickers|charger|case|housing|shell|cable|adapter|battery|screen) only|'

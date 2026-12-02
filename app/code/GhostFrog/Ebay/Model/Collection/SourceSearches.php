@@ -179,6 +179,12 @@ final class SourceSearches
             'categories' => [139973],
             'queries' => ['(switch, "switch 2")'],
         ],
+        'ebay-stick-drift' => [
+            // Controllers with stick drift, bought to repair. Controllers & Attachments (117042) only.
+            // Titles saying "drift" are mostly faulty pads; "anti-drift" upgrades are graded as working.
+            'categories' => [117042],
+            'queries' => ['(drift, drifting)'],
+        ],
         'ebay-retro-pc' => [
             'categories' => [
                 11189,

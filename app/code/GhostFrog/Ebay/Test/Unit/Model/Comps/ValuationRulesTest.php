@@ -196,6 +196,34 @@ final class ValuationRulesTest extends TestCase
         ] + $faultyConsole));
     }
 
+    #[DataProvider('stickDriftCases')]
+    public function testStickDriftControllersAreFaulty(string $title, ?string $expectedGrade): void
+    {
+        $classifier = new Classifier(new AppleMac(), new AppleDevices());
+        $attrs = ['Browse categoryId' => '117042'];
+        $key = $classifier->key('ebay-stick-drift', $title, $attrs);
+        $group = (new Eligibility($classifier))->group([
+            'source' => 'ebay-stick-drift', 'model_key' => $key, 'condition_grade' => 'B',
+            'raw_attrs' => json_encode($attrs), 'title' => $title,
+        ]);
+
+        self::assertStringStartsWith('accessory-', $key);
+        self::assertSame($expectedGrade, $group[1] ?? null);
+    }
+
+    public static function stickDriftCases(): iterable
+    {
+        yield 'stick drift' => ['Sony DualSense PS5 Wireless Controller - stick drift', 'F'];
+        yield 'bracketed' => ['Xbox Series S/X Controller (stick Drift)', 'F'];
+        yield 'stick drifting' => ['PS4 DualShock 4 Controller Black left stick drifting', 'F'];
+        yield 'slight drift' => ['Nintendo Switch Pro Controller slight drift', 'F'];
+        yield 'drifting joy-con' => ['Joy-Con Left Neon Blue drifting', 'F'];
+        yield 'controller not console' => ['Xbox Series S  Controller Has A Bit Of Stick drift', 'F'];
+        yield 'anti stick drift upgrade' => ['TMR ANTI STICK DRIFT UPGRADED Sony DualSense PS5 Wireless Controller', 'B'];
+        yield 'anti-drift sticks' => ['MINT Sony DualSense PS5 Controller With Anti-Drift Sticks', 'B'];
+        yield 'no stick drift' => ['Xbox One Controller No Stick Drift Fully Working', 'B'];
+    }
+
     public static function eligibilityCases(): iterable
     {
         yield 'same clean grade' => [[], 'B'];
