@@ -34,12 +34,16 @@ final class BrowseClient
      *
      * Category searches page until they reach what the previous run covered (see
      * SearchPaging). The generator returns one stats row per category search.
+     *
+     * Auction searches can run on their own schedule: pass the last run that included them and their interval.
      */
     public function search(
         array $definition,
         DateTimeImmutable $now,
         ?DateTimeImmutable $lastRun = null,
-        int $intervalSeconds = 3600
+        int $intervalSeconds = 3600,
+        ?DateTimeImmutable $auctionLastRun = null,
+        ?int $auctionIntervalSeconds = null
     ): iterable {
         $stats = [];
         $maxPages = max(1, (int)($definition['max_pages'] ?? SearchPaging::DEFAULT_MAX_PAGES));
@@ -48,6 +52,9 @@ final class BrowseClient
         $fullSweep = !empty($definition['full_sweep']);
         $saleTypes = $definition['sale_types'] ?? ['bin', 'auction'];
         foreach ($saleTypes as $saleType) {
+            $ownSchedule = $saleType === 'auction' && $auctionIntervalSeconds !== null;
+            $runLast = $ownSchedule ? $auctionLastRun : $lastRun;
+            $runInterval = $ownSchedule ? $auctionIntervalSeconds : $intervalSeconds;
             $params = [
                 'limit' => $pageSize,
                 'sort' => $saleType === 'bin' ? 'newlyListed' : 'endingSoon',
@@ -61,7 +68,7 @@ final class BrowseClient
 
             $extra = $definition['filters'][$saleType] ?? '';
             $categoryFilter = $extra === '' ? $buyingFilter : $buyingFilter . ',' . $extra;
-            $boundary = SearchPaging::boundary($saleType, $now, $lastRun, $intervalSeconds);
+            $boundary = SearchPaging::boundary($saleType, $now, $runLast, $runInterval);
             foreach ($definition['categories'] as $category) {
                 $queries = $definition['category_queries'][$category] ?? $definition['queries'];
                 foreach ($queries as $query) {
@@ -88,7 +95,7 @@ final class BrowseClient
                         $items = $this->summaries($payload);
                         $row['pages']++;
                         $row['items'] += count($items);
-                        $row['repeats'] += SearchPaging::repeats($saleType, $items, $lastRun);
+                        $row['repeats'] += SearchPaging::repeats($saleType, $items, $runLast);
                         foreach ($items as $item) {
                             yield [$saleType, $item];
                         }

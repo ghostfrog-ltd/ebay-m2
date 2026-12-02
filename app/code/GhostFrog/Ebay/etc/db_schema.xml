@@ -740,6 +740,7 @@
         <column xsi:type="longtext" name="niche" nullable="true" comment="Niche"/>
         <column xsi:type="int" name="scrape_interval_seconds" nullable="false" default="300" comment="Scrape interval seconds"/>
         <column xsi:type="datetime" name="last_scraped_at" nullable="true" on_update="false" comment="Last scraped at"/>
+        <column xsi:type="datetime" name="last_auction_scraped_at" nullable="true" on_update="false" comment="Last run that included the auction searches"/>
         <column xsi:type="longtext" name="domain" nullable="true" comment="Domain"/>
         <column xsi:type="decimal" name="min_profit" nullable="true" precision="12" scale="2" comment="Minimum profit in GBP, or null for the global target"/>
         <column xsi:type="decimal" name="min_roi_percent" nullable="true" precision="7" scale="2" comment="Minimum ROI percent, or null for the global target"/>

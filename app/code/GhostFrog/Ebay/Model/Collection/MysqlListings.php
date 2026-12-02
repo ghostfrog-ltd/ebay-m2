@@ -36,7 +36,7 @@ final class MysqlListings
         $db = $this->resource->getConnection();
         return $db->fetchAll($db->select()
             ->from($this->resource->getTableName('ghostfrog_ebay_sources'), [
-                'id', 'name', 'domain', 'scrape_interval_seconds', 'last_scraped_at',
+                'id', 'name', 'domain', 'scrape_interval_seconds', 'last_scraped_at', 'last_auction_scraped_at',
             ])
             ->where('enabled = ?', 1)
             ->where('domain IS NOT NULL')
@@ -58,7 +58,8 @@ final class MysqlListings
         array $rows,
         array $unavailable,
         DateTimeImmutable $observedAt,
-        DateTimeImmutable $staleBefore
+        DateTimeImmutable $staleBefore,
+        bool $auctionsSearched = false
     ): int {
         $db = $this->resource->getConnection();
         $sources = $this->resource->getTableName('ghostfrog_ebay_sources');
@@ -121,7 +122,11 @@ final class MysqlListings
                 ]);
             }
 
-            $db->update($sources, ['last_scraped_at' => new Expression('UTC_TIMESTAMP()')], [
+            $scraped = ['last_scraped_at' => new Expression('UTC_TIMESTAMP()')];
+            if ($auctionsSearched) {
+                $scraped['last_auction_scraped_at'] = new Expression('UTC_TIMESTAMP()');
+            }
+            $db->update($sources, $scraped, [
                 'id = ?' => $source['id'],
             ]);
             $db->commit();

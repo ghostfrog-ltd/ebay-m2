@@ -32,6 +32,12 @@
                     <label>Scrape End Hour (0–24, Exclusive)</label>
                     <validate>validate-digits validate-digits-range digits-range-0-24</validate>
                 </field>
+                <field id="gf_auction_interval_minutes" translate="label comment" type="text"
+                       sortOrder="40" showInDefault="1">
+                    <label>Auction Search Interval (Minutes)</label>
+                    <validate>validate-digits validate-digits-range digits-range-15-1440</validate>
+                    <comment>Auctions are only collected for sold prices and Shadow, so they are searched less often than Buy It Now, which follows each source's own interval. Default 240.</comment>
+                </field>
             </group>
             <group id="listings" translate="label" sortOrder="30" showInDefault="1">
                 <label>Listing Processing</label>

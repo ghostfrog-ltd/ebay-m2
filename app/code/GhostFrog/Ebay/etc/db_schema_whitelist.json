@@ -542,6 +542,7 @@
             "niche": true,
             "scrape_interval_seconds": true,
             "last_scraped_at": true,
+            "last_auction_scraped_at": true,
             "domain": true,
             "min_profit": true,
             "min_roi_percent": true,

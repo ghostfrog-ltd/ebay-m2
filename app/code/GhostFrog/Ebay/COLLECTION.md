@@ -6,6 +6,14 @@ last_scraped_at. A successful search and save updates that timestamp. The
 scrape window in **GhostFrog → eBay Configuration → Scraping** applies across
 sources. Its defaults are 07:00 to 23:00 Europe/London, with the end exclusive.
 
+Buy It Now searches run at each source's own interval. Auction searches run
+on their own schedule, every 240 minutes by default (**Auction Search
+Interval** under Scraping), because auctions are only collected for sold
+prices and Shadow. `ghostfrog_ebay_sources.last_auction_scraped_at` records
+the last run that included them, and each auction search pages far enough
+to cover auctions ending before the next one. The dry run shows
+`auctions_due_at` for each source.
+
 The collector uses Magento's configured MySQL connection and the module's
 existing ghostfrog_ebay_* tables for sources, listings, price history, listing
 statuses, and API usage. Source settings are in ghostfrog_ebay_sources.

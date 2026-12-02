@@ -119,6 +119,7 @@ final class Collector
             ? null : new DateTimeImmutable($source['last_scraped_at'], new DateTimeZone('UTC'));
         $interval = max(0, (int)$source['scrape_interval_seconds']);
         $next = $last?->modify("+$interval seconds");
+        $auctionsDue = $this->auctionsDueAt($source);
         $status = match (true) {
             !$allowed => 'off_hours',
             $next !== null && $next > $now => 'waiting',
@@ -130,7 +131,22 @@ final class Collector
             'interval_seconds' => $interval,
             'last_scraped_at' => $last?->format(DATE_ATOM),
             'interval_due_at' => $next?->format(DATE_ATOM),
+            'auctions_due_at' => $auctionsDue?->format(DATE_ATOM),
         ];
+    }
+
+    /** Seconds between auction searches. Auctions only feed sold prices and Shadow, so they run less often. */
+    private function auctionInterval(): int
+    {
+        return 60 * min(1440, max(15, (int)$this->setting('scraping/gf_auction_interval_minutes', '240')));
+    }
+
+    /** When the auction searches are next due, or null when they have never run. */
+    private function auctionsDueAt(array $source): ?DateTimeImmutable
+    {
+        $last = $source['last_auction_scraped_at'] ?? null;
+        return $last === null ? null
+            : (new DateTimeImmutable($last, new DateTimeZone('UTC')))->modify('+' . $this->auctionInterval() . ' seconds');
     }
 
     private function collect(array $source, DateTimeImmutable $now): array
@@ -143,7 +159,24 @@ final class Collector
             ? null : new DateTimeImmutable($source['last_scraped_at'], new DateTimeZone('UTC'));
         $excludedLeaves = array_map('strval', $definition['exclude_leaf_categories'] ?? []);
         $keepVariations = !empty($definition['keep_variations']);
-        $search = $this->browse->search($definition, $now, $lastRun, (int)$source['scrape_interval_seconds']);
+        // Buy It Now runs at the source's interval; auctions only when their own interval has passed.
+        $auctionsDue = $this->auctionsDueAt($source);
+        $auctionsDue = $auctionsDue === null || $auctionsDue <= $now;
+        $saleTypes = $definition['sale_types'] ?? ['bin', 'auction'];
+        $auctionsSearched = $auctionsDue && in_array('auction', $saleTypes, true);
+        if (!$auctionsDue) {
+            $definition['sale_types'] = array_values(array_diff($saleTypes, ['auction']));
+        }
+        $auctionLastRun = ($source['last_auction_scraped_at'] ?? null) === null
+            ? null : new DateTimeImmutable($source['last_auction_scraped_at'], new DateTimeZone('UTC'));
+        $search = $this->browse->search(
+            $definition,
+            $now,
+            $lastRun,
+            (int)$source['scrape_interval_seconds'],
+            $auctionLastRun,
+            $this->auctionInterval()
+        );
         foreach ($search as [$saleType, $item]) {
             $id = $this->summary->externalId($item, $sellerMode);
             $group = $keepVariations ? $this->summary->variationGroup($item) : null;
@@ -172,7 +205,14 @@ final class Collector
         // Overlapping searches may return both an unavailable and a live observation.
         $unavailable = array_keys(array_diff_key($unavailable, $rows));
         $staleMinutes = max(1, (int)$this->setting('listings/gf_listing_stale_minutes', '180'));
-        $saved = $this->listings->save($source, $rows, $unavailable, $now, $now->modify("-$staleMinutes minutes"));
+        $saved = $this->listings->save(
+            $source,
+            $rows,
+            $unavailable,
+            $now,
+            $now->modify("-$staleMinutes minutes"),
+            $auctionsSearched
+        );
         return ['listings' => $saved] + $this->searchReport($source['domain'], $search->getReturn() ?? []);
     }
 
