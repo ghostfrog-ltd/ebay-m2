@@ -82,8 +82,12 @@ final class Worker
                         throw new RuntimeException('Invalid listing ID in enrichment queue.', 422);
                     }
                     $listing = $this->queue->listing($body);
-                    $result = $listing === null ? null : $this->client->getItem($listing['external_id']);
-                    $this->queue->complete($id, $body, $result);
+                    if ($listing !== null && $this->queue->skipsGetItem($listing)) {
+                        $this->queue->skipGetItem($id, $body);
+                    } else {
+                        $result = $listing === null ? null : $this->client->getItem($listing['external_id']);
+                        $this->queue->complete($id, $body, $result);
+                    }
                 } catch (QuotaUnavailable $exception) {
                     $this->logger->warning('{message}', ['message' => $exception->getMessage()]);
                     break;

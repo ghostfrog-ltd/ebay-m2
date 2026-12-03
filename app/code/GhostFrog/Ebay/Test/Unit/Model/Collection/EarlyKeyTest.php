@@ -125,6 +125,45 @@ final class EarlyKeyTest extends TestCase
         $this->save($db, self::IPHONE);
     }
 
+    public function testUnkeyableTitleFromATitleKeySourceIsSettledWithoutGetItem(): void
+    {
+        $db = $this->connection(false);
+        $inserted = null;
+        $db->method('insert')->willReturnCallback(function (string $table, array $row) use (&$inserted): int {
+            if ($table === 'ghostfrog_ebay_auction_listings') {
+                $inserted = $row;
+            }
+            return 1;
+        });
+        $messages = $this->createMock(QueueManagement::class);
+        $messages->expects(self::never())->method('addMessageToQueues');
+
+        $this->save($db, 'Lego bundle of bits', 'ebay-lego', $messages);
+
+        self::assertSame('unknown', $inserted['model_key']);
+        self::assertFalse(Pending::is($inserted['raw_attrs']));
+    }
+
+    public function testKeyableTitleFromATitleKeySourceStillGetsGetItem(): void
+    {
+        $db = $this->connection(false);
+        $db->method('insert')->willReturn(1);
+        $messages = $this->createMock(QueueManagement::class);
+        $messages->expects(self::once())->method('addMessageToQueues');
+
+        $this->save($db, 'LEGO Star Wars 75192 Millennium Falcon UCS', 'ebay-lego', $messages);
+    }
+
+    public function testUnkeyableTitleFromOtherSourcesStillGetsGetItem(): void
+    {
+        $db = $this->connection(false);
+        $db->method('insert')->willReturn(1);
+        $messages = $this->createMock(QueueManagement::class);
+        $messages->expects(self::once())->method('addMessageToQueues');
+
+        $this->save($db, 'Apple bundle of bits', 'ebay-apple', $messages);
+    }
+
     private function existing(?string $key): array
     {
         return [
@@ -133,15 +172,19 @@ final class EarlyKeyTest extends TestCase
         ];
     }
 
-    private function save(AdapterInterface $db, string $title): void
-    {
+    private function save(
+        AdapterInterface $db,
+        string $title,
+        string $domain = 'ebay-apple',
+        ?QueueManagement $messages = null
+    ): void {
         $resource = $this->createMock(ResourceConnection::class);
         $resource->method('getConnection')->willReturn($db);
         $resource->method('getTableName')->willReturnArgument(0);
         $classifier = new Classifier(new AppleMac(), new AppleDevices());
         $queue = new Queue(
             $resource,
-            $this->createMock(QueueManagement::class),
+            $messages ?? $this->createMock(QueueManagement::class),
             new Settings($this->createMock(ScopeConfigInterface::class)),
             $this->createMock(MessageResource::class),
             $classifier
@@ -155,7 +198,7 @@ final class EarlyKeyTest extends TestCase
         );
         $now = new DateTimeImmutable('2026-11-27 08:00:00 UTC');
 
-        $listings->save(['id' => 6, 'name' => 'ebay-apple', 'domain' => 'ebay-apple'], ['v1|1|0' => [
+        $listings->save(['id' => 6, 'name' => $domain, 'domain' => $domain], ['v1|1|0' => [
             'title' => $title,
             'price_current' => '234.00',
             'bids_count' => 0,

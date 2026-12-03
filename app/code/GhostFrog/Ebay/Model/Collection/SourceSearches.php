@@ -28,6 +28,20 @@ final class SourceSearches
         return array_keys(array_filter(self::DEFINITIONS, static fn(array $definition): bool => !empty($definition['research'])));
     }
 
+    /**
+     * Source domains whose listings get a Trading GetItem call only when the title can be keyed. Measured on
+     * 155,405 enriched listings (December 2026): for these sources GetItem keyed about 70 of 20,300 listings
+     * whose title could not be keyed, so the call was wasted quota. Such a listing is keyed "unknown" at
+     * collection instead; a later key rebuild that keys it puts it back in the enrichment top-up.
+     */
+    public static function getItemNeedsTitleKey(): array
+    {
+        return array_keys(array_filter(
+            self::DEFINITIONS,
+            static fn(array $definition): bool => !empty($definition['getitem_needs_title_key'])
+        ));
+    }
+
     // Search seeds from the Python retrieve adapters, keyed by sources.domain.
     public const DEFINITIONS = [
         'motomine' => [
@@ -201,6 +215,7 @@ final class SourceSearches
             ],
         ],
         'ebay-retro-pc' => [
+            'getitem_needs_title_key' => true,
             'categories' => [
                 11189,
                 27386,
@@ -213,6 +228,7 @@ final class SourceSearches
             'queries' => ['a'],
         ],
         'ebay-actioncams' => [
+            'getitem_needs_title_key' => true,
             'categories' => [11724, 179697],
             'queries' => ['a'],
         ],
@@ -225,10 +241,12 @@ final class SourceSearches
             'queries' => ['a'],
         ],
         'ebay-motors' => [
+            'getitem_needs_title_key' => true,
             'categories' => [9801, 179981, '9801x'],
             'queries' => ['a'],
         ],
         'ebay-lego' => [
+            'getitem_needs_title_key' => true,
             'categories' => [19006, 19001, 16722, 313],
             'queries' => ['a'],
         ],
@@ -256,6 +274,7 @@ final class SourceSearches
             'queries' => ['a'],
         ],
         'ebay-honda-nc750' => [
+            'getitem_needs_title_key' => true,
             'categories' => [179753],
             'queries' => ['a'],
         ],
@@ -268,6 +287,7 @@ final class SourceSearches
             'queries' => ['mini cooper'],
         ],
         'ebay-graphics-cards' => [
+            'getitem_needs_title_key' => true,
             'categories' => [27386],
             'queries' => [
                 'rtx 4070',
@@ -349,6 +369,7 @@ final class SourceSearches
             ],
         ],
         'ebay-industrial-automation' => [
+            'getitem_needs_title_key' => true,
             'categories' => [null],
             'queries' => [
                 'Siemens SIMATIC PLC',

@@ -157,14 +157,16 @@ final class MysqlListings
         $research = $this->isResearch($source);
         if (!$existing) {
             // Research listings are never valued, so they get no early key and no Trading enrichment.
-            $db->insert($table, ($research ? $row : $this->withEarlyKey($source, $row)) + [
+            $row = $research ? $row : $this->withEarlyKey($source, $row);
+            $db->insert($table, $row + [
                 'source' => isset(SourceSearches::DEFINITIONS[$source['domain']]['seller'])
                     ? $source['domain'] : $source['name'],
                 'source_id' => $source['id'],
                 'external_id' => $externalId,
                 'first_seen' => $seen,
             ]);
-            if (!$research) {
+            // A source whose GetItem calls rarely key an unidentifiable title skips the call for one.
+            if (!$research && !str_starts_with((string)($row['model_key'] ?? ''), 'unknown')) {
                 $this->enrichmentQueue->enqueue((string)$db->lastInsertId($table));
             }
             return true;
@@ -210,6 +212,10 @@ final class MysqlListings
     {
         $found = $this->classifier->columnsForListing((string)$source['domain'], $row);
         if (str_starts_with($found['model_key'], 'unknown')) {
+            // Item specifics rarely key these sources, so the title's answer is final and GetItem is skipped.
+            if (in_array((string)$source['domain'], SourceSearches::getItemNeedsTitleKey(), true)) {
+                return $found + $row;
+            }
             // No key yet, but a source with item types still knows what kind of thing this is.
             unset($found['model_key'], $found['key_source']);
             return $found + $row;

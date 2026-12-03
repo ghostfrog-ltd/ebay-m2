@@ -112,6 +112,17 @@ pending work.
 Enrichment fetches Trading GetItem evidence and stores the eBay item specifics,
 brand, model, storage, colour and ePID when supplied unambiguously. Magento's message queue retention settings apply.
 
+Some sources skip GetItem when the title cannot be keyed: retro-pc, actioncams,
+motors, lego, honda-nc750, graphics-cards and industrial-automation (set with
+`'getitem_needs_title_key' => true` in `SourceSearches`). Measured over 155,405
+enriched listings, GetItem keyed about 70 of the 20,300 such listings from these
+sources, about 1,900 of the daily 14,500 Trading calls. Such a listing is keyed
+`unknown` at collection and never queued; one already waiting is settled as
+`unknown` by the worker without a call, and the top-up leaves it out. If
+`ghostfrog:ebay:model-key:rebuild` later keys it, the top-up queues its GetItem
+call. Note that honda-nc750, retro-pc and actioncams got no keys even with item
+specifics, so their key rules need work before they can value anything.
+
 ## Local LLM condition checks
 
 Under **GhostFrog → eBay Configuration → Local LLM Condition Checks**,

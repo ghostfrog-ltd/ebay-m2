@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\Ebay\Model\Enrichment;
 
+use GhostFrog\Ebay\Model\Collection\SourceSearches;
 use GhostFrog\Ebay\Model\Condition\Settings;
 use GhostFrog\Ebay\Model\ModelKey\Classifier;
 use GhostFrog\Ebay\Model\ModelKey\Pending;
@@ -166,6 +167,7 @@ final class Queue
             ->where('COALESCE(a.end_time, a.last_seen_at) >= UTC_TIMESTAMP() - INTERVAL 90 DAY')
             ->where(Source::activeListing($this->resource))
             ->where(Source::notResearch($this->resource))
+            ->where(Source::wantsGetItem($this->resource))
             ->order([
                 new \Magento\Framework\DB\Sql\Expression("a.status = 'sold' DESC"),
                 new \Magento\Framework\DB\Sql\Expression("a.status = 'live' DESC"),
@@ -208,12 +210,54 @@ final class Queue
     public function listing(string $id): ?array
     {
         $db = $this->resource->getConnection();
-        $row = $db->fetchRow($db->select()->from($this->listingTable(), ['external_id', 'raw_attrs'])
-            ->where('id = ?', $id));
+        $row = $db->fetchRow($db->select()
+            ->from(['listing' => $this->listingTable()], ['external_id', 'raw_attrs', 'title', 'model_key', 'source'])
+            ->joinLeft(
+                ['src' => $this->resource->getTableName('ghostfrog_ebay_sources')],
+                'src.id = listing.source_id',
+                ['domain']
+            )
+            ->where('listing.id = ?', $id));
         if (!$row || $this->isComplete($row['raw_attrs'])) {
             return null;
         }
         return $row;
+    }
+
+    /**
+     * Whether the listing's GetItem call should be skipped: its source rarely gets a key from item specifics
+     * (SourceSearches::getItemNeedsTitleKey()) and its title gives none. A key set by a rebuild is kept.
+     */
+    public function skipsGetItem(array $listing): bool
+    {
+        $domain = (string)($listing['domain'] ?: $listing['source']);
+        if (!in_array($domain, SourceSearches::getItemNeedsTitleKey(), true)) {
+            return false;
+        }
+        $key = strtolower(trim((string)$listing['model_key']));
+        if ($key === '') {
+            $key = $this->classifier->forListing($domain, $listing);
+        }
+        return str_starts_with($key, 'unknown');
+    }
+
+    /** Settles the key as unknown, which keeps the listing out of the top-up, and drops the delivery. */
+    public function skipGetItem(int $relationId, string $listingId): void
+    {
+        $db = $this->resource->getConnection();
+        $db->beginTransaction();
+        try {
+            $db->update(
+                $this->listingTable(),
+                ['model_key' => 'unknown'],
+                ['id = ?' => $listingId, "model_key IS NULL OR model_key = ''"]
+            );
+            $this->acknowledge($relationId);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
     }
 
     public function complete(int $relationId, string $listingId, ?array $result = null): void

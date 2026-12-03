@@ -68,6 +68,22 @@ class Source
         );
     }
 
+    /**
+     * SQL condition that is false for a listing keyed "unknown" from a source whose GetItem calls rarely key
+     * such a listing (SourceSearches::getItemNeedsTitleKey()), so the enrichment top-up leaves it alone.
+     */
+    public static function wantsGetItem(ResourceConnection $resource, string $listingAlias = 'a'): string
+    {
+        $db = $resource->getConnection();
+        return sprintf(
+            "NOT (COALESCE(%2\$s.model_key, '') LIKE 'unknown%%' AND EXISTS (SELECT 1 FROM %1\$s AS gf_title_key_source"
+            . ' WHERE gf_title_key_source.id = %2$s.source_id AND gf_title_key_source.domain IN (%3$s)))',
+            $db->quoteIdentifier($resource->getTableName(self::TABLE)),
+            $listingAlias,
+            $db->quote(SourceSearches::getItemNeedsTitleKey() ?: [''])
+        );
+    }
+
     /** Scalar subquery for the display colour of a listing's source, matched on source_id. */
     public static function colourOf(ResourceConnection $resource, string $listingAlias = 'a'): Expression
     {
