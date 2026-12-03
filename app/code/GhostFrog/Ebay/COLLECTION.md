@@ -497,6 +497,12 @@ Opportunities grid with its sale outcome unconfirmed.
 and is within its interval. A later collection observation can supersede the
 checked price. Both fields are available in the grid without making API calls.
 
+Hot Picks emails only opportunities price-checked in the last 30 minutes
+(`Picker::CHECKED_WITHIN_MINUTES`). A sold Buy It Now listing just drops out
+of search, so without a recent check it can stay an opportunity for up to a
+day. Checks pause when the Browse quota runs low before the 08:00 UK reset,
+so early-morning emails may be shorter until they resume.
+
 For alerts, enter an incoming **Webhook URL** under **Slack**, then enable
 **Send Opportunity Alerts to Slack** under **Opportunity Price Refresh and
 Alerts**. The webhook selects the Slack channel. Alerts start disabled and

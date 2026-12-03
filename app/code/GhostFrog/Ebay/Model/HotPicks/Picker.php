@@ -20,6 +20,12 @@ use Magento\Framework\DB\Select;
  */
 final class Picker
 {
+    /**
+     * A sold Buy It Now listing just drops out of search, so only a recent price check proves it is still for
+     * sale. Picks without one wait for the next email (checks pause when the Browse quota runs low overnight).
+     */
+    public const CHECKED_WITHIN_MINUTES = 30;
+
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Settings $settings
@@ -63,7 +69,8 @@ final class Picker
             ])
             ->join(['l' => $this->resource->getTableName(Listing::TABLE)], 'l.id = o.listing_id', [])
             ->where('o.eligible_until > UTC_TIMESTAMP()')
-            ->where(Rows::shown('o'));
+            ->where(Rows::shown('o'))
+            ->where('l.last_price_checked_at >= UTC_TIMESTAMP() - INTERVAL ? MINUTE', self::CHECKED_WITHIN_MINUTES);
         match ($list) {
             'best_offer' => $select->where('o.best_offer = 1'),
             'faulty' => $select->where('o.offer_only = 0')->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
