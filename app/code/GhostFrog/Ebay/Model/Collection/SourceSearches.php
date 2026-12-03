@@ -31,7 +31,8 @@ final class SourceSearches
     /**
      * Source domains whose listings get a Trading GetItem call only when the title can be keyed. Measured on
      * 155,405 enriched listings (December 2026): for these sources GetItem keyed about 70 of 20,300 listings
-     * whose title could not be keyed, so the call was wasted quota. Such a listing is keyed "unknown" at
+     * whose title could not be keyed, so the call was wasted quota. (honda-nc750 was on the list until its
+     * search was narrowed to NC700/NC750 parts, where item specifics do supply part numbers and fitment.) Such a listing is keyed "unknown" at
      * collection instead; a later key rebuild that keys it puts it back in the enrichment top-up.
      */
     public static function getItemNeedsTitleKey(): array
@@ -274,9 +275,10 @@ final class SourceSearches
             'queries' => ['a'],
         ],
         'ebay-honda-nc750' => [
-            'getitem_needs_title_key' => true,
+            // The old 'a' seed returned every motorcycle part in the category: 125 of 5,756 listings fitted
+            // an NC700 or NC750. The model terms keep the pages on parts for this bike family.
             'categories' => [179753],
-            'queries' => ['a'],
+            'queries' => ['(nc750, nc750x, nc750s, nc750d, nc700, nc700x, nc700s, "nc 750", "nc 700")'],
         ],
         'ebay-honda-msx125' => [
             'categories' => [179753],

@@ -1217,6 +1217,106 @@ final class ClassifierTest extends TestCase
             [],
             'retro-cpu-amd-k6-2-plus-500mhz',
         ];
+        yield 'retro 486 spellings share a key' => [
+            'ebay-retro-pc',
+            'Intel i486 DX 50MHz Processor ceramic',
+            [],
+            'retro-cpu-intel-486dx-50mhz',
+        ];
+        yield 'retro rated athlon' => [
+            'ebay-retro-pc',
+            'AMD Athlon XP 2500+ 1.83GHz Barton 512KB Socket A 462 CPU AXDA2500DKV4D',
+            [],
+            'retro-cpu-amd-athlon-xp-2500-plus',
+        ];
+        yield 'retro rated sempron' => [
+            'ebay-retro-pc',
+            'AMD Sempron 2500+ SDA2500DUT3D 1.75GHz Socket 462 / Socket A Processor / CPU',
+            [],
+            'retro-cpu-amd-sempron-2500-plus',
+        ];
+        yield 'retro speed in ghz' => [
+            'ebay-retro-pc',
+            'Intel Pentium III 1GHz Socket 370 CPU SL52R',
+            [],
+            'retro-cpu-intel-pentium-iii-1000mhz',
+        ];
+        yield 'retro modern pentium' => [
+            'ebay-retro-pc',
+            'Intel Pentium G4560 3.5GHz LGA1151 CPU Processor',
+            [],
+            'unknown',
+        ];
+        yield 'retro radeon agp' => [
+            'ebay-retro-pc',
+            'ATI Radeon 9800 PRO 128M AGP Graphics Card Retro',
+            [],
+            'retro-graphics-ati-radeon9800-pro-128mb-agp',
+        ];
+        yield 'retro geforce fx' => [
+            'ebay-retro-pc',
+            'MSI NVIDIA GeForce FX 5200 128MB AGP Graphics Card',
+            [],
+            'retro-graphics-nvidia-geforcefx-5200-128mb-agp',
+        ];
+        yield 'retro creative sb code' => [
+            'ebay-retro-pc',
+            'Creative Sound Blaster Live! 5.1 SB0100 PCI Sound Card',
+            [],
+            'retro-sound-creative-sb0100',
+        ];
+        yield 'honda nc750 breaker part from the title' => [
+            'ebay-honda-nc750',
+            '2016 HONDA NC 750 Headlamp 33110MGSD32',
+            [],
+            'honda-nc750x-33110mgsd32',
+        ];
+        yield 'honda nc750 breaker part with a brand' => [
+            'ebay-honda-nc750',
+            '2018 HONDA NC 750D INTEGRA Regulator/Rectifier 31600MJJD71',
+            [
+                'Brand' => 'HONDA',
+                'Manufacturer Part Number' => '31600MJJD71',
+            ],
+            'honda-nc750x-31600mjjd71',
+        ];
+        yield 'honda nc700 genuine part number with dashes' => [
+            'ebay-honda-nc750',
+            'Genuine Honda NC700 Relay Kit "08A70-MGS-D30"',
+            [
+                'Brand' => 'Honda',
+                'Compatible Make' => 'Honda',
+            ],
+            'honda-nc700x-08a70mgsd30',
+        ];
+        yield 'honda nc750 placeholder part number' => [
+            'ebay-honda-nc750',
+            'Honda NC 750 2017 A2 Restrictor Kit 35kW 47bhp DVSA RSA Approved 024',
+            [
+                'Brand' => 'Kickstart Engineering',
+                'Manufacturer Part Number' => '000',
+            ],
+            'unknown',
+        ];
+        yield 'honda nc750 aftermarket part from item specifics' => [
+            'ebay-honda-nc750',
+            'Motorcycle Deflectors Low Wind Deflector Kit For Honda NC700X NC750X 2012-2020',
+            [
+                'Brand' => 'MOTOPART4U',
+                'Manufacturer Part Number' => 'MOT-083',
+                'Compatible Make' => 'For Honda NC700X NC750X',
+            ],
+            'motopart4u-nc750x-mot083',
+        ];
+        yield 'honda nc750 other bike' => [
+            'ebay-honda-nc750',
+            'Ducati 899 Panigale 2014-2015 BREMBO Front Brake Master Cylinder 62440862A',
+            [
+                'Brand' => 'Brembo',
+                'Manufacturer Part Number' => '62440862A',
+            ],
+            'unknown',
+        ];
         yield 'retro modern hardware' => [
             'ebay-retro-pc',
             'NVIDIA RTX 4060 Ti 16GB',

@@ -113,15 +113,29 @@ Enrichment fetches Trading GetItem evidence and stores the eBay item specifics,
 brand, model, storage, colour and ePID when supplied unambiguously. Magento's message queue retention settings apply.
 
 Some sources skip GetItem when the title cannot be keyed: retro-pc, actioncams,
-motors, lego, honda-nc750, graphics-cards and industrial-automation (set with
+motors, lego, graphics-cards and industrial-automation (set with
 `'getitem_needs_title_key' => true` in `SourceSearches`). Measured over 155,405
 enriched listings, GetItem keyed about 70 of the 20,300 such listings from these
-sources, about 1,900 of the daily 14,500 Trading calls. Such a listing is keyed
-`unknown` at collection and never queued; one already waiting is settled as
-`unknown` by the worker without a call, and the top-up leaves it out. If
-`ghostfrog:ebay:model-key:rebuild` later keys it, the top-up queues its GetItem
-call. Note that honda-nc750, retro-pc and actioncams got no keys even with item
-specifics, so their key rules need work before they can value anything.
+sources and honda-nc750, about 1,900 of the daily 14,500 Trading calls. Such a
+listing is keyed `unknown` at collection and never queued; one already waiting
+is settled as `unknown` by the worker without a call, and the top-up leaves it
+out. If `ghostfrog:ebay:model-key:rebuild` later keys it, the top-up queues its
+GetItem call.
+
+honda-nc750 left the list when its search was narrowed. Its old `a` seed
+returned every motorcycle part in the category, and only 125 of 5,756 listings
+fitted an NC700 or NC750. It now searches for NC700/NC750 model terms. Its key
+is `{brand}-{nc700x|nc750x}-{part number}`. The bike can come from the title, and
+the part number from item specifics or a Honda number in the title, such as
+`33110MGSD32` or `08A70-MGS-D30`. A listing with no brand but a Honda number
+is keyed as Honda.
+
+retro-pc also keys Athlon XP, Athlon 64 and Sempron chips by their rating
+(`retro-cpu-amd-athlon-xp-2500-plus`), clock speeds given in GHz, ATI Radeon
+7000–9800, GeForce FX/6/7, S3 and Cirrus Logic AGP/PCI cards, memory written as
+`128M`, and Creative `SB` model codes. The 486 spellings `i486 DX`, `486-DX`
+and `486DX` share one key. Plain "Pentium" and "Celeron" stay unknown, because
+modern chips use the same names.
 
 ## Local LLM condition checks
 
