@@ -503,6 +503,11 @@ of search, so without a recent check it can stay an opportunity for up to a
 day. Checks pause when the Browse quota runs low before the 08:00 UK reset,
 so early-morning emails may be shorter until they resume.
 
+Accessories are not opportunities, so the regular checks skip them. Just
+before each email, Hot Picks checks up to twice its accessory count itself
+(`AccessoryCheck`), skipping any checked in the last 30 minutes. That is at
+most about 20 Browse calls an email. A sold one is marked unknown and left out.
+
 For alerts, enter an incoming **Webhook URL** under **Slack**, then enable
 **Send Opportunity Alerts to Slack** under **Opportunity Price Refresh and
 Alerts**. The webhook selects the Slack channel. Alerts start disabled and

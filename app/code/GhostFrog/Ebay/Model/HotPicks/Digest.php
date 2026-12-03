@@ -18,6 +18,7 @@ final class Digest
         private readonly Sent $sent,
         private readonly Settings $settings,
         private readonly Mailer $mailer,
+        private readonly AccessoryCheck $accessoryCheck,
         private readonly Escaper $escaper
     ) {
     }
@@ -49,6 +50,7 @@ final class Digest
      */
     public function send(bool $all = false): int
     {
+        $this->accessoryCheck->run();
         $picks = $this->picks();
         if (!$all) {
             $picks = array_values(array_filter($picks, static fn (array $p): bool => $p['status'] !== self::SENT));

@@ -46,13 +46,43 @@ final class Picker
             if ($count === 0) {
                 continue;
             }
-            $select = $list === 'accessories' ? $this->accessories() : $this->opportunities($list);
+            $select = $list === 'accessories'
+                ? $this->accessories()->where(self::checked())
+                : $this->opportunities($list);
             $select = $this->ranked($select, $list, $count, array_column($picks, 'listing_id'));
             foreach ($this->resource->getConnection()->fetchAll($select) as $row) {
                 $picks[] = $this->normalise($list, $row);
             }
         }
         return $picks;
+    }
+
+    /**
+     * Accessory picks still to price-check before an email. The regular price checks cover only opportunities, so
+     * Hot Picks checks the top accessories itself. Twice the pick count leaves room for some to have sold.
+     *
+     * @return int[] listing IDs, best first
+     */
+    public function uncheckedAccessories(): array
+    {
+        $count = $this->settings->count('accessories');
+        if ($count === 0) {
+            return [];
+        }
+        $select = $this->ranked($this->accessories(), 'accessories', 2 * $count, [])
+            ->where('NOT (' . self::checked('p') . ')');
+        return array_map('intval', $this->resource->getConnection()->fetchCol(
+            $select->reset(Select::COLUMNS)->columns('p.listing_id')
+        ));
+    }
+
+    private static function checked(string $alias = 'l'): string
+    {
+        return sprintf(
+            'COALESCE(%s.last_price_checked_at >= UTC_TIMESTAMP() - INTERVAL %d MINUTE, 0)',
+            $alias,
+            self::CHECKED_WITHIN_MINUTES
+        );
     }
 
     private function opportunities(string $list): Select
@@ -70,7 +100,7 @@ final class Picker
             ->join(['l' => $this->resource->getTableName(Listing::TABLE)], 'l.id = o.listing_id', [])
             ->where('o.eligible_until > UTC_TIMESTAMP()')
             ->where(Rows::shown('o'))
-            ->where('l.last_price_checked_at >= UTC_TIMESTAMP() - INTERVAL ? MINUTE', self::CHECKED_WITHIN_MINUTES);
+            ->where(self::checked());
         match ($list) {
             'best_offer' => $select->where('o.best_offer = 1'),
             'faulty' => $select->where('o.offer_only = 0')->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
@@ -87,6 +117,7 @@ final class Picker
         return $db->select()
             ->from(['l' => $this->resource->getTableName(Listing::TABLE)], [
                 'listing_id' => 'l.id', 'title', 'url', 'external_id', 'sale_type', 'condition_grade', 'end_time',
+                'last_price_checked_at',
                 'best_offer' => new \Zend_Db_Expr('0'),
                 'offer_only' => new \Zend_Db_Expr('0'),
                 'max_safe_buy' => new \Zend_Db_Expr('NULL'),
