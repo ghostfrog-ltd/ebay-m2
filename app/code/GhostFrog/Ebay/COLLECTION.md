@@ -144,6 +144,16 @@ Text and image results are recorded separately in the module's condition
 tables. The final condition grade uses the worse supported evidence. Sparse or
 uncertain evidence stays in review. The condition stages make no Trading calls.
 
+A listing with no usable model key skips both checks. Keys come only from the
+title and item specifics, never from the condition grade, so such a listing can
+never be valued and a check would be wasted Ollama time (about a third of all
+checks before this rule). The stage advances as if it were disabled, the
+listing still reaches the model-key worker, and the batch summary counts it as
+`unkeyed`. A blank key is classified on the spot with the same evidence the
+model-key worker will use. The condition backfill leaves out listings already
+keyed `unknown`. When `ghostfrog:ebay:model-key:rebuild` later keys a listing
+whose pipeline has finished, it queues the checks that listing is missing.
+
 ## Model keys
 
 Successful enrichment records completion and queues the same listing ID for

@@ -56,7 +56,8 @@ final class Worker
         $enabled = $this->settings->enabled($stage);
         $limit = $enabled ? $this->settings->batchSize() : self::SKIP_BATCH_SIZE;
         $waveSize = $enabled ? $this->settings->concurrency($stage) : self::SKIP_WAVE_SIZE;
-        $counts = ['claimed' => 0, 'assessed' => 0, 'skipped' => 0, 'stale' => 0, 'failed' => 0, 'deferred' => 0];
+        $counts = ['claimed' => 0, 'assessed' => 0, 'skipped' => 0, 'unkeyed' => 0, 'stale' => 0, 'failed' => 0,
+            'deferred' => 0];
         $pending = [];
         $failures = [];
         $normalExhausted = false;
@@ -95,7 +96,10 @@ final class Worker
             $this->logger->info('GhostFrog {stage} condition batch.', $counts + $this->store->backlog($stage) + [
                 'stage' => $stage->value,
                 'seconds' => round($seconds, 3),
-                'listings_per_minute' => round(60 * ($counts['assessed'] + $counts['skipped']) / $seconds, 1),
+                'listings_per_minute' => round(
+                    60 * ($counts['assessed'] + $counts['skipped'] + $counts['unkeyed']) / $seconds,
+                    1
+                ),
                 'failure_percent' => round(100 * ($counts['failed'] + $counts['deferred']) / $counts['claimed'], 2),
             ]);
         }
@@ -125,6 +129,10 @@ final class Worker
                 } elseif (($listing = $this->store->listing($id, $stage, $backfill)) === null) {
                     $this->queue->acknowledge($delivery);
                     ++$counts['stale'];
+                } elseif (!$this->store->keyed($listing)) {
+                    // Advances like a disabled stage, so the listing still reaches the model-key worker.
+                    $completed = $this->store->complete($stage, $delivery, $id, null, null, $backfill);
+                    ++$counts[$completed ? 'unkeyed' : 'stale'];
                 } else {
                     $jobs[$delivery] = $this->prepare($stage, $listing);
                     $listings[$delivery] = $listing;

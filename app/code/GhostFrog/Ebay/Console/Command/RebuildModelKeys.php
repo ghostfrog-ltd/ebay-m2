@@ -34,9 +34,11 @@ class RebuildModelKeys extends Command
             (bool)$input->getOption('all'),
             $dryRun,
             static function (string $source, array $counts) use ($output, $dryRun): void {
-                $output->writeln(sprintf('%s%s: %d checked, %d newly keyed, %d changed, %d still unknown',
+                $output->writeln(sprintf(
+                    '%s%s: %d checked, %d newly keyed, %d changed, %d still unknown, %d condition checks queued',
                     $dryRun ? '[dry run] ' : '', $source, $counts['checked'], $counts['keyed'],
-                    $counts['changed'], $counts['unknown']));
+                    $counts['changed'], $counts['unknown'], $counts['condition_queued']
+                ));
             }
         );
         if ($report === []) {

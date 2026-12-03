@@ -26,7 +26,12 @@ final class Backfill
     ) {
     }
 
-    /** @return array<string, int> Jobs added for each stage. */
+    /**
+     * Queues every listing without a model grade. Listings whose key is settled as unknown are left out:
+     * they can never be valued, and a key rebuild queues them through queueListings() if it keys them.
+     *
+     * @return array<string, int> Jobs added for each stage.
+     */
     public function run(?int $listingId = null): array
     {
         if (!$this->lock->lock(self::LOCK, 0)) {
@@ -35,7 +40,8 @@ final class Backfill
         try {
             $db = $this->resource->getConnection();
             $listings = $db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)], 'id')
-                ->where(Source::notResearch($this->resource));
+                ->where(Source::notResearch($this->resource))
+                ->where("a.model_key IS NULL OR a.model_key NOT LIKE 'unknown%'");
             if ($listingId !== null) {
                 $listings->where('id = ?', $listingId);
             }
@@ -46,9 +52,10 @@ final class Backfill
                     ->where('eligible_until > UTC_TIMESTAMP()')->where('listing_id <= ?', $ids[0] ?? 0)
                     ->order('listing_id DESC')
             ) : [];
+            $only = $listingId === null ? null : [$listingId];
             $queued = [];
             foreach (Stage::cases() as $stage) {
-                $queued[$stage->value] = $this->enqueueStage($stage, $ids, $priority, $listingId);
+                $queued[$stage->value] = $this->enqueueStage($stage, $ids, $priority, $only);
             }
             return $queued;
         } finally {
@@ -56,15 +63,52 @@ final class Backfill
         }
     }
 
-    private function enqueueStage(Stage $stage, array $ids, array $priority, ?int $listingId): int
+    /**
+     * Queues the given listings for any condition check they are missing, newest first. Used when a key
+     * rebuild gives a key to listings whose checks were skipped because they had none.
+     *
+     * @param int[] $listingIds
+     * @return array<string, int> Jobs added for each stage.
+     */
+    public function queueListings(array $listingIds): array
     {
+        $queued = array_fill_keys(array_map(static fn(Stage $stage): string => $stage->value, Stage::cases()), 0);
+        if ($listingIds === []) {
+            return $queued;
+        }
+        if (!$this->lock->lock(self::LOCK, 60)) {
+            throw new RuntimeException('A condition backfill is already being queued.');
+        }
+        try {
+            $db = $this->resource->getConnection();
+            foreach (array_chunk($listingIds, self::BATCH_SIZE) as $chunk) {
+                $ids = $db->fetchCol($db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)], 'id')
+                    ->where(Source::notResearch($this->resource))
+                    ->where('a.id IN (?)', $chunk));
+                rsort($ids, SORT_NUMERIC);
+                foreach (Stage::cases() as $stage) {
+                    $queued[$stage->value] += $this->enqueueStage($stage, $ids, [], $ids);
+                }
+            }
+            return $queued;
+        } finally {
+            $this->lock->unlock(self::LOCK);
+        }
+    }
+
+    /** @param int[]|null $only limits the graded and pending lookups to these listings; null reads them all */
+    private function enqueueStage(Stage $stage, array $ids, array $priority, ?array $only): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
         $db = $this->resource->getConnection();
         $graded = $db->select()->from($this->resource->getTableName($stage->assessmentTable()), 'listing_id')
             ->distinct()->where(Assessment::modelResultCondition($db, $stage));
-        if ($listingId !== null) {
-            $graded->where('listing_id = ?', $listingId);
+        if ($only !== null) {
+            $graded->where('listing_id IN (?)', $only);
         }
-        $excluded = $this->pending($stage, $listingId) + array_fill_keys($db->fetchCol($graded), true);
+        $excluded = $this->pending($stage, $only) + array_fill_keys($db->fetchCol($graded), true);
 
         $queued = 0;
         foreach (array_chunk($priority, self::BATCH_SIZE) as $batch) {
@@ -78,7 +122,7 @@ final class Backfill
         return $queued;
     }
 
-    private function pending(Stage $stage, ?int $listingId): array
+    private function pending(Stage $stage, ?array $only): array
     {
         $db = $this->resource->getConnection();
         $select = $db->select()->from(['delivery' => $this->resource->getTableName('queue_message_status')], [])
@@ -90,8 +134,8 @@ final class Backfill
                 QueueManagement::MESSAGE_STATUS_IN_PROGRESS,
                 QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED,
             ]);
-        if ($listingId !== null) {
-            $select->where('message.body = ?', (string)$listingId);
+        if ($only !== null) {
+            $select->where('message.body IN (?)', array_map('strval', $only));
         }
         return array_fill_keys($db->fetchCol($select), true);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\Ebay\Model\ModelKey;
 
+use GhostFrog\Ebay\Model\Condition\Backfill;
 use GhostFrog\Ebay\Model\Enrichment\Queue;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Sql\Expression;
@@ -22,6 +23,9 @@ use Magento\Framework\DB\Sql\Expression;
  *
  * A live listing whose enrichment and condition checks have not finished gets its new key marked as pending,
  * as at collection, so it cannot alert until the model-key worker confirms it at the end of the pipeline.
+ *
+ * Condition checks are skipped for listings with no usable key, so a listing that gains one here after its
+ * pipeline finished is queued for whichever checks it is missing.
  */
 final class Rebuild
 {
@@ -30,7 +34,8 @@ final class Rebuild
 
     public function __construct(
         private readonly ResourceConnection $resource,
-        private readonly Classifier $classifier
+        private readonly Classifier $classifier,
+        private readonly Backfill $conditionBackfill
     ) {
     }
 
@@ -38,7 +43,8 @@ final class Rebuild
      * @param callable(string, array): void|null $progress called per source with its running counts
      * @param callable(array, array): void|null $observe called per listing with its stored row and the
      *        columns the classifier gives it now
-     * @return array<string, array{checked: int, keyed: int, changed: int, unknown: int, written: int}>
+     * @return array<string, array{checked: int, keyed: int, changed: int, unknown: int, written: int,
+     *         condition_queued: int}>
      */
     public function run(
         ?string $source = null,
@@ -55,7 +61,9 @@ final class Rebuild
         }
         $report = [];
         foreach ($db->fetchPairs($sources) as $sourceId => $domain) {
-            $counts = ['checked' => 0, 'keyed' => 0, 'changed' => 0, 'unknown' => 0, 'written' => 0];
+            $counts = ['checked' => 0, 'keyed' => 0, 'changed' => 0, 'unknown' => 0, 'written' => 0,
+                'condition_queued' => 0];
+            $newlyKeyed = [];
             $lastId = 0;
             do {
                 $select = $db->select()
@@ -88,6 +96,10 @@ final class Rebuild
                         $counts['unknown']++;
                     } elseif ($old === '' || str_starts_with($old, 'unknown')) {
                         $counts['keyed']++;
+                        // A listing still in the pipeline gets its checks there.
+                        if (!empty($attrs[Queue::COMPLETED_KEY])) {
+                            $newlyKeyed[] = $lastId;
+                        }
                     } elseif ($old !== $key) {
                         $counts['changed']++;
                     }
@@ -120,6 +132,9 @@ final class Rebuild
                     }
                 }
             } while (count($rows) === self::BATCH_SIZE);
+            if (!$dryRun) {
+                $counts['condition_queued'] = array_sum($this->conditionBackfill->queueListings($newlyKeyed));
+            }
             $report[(string)$domain] = $counts;
             if ($progress !== null) {
                 $progress((string)$domain, $counts);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\Ebay\Model\Condition;
 
 use GhostFrog\Ebay\Model\Enrichment\Queue;
+use GhostFrog\Ebay\Model\ModelKey\Classifier;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Sql\Expression;
@@ -17,7 +18,8 @@ final class Store
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Queue $queue,
-        private readonly Settings $settings
+        private readonly Settings $settings,
+        private readonly Classifier $classifier
     ) {
     }
 
@@ -25,6 +27,21 @@ final class Store
     {
         $listing = $this->find($this->resource->getConnection(), $id, $stage, $backfill, false);
         return $this->needsCheck($listing, $stage, $backfill) ? $listing : null;
+    }
+
+    /**
+     * Whether the listing has, or will get, a usable model key. Keys come only from the title and item
+     * specifics, never from the condition grade, so a listing that cannot be keyed now is not worth an
+     * Ollama check: it can never be valued. A stored key is the answer; a blank one means the model-key
+     * worker has not run yet, so the classifier is asked with the same evidence that worker will use.
+     */
+    public function keyed(array $listing): bool
+    {
+        $key = strtolower(trim((string)$listing['model_key']));
+        if ($key === '') {
+            $key = $this->classifier->forListing((string)($listing['domain'] ?: $listing['source']), $listing);
+        }
+        return !str_starts_with($key, 'unknown');
     }
 
     /**
@@ -120,7 +137,12 @@ final class Store
         $select = $db->select()->from(['listing' => $table], [
             'id', 'external_id', 'title', 'raw_attrs', 'condition_grade',
             'text_condition_checked', 'visual_condition_checked',
-        ])->where('id = ?', $id);
+            'model_key', 'source', 'brand', 'model_name', 'storage_gb', 'colour', 'epid',
+        ])->joinLeft(
+            ['src' => $this->resource->getTableName('ghostfrog_ebay_sources')],
+            'src.id = listing.source_id',
+            ['domain']
+        )->where('listing.id = ?', $id);
         if ($backfill) {
             $select->columns(['llm_graded' => Assessment::modelResultExists(
                 $db,
