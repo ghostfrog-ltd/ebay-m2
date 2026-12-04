@@ -102,6 +102,15 @@ final class Classifier
         if (preg_match('~\b(?:' . $notTheItem . ')\b~i', $title)) {
             return 'unknown';
         }
+        // On a phone or tablet a bare "(BOX)" tag is how sellers list the empty box, unless the title
+        // also describes the device itself ("92% Battery Health (Box)", "Unlocked ... (Box)").
+        if (in_array($source, ['ebay-apple', 'ebay-samsung', 'ebay-ipod'], true)
+            && preg_match('~[(\[{]\s*box\s*[)\]}]~i', $title)
+            && !preg_match('~\b(?:new|sealed|unlocked|tested|working|condition|excellent|mint|good|battery|'
+                . 'health|grade|bundle|with|smartphone)\b|[+&%]~i', $title)
+        ) {
+            return 'unknown';
+        }
         foreach (['Brand' => 'brand', 'Model' => 'model_name', 'Colour' => 'colour', 'ePID' => 'epid'] as $key => $column) {
             if (empty($attrs[$key]) && !empty($attrs[$column])) {
                 $attrs[$key] = $attrs[$column];

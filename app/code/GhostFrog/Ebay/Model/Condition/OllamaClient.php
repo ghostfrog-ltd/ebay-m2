@@ -17,7 +17,8 @@ final class OllamaClient
         C means physical damage, heavy wear or weak battery. D means faulty, locked, water damaged,
         untested, incomplete, box-only, or only an accessory of the item the title describes. An
         accessory whose title says it is the accessory (a controller, a charger, a case) is the item
-        itself and is graded like any other item. Use unknown if evidence is insufficient.
+        itself and is graded like any other item. A title tagged "(BOX)" or "box only" with no sign
+        of the device itself is the box: flag accessory_only. Use unknown if evidence is insufficient.
         Flag supported defects and contradictions. Set review_required when evidence is unclear.
         Write notes as one short sentence of at most 15 words.
         PROMPT;

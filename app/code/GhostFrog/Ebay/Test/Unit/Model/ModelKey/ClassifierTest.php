@@ -1179,6 +1179,20 @@ final class ClassifierTest extends TestCase
             ],
             'unknown',
         ];
+        yield 'iPhone box tag' => ['ebay-apple', 'Apple iPhone 17 Pro Blue (BOX)', [], 'unknown'];
+        yield 'iPhone box tag mid title' => [
+            'ebay-apple',
+            'Apple iPhone 13 Pro Max (BOX) 256GB Blue MPN MLL93B/A MLL93BA',
+            [],
+            'unknown',
+        ];
+        yield 'Samsung box tags' => ['ebay-samsung', '(BOX) Samsung Galaxy A53 (BOX)', [], 'unknown'];
+        yield 'iPhone sold with its box' => [
+            'ebay-apple',
+            'Apple iPhone 16 Pro Max - 256GB - Desert Titanium - 92% Battery Health (Box)',
+            [],
+            'apple-iphone-16-pro-max-256gb',
+        ];
         yield 'retro cards require a bus' => [
             'ebay-retro-pc',
             '3dfx Voodoo3 3000 16MB graphics card',

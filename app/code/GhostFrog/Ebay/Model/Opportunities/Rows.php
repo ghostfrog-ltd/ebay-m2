@@ -12,6 +12,7 @@ use Magento\Framework\App\ResourceConnection;
 final class Rows
 {
     public const TABLE = 'ghostfrog_ebay_opportunities';
+    private const MIN_PRICE_SHARE = 0.1;
 
     /**
      * Auctions only build sold comparables now: their bid is low until the last minutes, so they crowded the
@@ -89,6 +90,13 @@ final class Rows
             $rows = [];
             foreach ($batch as $listing) {
                 $value = $valuations[$listing['id']] ?? [];
+                // Under a tenth of the sold median it is almost never the item: an empty box, a photo or a part
+                // keyed as the whole thing. Leave it off rather than show a huge false profit.
+                if (($value['sold_median'] ?? 0) > 0
+                    && (float)$listing['price_current'] < self::MIN_PRICE_SHARE * $value['sold_median']
+                ) {
+                    continue;
+                }
                 // A Best Offer listing priced above the max safe buy is kept, as offer only, when an offer at the
                 // max safe buy is within the discount setting. Its profit and ROI are for that offer.
                 $offer = empty($value['meets_target']) ? ($value['offer'] ?? null) : null;
