@@ -19,6 +19,7 @@ final class Usage
     public const OAUTH = 'oauth';
     public const ANALYTICS = 'analytics';
     public const LOOKUP_RETRY_SECONDS = 300;
+    public const THROTTLE_RETRY_SECONDS = 900;
     public const RECONCILE_SECONDS = 900;
     // Analytics can report the previous window's usage just after a reset.
     public const RESET_GRACE_SECONDS = 300;
@@ -337,7 +338,10 @@ final class Usage
         $header = array_change_key_case($headers)['retry-after'] ?? '';
         $snapshot = $this->snapshot($this->resource->getConnection());
         $reset = $snapshot['rates'][$bucket]['reset_at'] ?? 0;
+        $remaining = $snapshot['rates'][$bucket]['remaining'] ?? 0;
+        // A 429 without Retry-After while the daily allowance still has calls is a burst limit, not exhaustion.
         $fallback = match (true) {
+            $reset > $now && $remaining > 0 => min($reset, $now + self::THROTTLE_RETRY_SECONDS),
             $reset > $now => $reset,
             $bucket === self::OAUTH => self::nextUtcDay($now),
             default => $now + self::LOOKUP_RETRY_SECONDS,

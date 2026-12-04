@@ -44,7 +44,11 @@ final class TradingResponse
                 }
                 return ['status' => 'unavailable', 'fields' => [], 'raw' => []];
             }
-            throw new RuntimeException('eBay GetItem failed.');
+            throw new RuntimeException(sprintf(
+                'eBay GetItem failed (Ack %s, codes %s).',
+                $ack === '' ? 'missing' : $ack,
+                $codes === [] ? 'none' : implode(',', $codes)
+            ));
         }
         $item = $xpath->query('./*[local-name()="Item"]', $root)->item(0);
         if (!$item instanceof DOMElement || $this->text($xpath, $item, 'ItemID') !== $itemId) {
