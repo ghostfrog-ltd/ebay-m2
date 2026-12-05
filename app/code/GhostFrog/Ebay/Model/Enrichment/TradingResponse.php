@@ -12,6 +12,9 @@ use RuntimeException;
 
 final class TradingResponse
 {
+    /** eBay codes meaning the listing no longer exists or cannot be viewed: retrying never helps. */
+    private const GONE = [17, 1505, 21920397];
+
     public function parse(string $xml, string $itemId, bool $saleOutcome = false): array
     {
         $document = new DOMDocument();
@@ -35,13 +38,13 @@ final class TradingResponse
             if (array_intersect($codes, [931, 932, 16110, 21917053])) {
                 throw new RuntimeException('eBay rejected the Trading user token.', 401);
             }
-            if ($saleOutcome && $codes !== [] && array_diff($codes, [17, 1505, 21920397]) === []) {
+            if ($saleOutcome && $codes !== [] && array_diff($codes, self::GONE) === []) {
                 return ['status' => 'unavailable', 'reason' => 'trading_item_unavailable'];
             }
-            if (in_array(17, $codes, true)) {
-                if ($saleOutcome) {
-                    throw new RuntimeException('eBay returned conflicting GetItem errors.');
-                }
+            if ($saleOutcome && in_array(17, $codes, true)) {
+                throw new RuntimeException('eBay returned conflicting GetItem errors.');
+            }
+            if (!$saleOutcome && array_intersect($codes, self::GONE)) {
                 return ['status' => 'unavailable', 'fields' => [], 'raw' => []];
             }
             throw new RuntimeException(sprintf(
