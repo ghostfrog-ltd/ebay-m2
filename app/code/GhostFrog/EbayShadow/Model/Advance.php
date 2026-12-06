@@ -209,11 +209,12 @@ class Advance
             : $pricer->saleNet($result['sell_price']);
         $buyCost = (float)$item['buy_cost'];
         $predicted = (float)$decision['predicted_resale'];
+        $cautiousNet = $pricer->saleNet($pricer->cautiousSellPrice($predicted))['net'];
         $soldAt = (int)$result['sold_at'];
         $after = Lifecycle::afterSale($settings, $soldAt);
 
         $this->transaction(function () use ($db, $item, $itemId, $decision, $result, $net, $buyCost, $predicted,
-            $soldAt, $after, $writeOff, $settings, $now, &$counts): void {
+            $cautiousNet, $soldAt, $after, $writeOff, $settings, $now, &$counts): void {
             $saved = $db->insertOnDuplicate($this->table(Sales::TABLE), [
                 'item_id' => $itemId,
                 'part_key' => 'whole',
@@ -228,7 +229,8 @@ class Advance
                 'net_proceeds' => $net['net'],
                 'buy_cost' => $buyCost,
                 'realised_profit' => round($net['net'] - $buyCost, 2),
-                'cautious_profit' => $decision['cautious_profit'],
+                // At the price actually paid, not the price when shadow chose to bid.
+                'cautious_profit' => round($cautiousNet - $buyCost, 2),
                 'error_percent' => $predicted > 0 ? round(100 * ($result['sell_price'] - $predicted) / $predicted, 2) : null,
                 'days_to_sell' => $result['days_to_sell'],
                 'forward_sales' => count($result['forward_sales']),

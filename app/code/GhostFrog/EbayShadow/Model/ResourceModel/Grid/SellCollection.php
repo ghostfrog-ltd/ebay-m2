@@ -13,6 +13,9 @@ use Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult;
  */
 class SellCollection extends SearchResult
 {
+    private const CAUTIOUS_PROFIT = "COALESCE(ROUND(JSON_EXTRACT(d.evidence, '$.costs.net') - main_table.buy_cost, 2),"
+        . ' d.cautious_profit)';
+
     protected function _initSelect()
     {
         $this->getSelect()->from(['main_table' => $this->getMainTable()], [
@@ -21,7 +24,9 @@ class SellCollection extends SearchResult
             'source' => new Expression("'shadow'"),
         ])
             ->join(['d' => $this->getTable('ghostfrog_ebayshadow_decision')], 'd.decision_id = main_table.decision_id',
-                ['title', 'url', 'external_id', 'condition_grade', 'predicted_resale', 'cautious_profit'])
+                ['title', 'url', 'external_id', 'condition_grade', 'predicted_resale',
+                    // At the price paid; the decision's figure is at the price when shadow chose to bid.
+                    'cautious_profit' => new Expression(self::CAUTIOUS_PROFIT)])
             ->joinLeft(['p' => $this->getTable('ghostfrog_ebayshadow_pot')], 'p.pot_id = main_table.pot_id',
                 ['pot_name' => 'name'])
             ->joinLeft(['s' => $this->getTable('ghostfrog_ebayshadow_sale')],
@@ -32,7 +37,8 @@ class SellCollection extends SearchResult
         foreach (['item_id', 'decision_id', 'pot_id', 'listing_id', 'category', 'stage', 'stale', 'buy_cost'] as $field) {
             $this->addFilterToMap($field, 'main_table.' . $field);
         }
-        foreach (['predicted_resale', 'cautious_profit', 'title', 'condition_grade'] as $field) {
+        $this->addFilterToMap('cautious_profit', new Expression(self::CAUTIOUS_PROFIT));
+        foreach (['predicted_resale', 'title', 'condition_grade'] as $field) {
             $this->addFilterToMap($field, 'd.' . $field);
         }
         foreach (['method', 'sell_price', 'realised_profit', 'error_percent', 'days_to_sell'] as $field) {

@@ -8,6 +8,7 @@ use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\ForwardSales;
 use GhostFrog\EbayShadow\Model\Sales;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Sql\Expression;
 
 /**
  * The things shadow has done to each item, worked out from the item's current state, each with a stable key.
@@ -104,6 +105,7 @@ class Events
             ->join(['d' => $this->resource->getTableName(Decisions::TABLE)], 'd.decision_id = i.decision_id', [
                 'title', 'url', 'category', 'condition_grade', 'comp_count', 'current_price', 'max_bid',
                 'predicted_resale', 'cautious_profit', 'roi_percent', 'auction_end_at', 'decided_at',
+                'cautious_net' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(d.evidence, '$.costs.net'))"),
             ])
             ->joinLeft(['s' => $this->resource->getTableName(Sales::TABLE)],
                 "s.item_id = i.item_id AND s.part_key = 'whole'",
@@ -114,6 +116,18 @@ class Events
         if ($stages !== null) {
             $select->where('i.stage IN (?)', $stages);
         }
-        return $db->fetchAll($select);
+        return array_map([self::class, 'atPricePaid'], $db->fetchAll($select));
+    }
+
+    /**
+     * The decision's cautious profit was worked out at the price when shadow chose to bid. Once the auction is
+     * won, the price paid is known, so the profit is the cautious sale net less what was actually paid.
+     */
+    public static function atPricePaid(array $row): array
+    {
+        if (($row['buy_cost'] ?? null) !== null && ($row['cautious_net'] ?? null) !== null) {
+            $row['cautious_profit'] = round((float)$row['cautious_net'] - (float)$row['buy_cost'], 2);
+        }
+        return $row;
     }
 }

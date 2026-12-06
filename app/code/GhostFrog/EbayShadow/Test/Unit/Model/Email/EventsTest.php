@@ -44,4 +44,12 @@ final class EventsTest extends TestCase
             'stale' => 0]);
         self::assertSame(['bid:42', 'lost:42'], array_column($events, 'key'));
     }
+
+    public function testCautiousProfitIsAtThePricePaidOnceWon(): void
+    {
+        $row = ['cautious_profit' => '115.92', 'cautious_net' => '233.58', 'buy_cost' => '207.10'];
+        self::assertSame(26.48, Events::atPricePaid($row)['cautious_profit']);
+        $bidding = ['cautious_profit' => '115.92', 'cautious_net' => '233.58', 'buy_cost' => null];
+        self::assertSame('115.92', Events::atPricePaid($bidding)['cautious_profit']);
+    }
 }
