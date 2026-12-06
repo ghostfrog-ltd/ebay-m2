@@ -7,7 +7,7 @@ namespace GhostFrog\Ebay\Model\HotPicks;
 use DateTimeImmutable;
 use DateTimeZone;
 use GhostFrog\Ebay\Model\Api\QuotaUnavailable;
-use GhostFrog\Ebay\Model\Collection\BrowseClient;
+use GhostFrog\Ebay\Model\PriceRefresh\ItemSource;
 use GhostFrog\Ebay\Model\PriceRefresh\Observation;
 use GhostFrog\Ebay\Model\PriceRefresh\Queue;
 use GhostFrog\Ebay\Model\PriceRefresh\Settings as RefreshSettings;
@@ -24,7 +24,7 @@ final class AccessoryCheck
         private readonly Picker $picker,
         private readonly RefreshSettings $refreshSettings,
         private readonly Queue $queue,
-        private readonly BrowseClient $browse,
+        private readonly ItemSource $items,
         private readonly Observation $observation,
         private readonly LoggerInterface $logger
     ) {
@@ -44,7 +44,7 @@ final class AccessoryCheck
             }
             $startedAt = gmdate('Y-m-d H:i:s');
             try {
-                $item = $this->browse->getItem((string)$snapshot['external_id']);
+                $item = $this->items->get((string)$snapshot['external_id']);
                 $fields = $this->observation->fields(
                     (string)$snapshot['external_id'],
                     $item,

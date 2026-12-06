@@ -21,6 +21,7 @@ final class Worker
         private readonly Settings $settings,
         private readonly Queue $queue,
         private readonly BrowseClient $browse,
+        private readonly ItemSource $items,
         private readonly Observation $observation,
         private readonly Candidates $candidates,
         private readonly LockManagerInterface $lock,
@@ -206,7 +207,7 @@ final class Worker
             return 'discarded';
         }
         $startedAt = gmdate('Y-m-d H:i:s');
-        $item = $this->browse->getItem($listing['external_id']);
+        $item = $this->items->get($listing['external_id']);
         $fields = $this->fields($listing['external_id'], $item);
         if (!$this->queue->record($id, $listing, $fields, $startedAt)) {
             return 'discarded';

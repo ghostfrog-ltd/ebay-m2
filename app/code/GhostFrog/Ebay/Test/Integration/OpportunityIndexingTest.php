@@ -20,6 +20,7 @@ use GhostFrog\Ebay\Model\Opportunities\Rows;
 use GhostFrog\Ebay\Model\PriceRefresh\Candidates;
 use GhostFrog\Ebay\Model\PriceRefresh\Pause;
 use GhostFrog\Ebay\Model\PriceRefresh\Queue as PriceQueue;
+use GhostFrog\Ebay\Model\PriceRefresh\ItemSource;
 use GhostFrog\Ebay\Model\PriceRefresh\Worker as RefreshWorker;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use Magento\Backend\Model\Auth\Session;
@@ -1234,7 +1235,9 @@ final class OpportunityIndexingTest extends TestCase
         $factory->method('create')->willReturn($curl);
         $quota = self::$objects->create(DailyQuota::class, ['curlFactory' => $factory]);
         $browse = self::$objects->create(BrowseClient::class, ['curlFactory' => $factory, 'quota' => $quota]);
-        return self::$objects->create(RefreshWorker::class, ['browse' => $browse]);
+        // No Trading token is configured here, so every price check goes through this Browse client.
+        $items = self::$objects->create(ItemSource::class, ['browse' => $browse]);
+        return self::$objects->create(RefreshWorker::class, ['browse' => $browse, 'items' => $items]);
     }
 
     private function alertWorker(callable $response): NotificationWorker

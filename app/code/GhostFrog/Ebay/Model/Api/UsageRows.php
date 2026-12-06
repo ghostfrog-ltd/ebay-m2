@@ -22,6 +22,7 @@ final class UsageRows
         Usage::CATEGORY_SEARCH => 'Category search',
         Usage::SELLER_SEARCH => 'Seller search',
         Usage::ITEM_REFRESH => 'Item price refresh',
+        Usage::PRICE_CHECK => 'Item price refresh (Trading)',
         Usage::CANDIDATE_REFRESH => 'Auction prequalification',
         Usage::RESEARCH_SNAPSHOT => 'Research daily snapshot',
         Usage::TOKEN => 'Application token',

@@ -27,6 +27,7 @@ final class Usage
     private const REQUEST_SETTLE_SECONDS = 60;
 
     public const ATTRIBUTES = 'ebay_attributes_v1';
+    public const PRICE_CHECK = 'ebay_trading_price_v1';
     public const CATEGORY_SEARCH = 'ebay_base_fetch_category_items_v1';
     public const SELLER_SEARCH = 'ebay_base_seller_items_v1';
     public const ITEM_REFRESH = 'ebay_base_fetch_items_by_id_v1';
@@ -37,6 +38,7 @@ final class Usage
 
     private const SERVICES = [
         self::ATTRIBUTES => self::TRADING,
+        self::PRICE_CHECK => self::TRADING,
         'ebay_ended_v1' => self::TRADING,
         self::CATEGORY_SEARCH => self::BROWSE,
         self::SELLER_SEARCH => self::BROWSE,
