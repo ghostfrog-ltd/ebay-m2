@@ -47,6 +47,14 @@
              parent="GhostFrog_Ebay::live"
              action="ghostfrog_ebay/hotpicks/index"
              resource="GhostFrog_Ebay::opportunities"/>
+        <add id="GhostFrog_Ebay::bid_list"
+             title="Bid List"
+             translate="title"
+             module="GhostFrog_Ebay"
+             sortOrder="26"
+             parent="GhostFrog_Ebay::live"
+             action="ghostfrog_ebay/bidlist/index"
+             resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::opportunities"
              title="Opportunities"
              translate="title"
