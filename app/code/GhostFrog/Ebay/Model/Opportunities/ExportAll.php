@@ -14,7 +14,7 @@ use Magento\Ui\Component\MassAction\Filter;
 use Magento\Ui\Model\Export\MetadataProvider;
 
 /**
- * One CSV holding every row of each opportunity grid (Opportunities, Faulty, Best Offer), with the same
+ * One CSV holding every row of the Bid List and each opportunity grid (Opportunities, Faulty, Best Offer), with the same
  * columns the grids show. A "Section" column says which grid a row came from. Columns are lined up by
  * field and label, so a field one grid labels differently ("Faulty Median £") gets a column of its own.
  * Values the grids work out on screen (Price Freshness) are worked out here too, and numbers are written
@@ -25,6 +25,7 @@ class ExportAll
 {
     /** grid namespace => section name shown in the CSV */
     public const SECTIONS = [
+        'ghostfrog_ebay_bid_list' => 'Bid List',
         'ghostfrog_ebay_opportunities' => 'Opportunities',
         'ghostfrog_ebay_faulty_opportunities' => 'Faulty Opportunities',
         'ghostfrog_ebay_best_offer_opportunities' => 'Best Offer Opportunities',
