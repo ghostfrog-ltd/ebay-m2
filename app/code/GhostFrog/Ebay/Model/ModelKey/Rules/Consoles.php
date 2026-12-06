@@ -537,6 +537,29 @@ final class Consoles extends Rule
         return 'base';
     }
 
+    /**
+     * The accessories are the item when nothing before them joins them to the console: "Nintendo Switch
+     * Accessories", not "Nintendo Switch With A Case" or "Nintendo Switch 32GB And Accessories".
+     */
+    private static function sellsExtras(string $titleText): bool
+    {
+        $extras = self::search('\\b(?:accessor(?:y|ies)|bundle\\s+of|cases?|chargers?|cables?)\\b(?!\\s+(?:port|socket))', $titleText);
+        if (!$extras) {
+            return false;
+        }
+        $before = mb_substr($titleText, 0, $extras->start());
+        return !self::search('\\b(?:with|plus|and|bundle|includ\\w*|incl?|comes|games?|joy-?cons?|dock|'
+            . 'controllers?|edition|boxed)\\b|\\bw/|[+&,\\-–]', $before);
+    }
+
+    /** A model word or the model number on the label names a console as plainly as the word "console". */
+    private static function namesModel(string $titleText): bool
+    {
+        return (bool)self::search('\\b(?:oled|lite|slim|pro|v[12]|switch\\s*2|series\\s*[xs]|one\\s*[xs]|360|'
+            . 'ps[345]|playstation\\s*[345]|hac-?00\\d|heg-?001|hdh-?001|cfi-?\\d{4}|1540|1681|1787|1882|1883)\\b',
+            $titleText);
+    }
+
     /** A size can be assumed only when the title is the console, not a game or an accessory that names it. */
     private static function namesConsoleItself(string $titleText): bool
     {
@@ -575,6 +598,16 @@ final class Consoles extends Rule
             }
             if (($variant === 's') && (!in_array($storage, ['512gb', '1tb'], true))) {
                 return self::UNKNOWN_KEY;
+            }
+            // The Series X came as a disc console (1TB, or the 2TB Galaxy Black) and as the 1TB All-Digital
+            // Edition, which sells for less, so the two are separate keys like the PS5's.
+            if ($variant === 'x') {
+                $digital = self::search('\\bdigital\\b', $titleText)
+                    || self::search('\\ball[- ]?digital\\b|\\bdigital\\s+edition\\b', $text);
+                if ($digital && $storage !== '1tb') {
+                    return self::UNKNOWN_KEY;
+                }
+                return 'microsoft-xbox-series-x-' . ($digital ? 'digital' : 'disc') . '-' . $storage;
             }
             return 'microsoft-xbox-series-' . $variant . '-' . $storage;
         }
@@ -756,6 +789,13 @@ final class Consoles extends Rule
         }
         // A game whose seller filled in console item specifics.
         if (!$titleNamesConsole && self::namesSomethingElse($titleText)) {
+            return self::UNKNOWN_KEY;
+        }
+        // "Nintendo Switch Accessories", "Xbox case and charger": the console key came from the seller's item
+        // specifics, but the title sells the extras. Without a word or model number naming the console it is
+        // not valued as one.
+        if ($key !== self::UNKNOWN_KEY && !$titleNamesConsole && self::sellsExtras($titleText)
+            && !self::namesModel($titleText)) {
             return self::UNKNOWN_KEY;
         }
         return $key;

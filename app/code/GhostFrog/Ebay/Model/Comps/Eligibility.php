@@ -54,6 +54,13 @@ final class Eligibility
     private const ACCESSORY_EXCLUDED = '~\b(?:empty (?:original )?box|(?:box|packaging) only|job\s*lot|'
         . '(?:icloud|mdm|account)[ -]locked|blacklisted)\b~i';
 
+    /**
+     * "Read description" in a title means the seller is pointing at a catch the title leaves out. The
+     * description check has passed such listings as new ("Listed as new but explicitly states no box"), so
+     * they stay out of the groups until someone has read them.
+     */
+    private const READ_DESCRIPTION = '~\b(?:please\s+)?(?:read|see|check)\s+(?:the\s+|full\s+)?(?:desc(?:ription)?|details|notes)\b~i';
+
     public function __construct(private readonly Classifier $classifier)
     {
     }
@@ -71,6 +78,7 @@ final class Eligibility
         if ($key === '' || str_starts_with($key, 'unknown') || str_contains($key, 'generic')
             || str_contains($key, 'gen-unk') || preg_match('/_[a-d](?:-[a-d])?$/', $key)
             || ($listing['review_action'] ?? null) === 'down'
+            || preg_match(self::READ_DESCRIPTION, $title)
             || (ConsoleAccessories::isAccessoryKey($key)
                 ? preg_match(self::ACCESSORY_EXCLUDED, $evidence)
                 : preg_match(self::EXCLUDED, $evidence)
@@ -104,6 +112,10 @@ final class Eligibility
             return null;
         }
         $grade = Assessment::effective($stored ?: 'B', $checks);
+        // A battery below 100% has been used, whatever the title says ("New (91% BH)").
+        if ($grade === 'A' && ($health = self::batteryHealth($title, $attrs)) !== null && $health < 100) {
+            $grade = 'B';
+        }
         if (!in_array($grade, ['A', 'B', 'C'], true)
             || $this->classifier->key($source, $title, $attrs + $fields) !== $key
         ) {
@@ -111,6 +123,21 @@ final class Eligibility
         }
 
         return [$key, $grade];
+    }
+
+    /** Battery health in percent from the item specifics or the title ("91% BH", "Battery Health 88%"). */
+    public static function batteryHealth(string $title, array $attrs): ?int
+    {
+        foreach (['Battery Health', 'Battery Capacity'] as $field) {
+            if (is_scalar($attrs[$field] ?? null) && preg_match('~(\d{2,3})\s*%~', (string)$attrs[$field], $m)) {
+                return (int)$m[1];
+            }
+        }
+        if (preg_match('~\b(\d{2,3})\s*%\s*(?:bh|b/h|batt(?:ery)?(?:\s+health)?|health)\b~i', $title, $m)
+            || preg_match('~\b(?:bh|battery(?:\s+health)?|health)\s*:?\s*(\d{2,3})\s*%~i', $title, $m)) {
+            return (int)$m[1];
+        }
+        return null;
     }
 
     /**

@@ -139,7 +139,7 @@ final class ClassifierTest extends TestCase
                 'brand' => 'Microsoft',
                 'model_name' => 'Microsoft Xbox Series X',
             ],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'ebay-cpus' => [
             'ebay-cpus',
@@ -284,6 +284,30 @@ final class ClassifierTest extends TestCase
 
     public static function guardCases(): iterable
     {
+        yield 'a title selling Switch accessories is not the console' => [
+            'ebay-consoles',
+            'Nintendo Switch Accessories',
+            ['Type' => 'Handheld System', 'Model' => 'Nintendo Switch', 'Storage Capacity' => '32 GB'],
+            'unknown',
+        ];
+        yield 'a Switch OLED with a case is still the console' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED White with Case',
+            [],
+            'nintendo-switch-oled',
+        ];
+        yield 'the Series X All-Digital Edition is its own key' => [
+            'ebay-consoles',
+            'Microsoft Xbox Series X 1TB All Digital Edition Console Robot White New Sealed',
+            ['Type' => 'Home Console', 'Model' => 'Xbox Series X All-Digital Edition', 'Storage Capacity' => '1 TB'],
+            'microsoft-xbox-series-x-digital-1tb',
+        ];
+        yield 'a Series X with a Blu-ray drive is the disc console' => [
+            'ebay-consoles',
+            'Microsoft Xbox Series X 1TB Black Home Console, Blu-Ray Compatible',
+            ['Type' => 'Home Console', 'Model' => 'Microsoft Xbox Series X', 'Storage Capacity' => '1 TB'],
+            'microsoft-xbox-series-x-disc-1tb',
+        ];
         yield 'a battery for the Portal is a battery, not the Portal' => [
             'ebay-consoles',
             'BATTERIE 4200mAh SNYGGV3 Remote Player For Sony CFI-Y1016 PS5 Portable',
@@ -614,7 +638,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Microsoft Xbox Series X Home Console Black with USB-A Connectivity',
             ['Type' => 'Home Console', 'Model' => 'Microsoft Xbox Series X'],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'Series X|S platform name does not hide a Series S' => [
             'ebay-consoles',
@@ -632,7 +656,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Microsoft Xbox Series X Home Console Black 1 terabyte HDMI USB-A',
             [],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'One X without storage is 1TB' => [
             'ebay-consoles',
@@ -716,13 +740,13 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Xbox Series X - Console, Video Games, and A Controller',
             [],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'Series X bundle with a wired controller stays a console' => [
             'ebay-consoles',
             'Xbox Series X Bundle + Turtle Beach Wired Controller & Astro A10 Headset',
             [],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'PS3 with a wired controller stays a console' => [
             'ebay-consoles',
@@ -921,7 +945,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Xbox Series X 1TB Console Brand New Shrink Wrap',
             [],
-            'microsoft-xbox-series-x-1tb',
+            'microsoft-xbox-series-x-disc-1tb',
         ];
         yield 'official PS5 controller is a keyed accessory' => [
             'ebay-consoles',

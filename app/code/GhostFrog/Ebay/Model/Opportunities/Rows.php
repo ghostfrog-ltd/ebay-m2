@@ -86,6 +86,11 @@ final class Rows
                     }
                 }
             }
+            foreach ($batch as $offset => $listing) {
+                if (self::collectionOnly($listing)) {
+                    unset($batch[$offset]);
+                }
+            }
             $valuations = $this->valuation->forLiveBatch($batch, $cohorts);
             $rows = [];
             foreach ($batch as $listing) {
@@ -136,6 +141,24 @@ final class Rows
                 $db->insertOnDuplicate($this->table(), $rows);
             }
         }
+    }
+
+    /**
+     * Collection only: buying means a trip to the seller. eBay's search gives every listing that can be posted
+     * at least one shipping option, so a listing it returned without any can only be collected. Listings it
+     * never returned are judged on their wording alone.
+     */
+    public static function collectionOnly(array $listing): bool
+    {
+        $attrs = json_decode((string)($listing['raw_attrs'] ?? ''), true);
+        $attrs = is_array($attrs) ? $attrs : [];
+        if (isset($attrs['Browse categoryId']) && empty($attrs['Browse shippingOptions'])) {
+            return true;
+        }
+        $text = (string)($listing['title'] ?? '') . ' '
+            . (is_scalar($attrs['Trading Description'] ?? null) ? (string)$attrs['Trading Description'] : '');
+        return (bool)preg_match('~\b(?:collection\s+(?:in\s+person\s+)?only|(?:cash|payment)\s+(?:only\s+)?on\s+'
+            . 'collection|pick\s*-?\s*up\s+only|local\s+pick\s*-?\s*up\s+only|no\s+postage)\b~i', $text);
     }
 
     private function table(): string

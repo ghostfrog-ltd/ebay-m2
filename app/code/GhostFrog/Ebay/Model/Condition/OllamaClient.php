@@ -19,6 +19,9 @@ final class OllamaClient
         accessory whose title says it is the accessory (a controller, a charger, a case) is the item
         itself and is graded like any other item. A title tagged "(BOX)" or "box only" with no sign
         of the device itself is the box: flag accessory_only. Use unknown if evidence is insufficient.
+        Battery health below 100% means used, never A. A title that says new while the text says
+        used, opened, no box or below 100% battery is a contradiction: flag it. A title that says
+        read or see the description needs review_required.
         Flag supported defects and contradictions. Set review_required when evidence is unclear.
         Write notes as one short sentence of at most 15 words.
         PROMPT;
