@@ -169,18 +169,20 @@ class Index implements ActionInterface, MviewActionInterface
     private function statistics(array $sales, string $computedAt): array
     {
         $groups = [];
-        $bin = [];
+        $byType = ['bin' => [], 'auction' => []];
         foreach ($sales as $sale) {
             $groups[$sale['model_key']][$sale['condition_grade']][] = (float)$sale['final_price'];
-            if (($sale['sale_type'] ?? null) === 'bin') {
-                $bin[$sale['model_key']][$sale['condition_grade']][] = (float)$sale['final_price'];
+            $type = $sale['sale_type'] ?? null;
+            if (isset($byType[$type])) {
+                $byType[$type][$sale['model_key']][$sale['condition_grade']][] = (float)$sale['final_price'];
             }
         }
 
         $rows = [];
         foreach ($groups as $key => $grades) {
             foreach ($grades as $grade => $prices) {
-                $binPrices = $bin[$key][$grade] ?? [];
+                $binPrices = $byType['bin'][$key][$grade] ?? [];
+                $auctionPrices = $byType['auction'][$key][$grade] ?? [];
                 $rows[] = [
                     'model_key' => $key,
                     'condition_grade' => $grade,
@@ -190,6 +192,8 @@ class Index implements ActionInterface, MviewActionInterface
                     'computed_at' => $computedAt,
                     'bin_median_final_price' => $binPrices === [] ? null : self::median($binPrices),
                     'bin_samples' => count($binPrices),
+                    'auction_median_final_price' => $auctionPrices === [] ? null : self::median($auctionPrices),
+                    'auction_samples' => count($auctionPrices),
                 ];
             }
         }

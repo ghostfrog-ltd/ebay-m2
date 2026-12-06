@@ -192,7 +192,9 @@
             "computed_at": true,
             "condition_grade": true,
             "bin_median_final_price": true,
-            "bin_samples": true
+            "bin_samples": true,
+            "auction_median_final_price": true,
+            "auction_samples": true
         },
         "constraint": {
             "PRIMARY": true

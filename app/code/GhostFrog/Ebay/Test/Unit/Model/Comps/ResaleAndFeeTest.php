@@ -118,6 +118,10 @@ final class ResaleAndFeeTest extends TestCase
         self::assertSame(2, $byGrade['B']['bin_samples']);
         self::assertNull($byGrade['C']['bin_median_final_price']);
         self::assertSame(0, $byGrade['C']['bin_samples']);
+        // Only plain auctions count towards where an auction is likely to finish.
+        self::assertSame(400.0, $byGrade['B']['auction_median_final_price']);
+        self::assertSame(1, $byGrade['B']['auction_samples']);
+        self::assertSame(300.0, $byGrade['C']['auction_median_final_price']);
     }
 
     private function statistics(array $sales): array

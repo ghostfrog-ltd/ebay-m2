@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\Ebay\Model\ResourceModel\Listing\Grid;
 
+use GhostFrog\Ebay\Model\Comps\FinishingPrice;
 use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Data\Collection\Db\FetchStrategyInterface as FetchStrategy;
@@ -43,6 +44,9 @@ class Collection extends SearchResult
         ])->where(Source::activeListing($this->resourceConnection, 'main_table'))
             ->where(Source::withinMaxBuy($this->resourceConnection, 'main_table'));
         $this->getSelect()->columns(['source_colour' => Source::colourOf($this->resourceConnection, 'main_table')]);
+        $finish = FinishingPrice::sql($this->resourceConnection, 'main_table', 'price_current');
+        $this->getSelect()->columns(['predicted_finishing_price' => $finish]);
+        $this->addFilterToMap('predicted_finishing_price', $finish);
         return $this;
     }
 

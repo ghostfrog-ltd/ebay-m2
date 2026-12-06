@@ -4,12 +4,39 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Model\ResourceModel\Grid;
 
+use GhostFrog\Ebay\Model\Comps\FinishingPrice;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Data\Collection\Db\FetchStrategyInterface as FetchStrategy;
+use Magento\Framework\Data\Collection\EntityFactoryInterface as EntityFactory;
 use Magento\Framework\DB\Sql\Expression;
+use Magento\Framework\Event\ManagerInterface as EventManager;
 use Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult;
+use Psr\Log\LoggerInterface as Logger;
 
 /** Shadow Buys: every decision, bought or skipped, with its pot and its item's lifecycle stage. */
 class BuyCollection extends SearchResult
 {
+    private ResourceConnection $resourceConnection;
+
+    public function __construct(
+        EntityFactory $entityFactory,
+        Logger $logger,
+        FetchStrategy $fetchStrategy,
+        EventManager $eventManager,
+        ResourceConnection $resourceConnection,
+        $mainTable,
+        $resourceModel = null,
+        $identifierName = null,
+        $connectionName = null
+    ) {
+        // Set before the parent constructor, which runs _initSelect().
+        $this->resourceConnection = $resourceConnection;
+        parent::__construct(
+            $entityFactory, $logger, $fetchStrategy, $eventManager,
+            $mainTable, $resourceModel, $identifierName, $connectionName
+        );
+    }
+
     protected function _initSelect()
     {
         $this->getSelect()->from(['main_table' => $this->getMainTable()], [
@@ -23,6 +50,9 @@ class BuyCollection extends SearchResult
                 ['pot_name' => 'name'])
             ->joinLeft(['i' => $this->getTable('ghostfrog_ebayshadow_item')], 'i.decision_id = main_table.decision_id',
                 ['stage', 'price_paid', 'auction_result']);
+        $finish = FinishingPrice::sql($this->resourceConnection, 'main_table', 'current_price');
+        $this->getSelect()->columns(['predicted_finishing_price' => $finish]);
+        $this->addFilterToMap('predicted_finishing_price', $finish);
         $this->addFilterToMap('decision_id', 'main_table.decision_id');
         $this->addFilterToMap('pot_id', 'main_table.pot_id');
         $this->addFilterToMap('listing_id', 'main_table.listing_id');

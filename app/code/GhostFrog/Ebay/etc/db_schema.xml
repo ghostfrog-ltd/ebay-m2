@@ -240,6 +240,8 @@
         <column xsi:type="varchar" name="condition_grade" nullable="false" length="16" default="B" comment="Condition grade"/>
         <column xsi:type="decimal" name="bin_median_final_price" nullable="true" precision="24" scale="8" comment="Median final price of Buy It Now sales"/>
         <column xsi:type="int" name="bin_samples" nullable="false" default="0" comment="Buy It Now sales in the cohort"/>
+        <column xsi:type="decimal" name="auction_median_final_price" nullable="true" precision="24" scale="8" comment="Median final price of auction sales"/>
+        <column xsi:type="int" name="auction_samples" nullable="false" default="0" comment="Auction sales in the cohort"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="model_key"/>
             <column name="condition_grade"/>

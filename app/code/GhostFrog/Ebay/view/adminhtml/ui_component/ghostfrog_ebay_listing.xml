@@ -93,6 +93,12 @@
                 <label translate="true">Current Price (GBP)</label>
             </settings>
         </column>
+        <column name="predicted_finishing_price" sortOrder="75">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Predicted Finishing Price (GBP)</label>
+            </settings>
+        </column>
         <column name="bids_count" sortOrder="80">
             <settings>
                 <filter>textRange</filter>

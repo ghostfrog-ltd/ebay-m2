@@ -94,6 +94,12 @@
                 <label translate="true">Price at Decision</label>
             </settings>
         </column>
+        <column name="predicted_finishing_price" sortOrder="65">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Predicted Finishing Price</label>
+            </settings>
+        </column>
         <column name="max_bid" sortOrder="70">
             <settings>
                 <filter>textRange</filter>
