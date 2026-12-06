@@ -26,7 +26,7 @@ final class Mailer
         $host = trim((string)$this->config->getValue(self::PREFIX . 'alert_smtp_host'));
         $from = trim((string)$this->config->getValue(self::PREFIX . 'alert_from'));
         if ($host === '' || $from === '' || $to === []) {
-            throw new RuntimeException('Hot Picks email needs an SMTP host, a sender and a recipient.');
+            throw new RuntimeException('Email needs an SMTP host, a sender and a recipient.');
         }
         $port = (int)$this->config->getValue(self::PREFIX . 'alert_smtp_port') ?: 587;
         // Port 465 is TLS from the first byte; other ports upgrade with STARTTLS when the server offers it.

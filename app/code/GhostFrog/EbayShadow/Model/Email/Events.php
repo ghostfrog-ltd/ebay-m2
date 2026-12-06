@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Model\Email;
+
+use GhostFrog\EbayShadow\Model\Decisions;
+use GhostFrog\EbayShadow\Model\Engine\ForwardSales;
+use GhostFrog\EbayShadow\Model\Sales;
+use Magento\Framework\App\ResourceConnection;
+
+/**
+ * The things shadow has done to each item, worked out from the item's current state, each with a stable key.
+ * Comparing keys with those already emailed gives what is new, so no engine code has to raise events.
+ */
+class Events
+{
+    public const TABLE = 'ghostfrog_ebayshadow_email_sent';
+
+    public const BID = 'bid';
+    public const WON = 'won';
+    public const LOST = 'lost';
+    public const VOID = 'void';
+    public const SOLD = 'sold';
+    public const STALE = 'stale';
+    public const WRITTEN_OFF = 'written_off';
+
+    public function __construct(private readonly ResourceConnection $resource)
+    {
+    }
+
+    /** @return list<array{key: string, type: string, item: array}> Every event, oldest item first. */
+    public function all(): array
+    {
+        $events = [];
+        foreach ($this->rows() as $row) {
+            array_push($events, ...self::fromRow($row));
+        }
+        return $events;
+    }
+
+    /** @return list<array{key: string, type: string, item: array}> Events not yet recorded as emailed. */
+    public function unsent(): array
+    {
+        $events = $this->all();
+        if ($events === []) {
+            return [];
+        }
+        $db = $this->resource->getConnection();
+        $sent = array_flip($db->fetchCol($db->select()->from($this->resource->getTableName(self::TABLE), ['event_key'])
+            ->where('event_key IN (?)', array_column($events, 'key'))));
+        return array_values(array_filter($events, static fn (array $e): bool => !isset($sent[$e['key']])));
+    }
+
+    /** @param list<array{key: string, item: array}> $events */
+    public function markSent(array $events): void
+    {
+        if ($events === []) {
+            return;
+        }
+        $now = gmdate('Y-m-d H:i:s');
+        $this->resource->getConnection()->insertOnDuplicate($this->resource->getTableName(self::TABLE),
+            array_map(static fn (array $e): array => [
+                'event_key' => $e['key'], 'item_id' => (int)$e['item']['item_id'], 'sent_at' => $now,
+            ], $events), ['event_key']);
+    }
+
+    /**
+     * Events one item has reached. Pure, so it can be tested without a database.
+     *
+     * @return list<array{key: string, type: string, item: array}>
+     */
+    public static function fromRow(array $row): array
+    {
+        $id = (int)$row['item_id'];
+        $types = [self::BID];
+        $stage = (string)$row['stage'];
+        if ($stage === 'lost' || $stage === 'void') {
+            $types[] = $stage;
+        } elseif ($stage !== 'bidding' && $row['price_paid'] !== null) {
+            $types[] = self::WON;
+        }
+        if (!empty($row['sale_method']) && $row['sale_method'] !== ForwardSales::WRITE_OFF) {
+            $types[] = self::SOLD;
+        }
+        if ($stage === 'written_off') {
+            $types[] = self::WRITTEN_OFF;
+        } elseif ((int)($row['stale'] ?? 0) === 1) {
+            $types[] = self::STALE;
+        }
+        return array_map(static fn (string $type): array => ['key' => "$type:$id", 'type' => $type, 'item' => $row],
+            $types);
+    }
+
+    /** @return list<array> Items with their decision, sale and pot, for the events and the hourly summary. */
+    public function rows(?array $stages = null): array
+    {
+        $db = $this->resource->getConnection();
+        $select = $db->select()
+            ->from(['i' => $this->resource->getTableName(Decisions::ITEMS)], [
+                'item_id', 'pot_id', 'stage', 'stale', 'final_price', 'price_paid', 'buy_cost', 'auction_result',
+                'bought_at', 'planned_sold_at', 'sold_at', 'closed_at',
+            ])
+            ->join(['d' => $this->resource->getTableName(Decisions::TABLE)], 'd.decision_id = i.decision_id', [
+                'title', 'url', 'category', 'condition_grade', 'comp_count', 'current_price', 'max_bid',
+                'predicted_resale', 'cautious_profit', 'roi_percent', 'auction_end_at', 'decided_at',
+            ])
+            ->joinLeft(['s' => $this->resource->getTableName(Sales::TABLE)],
+                "s.item_id = i.item_id AND s.part_key = 'whole'",
+                ['sale_method' => 'method', 'sell_price', 'realised_profit'])
+            ->join(['p' => $this->resource->getTableName('ghostfrog_ebayshadow_pot')], 'p.pot_id = i.pot_id',
+                ['pot_name' => 'name'])
+            ->order('i.item_id ASC');
+        if ($stages !== null) {
+            $select->where('i.stage IN (?)', $stages);
+        }
+        return $db->fetchAll($select);
+    }
+}

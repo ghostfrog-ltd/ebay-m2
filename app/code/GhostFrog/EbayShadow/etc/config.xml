@@ -68,6 +68,13 @@ large:9.00</postage>
                 <slack_on_buy>0</slack_on_buy>
                 <daily_summary>0</daily_summary>
             </alerts>
+            <email>
+                <events_enabled>1</events_enabled>
+                <hourly_enabled>1</hourly_enabled>
+                <hourly_start_hour>7</hourly_start_hour>
+                <hourly_end_hour>23</hourly_end_hour>
+                <recipients></recipients>
+            </email>
         </ghostfrog_ebayshadow>
     </default>
 </config>

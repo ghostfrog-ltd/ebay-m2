@@ -189,5 +189,15 @@
             "PRIMARY": true,
             "GHOSTFROG_EBAYSHADOW_EXTRACTION_LISTING_ID_MODEL_PROMPT_VERSION": true
         }
+    },
+    "ghostfrog_ebayshadow_email_sent": {
+        "column": {
+            "event_key": true,
+            "item_id": true,
+            "sent_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

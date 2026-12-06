@@ -191,6 +191,31 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
+            <group id="email" translate="label" sortOrder="95" showInDefault="1">
+                <label>Emails</label>
+                <field id="events_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Email When Shadow Does Something</label>
+                    <comment>One email as soon as shadow places a bid, wins or loses an auction, sells, or an item stops selling or is written off. Checked every minute.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="hourly_enabled" translate="label comment" type="select" sortOrder="20" showInDefault="1">
+                    <label>Hourly Summary Email</label>
+                    <comment>Sent on the hour, every hour inside the window, even when nothing has changed.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="hourly_start_hour" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Hourly Summary From Hour (0–23)</label>
+                    <comment>Local time. The same start and end hour means all day.</comment>
+                </field>
+                <field id="hourly_end_hour" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Hourly Summary Until Hour (0–23)</label>
+                    <comment>The last summary goes out the hour before this.</comment>
+                </field>
+                <field id="recipients" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Recipients</label>
+                    <comment>Comma-separated. Empty uses the Hot Picks recipients. Sent through the SMTP server under Ebay → Email Alerts.</comment>
+                </field>
+            </group>
         </section>
     </system>
 </config>

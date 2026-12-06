@@ -14,5 +14,11 @@
         <job name="ghostfrog_ebayshadow_daily_summary" instance="GhostFrog\EbayShadow\Cron\DailySummary" method="execute">
             <schedule>0 8 * * *</schedule>
         </job>
+        <job name="ghostfrog_ebayshadow_email_events" instance="GhostFrog\EbayShadow\Cron\EmailEvents" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="ghostfrog_ebayshadow_hourly_email" instance="GhostFrog\EbayShadow\Cron\HourlyEmail" method="execute">
+            <schedule>0 * * * *</schedule>
+        </job>
     </group>
 </config>

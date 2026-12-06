@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Model\Email;
+
+use GhostFrog\Ebay\Model\HotPicks\Mailer;
+use GhostFrog\EbayShadow\Model\Config\Source\PotStatus;
+use GhostFrog\EbayShadow\Model\Decisions;
+use GhostFrog\EbayShadow\Model\Engine\Lifecycle;
+use GhostFrog\EbayShadow\Model\Report;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Sql\Expression;
+
+/**
+ * The hourly shadow summary: each running pot's money, what shadow is bidding on, what it holds, what has sold,
+ * and what it looked at in the last hour and day. Sent every time, even when nothing changed.
+ */
+class HourlyMail
+{
+    public function __construct(
+        private readonly Report $report,
+        private readonly Events $events,
+        private readonly ResourceConnection $resource,
+        private readonly EmailSettings $settings,
+        private readonly Format $format,
+        private readonly Mailer $mailer
+    ) {
+    }
+
+    public function send(): void
+    {
+        $data = $this->collect();
+        $this->mailer->send($this->settings->recipients(), $this->subject($data), $this->html($data),
+            $this->text($data));
+    }
+
+    public function collect(): array
+    {
+        $pots = array_values(array_filter($this->report->pots(),
+            static fn (array $pot): bool => $pot['status'] === PotStatus::RUNNING));
+        $potIds = array_map('intval', array_column($pots, 'pot_id'));
+        $inPots = static fn (array $rows): array => array_values(array_filter($rows,
+            static fn (array $r): bool => in_array((int)$r['pot_id'], $potIds, true)));
+        $holding = array_values(array_diff(Lifecycle::OPEN, ['bidding']));
+        return [
+            'pots' => array_map(fn (array $pot): array => $this->report->summary((int)$pot['pot_id']), $pots),
+            'bidding' => $inPots($this->events->rows(['bidding'])),
+            'holding' => $inPots($this->events->rows($holding)),
+            'sold' => $inPots(array_values(array_filter($this->events->rows(),
+                static fn (array $r): bool => $r['realised_profit'] !== null))),
+            'hour' => $this->activity($potIds, 1),
+            'day' => $this->activity($potIds, 24),
+        ];
+    }
+
+    /** @return array{looked: int, bids: int, reasons: array<string, int>} */
+    private function activity(array $potIds, int $hours): array
+    {
+        if ($potIds === []) {
+            return ['looked' => 0, 'bids' => 0, 'reasons' => []];
+        }
+        $db = $this->resource->getConnection();
+        $reasons = $db->fetchPairs($db->select()
+            ->from($this->resource->getTableName(Decisions::TABLE), ['reason', new Expression('COUNT(*)')])
+            ->where('pot_id IN (?)', $potIds)
+            ->where('decided_at >= ?', gmdate('Y-m-d H:i:s', time() - $hours * 3600))
+            ->group('reason')->order(new Expression('COUNT(*) DESC')));
+        $reasons = array_map('intval', $reasons);
+        $bids = $reasons['bought'] ?? 0;
+        unset($reasons['bought']);
+        return ['looked' => array_sum($reasons) + $bids, 'bids' => $bids, 'reasons' => $reasons];
+    }
+
+    public function subject(array $data): string
+    {
+        $profit = array_sum(array_column($data['pots'], 'realised'));
+        return sprintf('Shadow hourly: %d bidding, %d holding, %d sold, profit %s', count($data['bidding']),
+            count($data['holding']), count($data['sold']), Format::money($profit));
+    }
+
+    private function potLine(array $s): string
+    {
+        return sprintf('%s: cash %s, tied up %s (started with %s). Won %d, sold %d, profit so far %s.',
+            $s['name'], Format::money($s['cash']), Format::money($s['tied_up']), Format::money($s['starting_capital']),
+            $s['bought'], $s['sold'], Format::money($s['realised']));
+    }
+
+    private function activityLine(string $label, array $a): string
+    {
+        if ($a['looked'] === 0) {
+            return "$label: looked at nothing.";
+        }
+        $skips = [];
+        foreach ($a['reasons'] as $reason => $count) {
+            $skips[] = $count . ' ' . Format::reason((string)$reason);
+        }
+        return sprintf('%s: looked at %d auction%s, bid on %d.%s', $label, $a['looked'], $a['looked'] === 1 ? '' : 's',
+            $a['bids'], $skips ? ' Skipped: ' . implode(', ', $skips) . '.' : '');
+    }
+
+    private function html(array $data): string
+    {
+        $f = $this->format;
+        $m = static fn (mixed $v): string => $f->e(Format::money($v));
+        $h = static fn (string $text): string => '<h3 style="margin:18px 0 4px;font-size:16px">' . $f->e($text) . '</h3>';
+        $out = '';
+        foreach ($data['pots'] as $pot) {
+            $out .= '<p style="font-size:15px;margin:0 0 6px"><strong>' . $f->e($this->potLine($pot)) . '</strong></p>';
+        }
+        if ($data['pots'] === []) {
+            $out .= '<p>No running pot. Shadow is not trading.</p>';
+        }
+
+        $out .= $h('Bidding now (' . count($data['bidding']) . ')');
+        $out .= $data['bidding'] === [] ? '<p style="color:#52514e">Nothing.</p>' : $f->table(
+            ['Listing', 'Max bid', 'Current', 'Ends', 'Cautious profit'],
+            array_map(static fn (array $i): array => [$f->link($i), '<strong>' . $m($i['max_bid']) . '</strong>',
+                $m($i['current_price']), $f->e($f->when($i['auction_end_at'], true)), $m($i['cautious_profit'])],
+                $data['bidding']));
+
+        $out .= $h('Bought, waiting to sell (' . count($data['holding']) . ')');
+        $out .= $data['holding'] === [] ? '<p style="color:#52514e">Nothing.</p>' : $f->table(
+            ['Listing', 'Where it is', 'Cost', 'Expected resale', 'Expected sold by', 'Cautious profit'],
+            array_map(static fn (array $i): array => [$f->link($i), $f->e(Format::stage((string)$i['stage'])),
+                $m($i['buy_cost']), $m($i['predicted_resale']), $f->e($f->when($i['planned_sold_at'])),
+                $m($i['cautious_profit'])], $data['holding']));
+
+        $out .= $h('Sold (' . count($data['sold']) . ')');
+        $out .= $data['sold'] === [] ? '<p style="color:#52514e">Nothing yet.</p>' : $f->table(
+            ['Listing', 'Cost', 'Sold for', 'Profit', 'Expected'],
+            array_map(static fn (array $i): array => [$f->link($i), $m($i['buy_cost']), $m($i['sell_price']),
+                '<strong>' . $m($i['realised_profit']) . '</strong>', $m($i['cautious_profit'])], $data['sold']));
+
+        $out .= $h('What shadow looked at');
+        $out .= '<p style="margin:2px 0">' . $f->e($this->activityLine('Last hour', $data['hour'])) . '</p>';
+        $out .= '<p style="margin:2px 0">' . $f->e($this->activityLine('Last 24 hours', $data['day'])) . '</p>';
+        return $f->page($out);
+    }
+
+    private function text(array $data): string
+    {
+        $m = static fn (mixed $v): string => Format::money($v);
+        $lines = array_map(fn (array $pot): string => $this->potLine($pot), $data['pots']) ?: ['No running pot.'];
+        $lines[] = '';
+        $lines[] = 'BIDDING NOW (' . count($data['bidding']) . ')';
+        foreach ($data['bidding'] as $i) {
+            $lines[] = sprintf('- %s: bid up to %s, current %s, ends %s', $i['title'], $m($i['max_bid']),
+                $m($i['current_price']), $this->format->when($i['auction_end_at'], true));
+        }
+        $lines[] = '';
+        $lines[] = 'BOUGHT, WAITING TO SELL (' . count($data['holding']) . ')';
+        foreach ($data['holding'] as $i) {
+            $lines[] = sprintf('- %s: %s, cost %s, expected resale %s by %s', $i['title'],
+                Format::stage((string)$i['stage']), $m($i['buy_cost']), $m($i['predicted_resale']),
+                $this->format->when($i['planned_sold_at']));
+        }
+        $lines[] = '';
+        $lines[] = 'SOLD (' . count($data['sold']) . ')';
+        foreach ($data['sold'] as $i) {
+            $lines[] = sprintf('- %s: cost %s, sold %s, profit %s', $i['title'], $m($i['buy_cost']),
+                $m($i['sell_price']), $m($i['realised_profit']));
+        }
+        $lines[] = '';
+        $lines[] = $this->activityLine('Last hour', $data['hour']);
+        $lines[] = $this->activityLine('Last 24 hours', $data['day']);
+        return implode("\n", $lines) . "\n\nShadow is simulated: it never bids or buys on eBay.\n";
+    }
+}

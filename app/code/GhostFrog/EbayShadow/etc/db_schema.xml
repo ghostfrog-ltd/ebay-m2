@@ -228,4 +228,14 @@
             <column name="prompt_version"/>
         </constraint>
     </table>
+
+    <table name="ghostfrog_ebayshadow_email_sent" resource="default" engine="innodb"
+           comment="Shadow events already emailed, so each is sent once">
+        <column xsi:type="varchar" name="event_key" nullable="false" length="64" comment="Event type and item ID"/>
+        <column xsi:type="bigint" name="item_id" unsigned="true" nullable="false" comment="Shadow item ID"/>
+        <column xsi:type="datetime" name="sent_at" nullable="false" on_update="false" comment="Recorded at UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="event_key"/>
+        </constraint>
+    </table>
 </schema>

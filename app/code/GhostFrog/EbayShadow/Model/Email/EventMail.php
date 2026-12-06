@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Model\Email;
+
+use GhostFrog\Ebay\Model\HotPicks\Mailer;
+use Magento\Framework\FlagManager;
+
+/**
+ * Emails what shadow has just done: a bid placed, an auction won or lost, a sale, an item going stale or being
+ * written off. One email carries every new event found in the run.
+ *
+ * The first run records everything that already happened without emailing it, so switching this on does not
+ * send a backlog. With the email switched off, events are still recorded so switching it back on starts fresh.
+ */
+class EventMail
+{
+    public const SEEDED_FLAG = 'ghostfrog_ebayshadow_event_email_seeded';
+
+    private const ORDER = [Events::BID, Events::WON, Events::LOST, Events::VOID, Events::SOLD, Events::STALE,
+        Events::WRITTEN_OFF];
+
+    public function __construct(
+        private readonly Events $events,
+        private readonly EmailSettings $settings,
+        private readonly Format $format,
+        private readonly Mailer $mailer,
+        private readonly FlagManager $flags
+    ) {
+    }
+
+    /** @return int Events emailed; 0 when none were new, the email is off or this was the first run. */
+    public function send(): int
+    {
+        $events = $this->events->unsent();
+        if ($events === []) {
+            $this->flags->saveFlag(self::SEEDED_FLAG, 1);
+            return 0;
+        }
+        if (!$this->flags->getFlagData(self::SEEDED_FLAG) || !$this->settings->eventsEnabled()) {
+            $this->events->markSent($events);
+            $this->flags->saveFlag(self::SEEDED_FLAG, 1);
+            return 0;
+        }
+        usort($events, static fn (array $a, array $b): int =>
+            array_search($a['type'], self::ORDER, true) <=> array_search($b['type'], self::ORDER, true)
+            ?: (int)$a['item']['item_id'] <=> (int)$b['item']['item_id']);
+        $this->mailer->send($this->settings->recipients(), $this->subject($events), $this->html($events),
+            $this->text($events));
+        $this->events->markSent($events);
+        return count($events);
+    }
+
+    /** @param list<array{type: string, item: array}> $events */
+    public function subject(array $events): string
+    {
+        if (count($events) === 1) {
+            [$headline] = $this->describe($events[0]);
+            return 'Shadow: ' . $headline . ' – ' . mb_strimwidth((string)$events[0]['item']['title'], 0, 60, '…');
+        }
+        $counts = array_count_values(array_column($events, 'type'));
+        $words = [
+            Events::BID => ['new bid', 'new bids'], Events::WON => ['won', 'won'], Events::LOST => ['lost', 'lost'],
+            Events::VOID => ['void', 'void'], Events::SOLD => ['sold', 'sold'],
+            Events::STALE => ['not selling', 'not selling'], Events::WRITTEN_OFF => ['written off', 'written off'],
+        ];
+        $parts = [];
+        foreach (self::ORDER as $type) {
+            if (isset($counts[$type])) {
+                $parts[] = $counts[$type] . ' ' . $words[$type][$counts[$type] === 1 ? 0 : 1];
+            }
+        }
+        return 'Shadow: ' . implode(', ', $parts);
+    }
+
+    /**
+     * A headline and the detail lines for one event, in plain text.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    public function describe(array $event): array
+    {
+        $i = $event['item'];
+        $m = static fn (mixed $v): string => Format::money($v);
+        $profitLine = sprintf('Expected resale %s, cautious profit %s', $m($i['predicted_resale']),
+            $m($i['cautious_profit']));
+        return match ($event['type']) {
+            Events::BID => ['bid up to ' . $m($i['max_bid']), [
+                sprintf('Bid up to %s. Current price %s, ends %s.', $m($i['max_bid']), $m($i['current_price']),
+                    $this->format->when($i['auction_end_at'], true)),
+                $profitLine . sprintf(', grade %s, %d sold comps.', $i['condition_grade'] ?: '?', (int)$i['comp_count']),
+            ]],
+            Events::WON => ['won at ' . $m($i['price_paid']), [
+                sprintf('Won at %s (%s with postage and buyer protection).', $m($i['price_paid']), $m($i['buy_cost'])),
+                $profitLine . sprintf(', expected to sell by %s.', $this->format->when($i['planned_sold_at'])),
+            ]],
+            Events::LOST => ['outbid', [
+                $i['final_price'] !== null
+                    ? sprintf('Went for %s; shadow\'s max bid was %s.', $m($i['final_price']), $m($i['max_bid']))
+                    : sprintf('Outbid; shadow\'s max bid was %s.', $m($i['max_bid'])),
+            ]],
+            Events::VOID => ['no result', [
+                'No final price was found for this auction, so it was dropped and the money released.',
+            ]],
+            Events::SOLD => ['sold for ' . $m($i['sell_price']), [
+                sprintf('Sold for %s. Profit %s (cost %s, expected cautious profit %s).', $m($i['sell_price']),
+                    $m($i['realised_profit']), $m($i['buy_cost']), $m($i['cautious_profit'])),
+            ]],
+            Events::STALE => ['not selling', [
+                sprintf('No matching sales yet at the expected price (%s). It will be marked down if it stays unsold.',
+                    $m($i['predicted_resale'])),
+            ]],
+            Events::WRITTEN_OFF => ['written off', [
+                sprintf('Did not sell and was written off. Loss %s.', $m(-(float)$i['buy_cost'])),
+            ]],
+            default => [$event['type'], []],
+        };
+    }
+
+    private function html(array $events): string
+    {
+        $out = '';
+        foreach ($events as $event) {
+            [$headline, $lines] = $this->describe($event);
+            $out .= '<div style="margin:0 0 18px;padding:10px 12px;border-left:4px solid '
+                . ($event['type'] === Events::BID ? '#1a56db' : '#9a968d') . ';background:#f7f6f3">'
+                . '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#52514e">'
+                . $this->format->e($headline) . ' · ' . $this->format->e($event['item']['category']) . '</div>'
+                . '<div style="font-size:15px;margin:4px 0">' . $this->format->link($event['item']) . '</div>';
+            foreach ($lines as $line) {
+                $out .= '<div style="font-size:14px">' . $this->format->e($line) . '</div>';
+            }
+            $out .= '</div>';
+        }
+        return $this->format->page($out);
+    }
+
+    private function text(array $events): string
+    {
+        $out = [];
+        foreach ($events as $event) {
+            [$headline, $lines] = $this->describe($event);
+            $out[] = strtoupper($headline) . ' – ' . $event['item']['title'];
+            foreach ($lines as $line) {
+                $out[] = '  ' . $line;
+            }
+            if ($event['item']['url']) {
+                $out[] = '  ' . $event['item']['url'];
+            }
+            $out[] = '';
+        }
+        return implode("\n", $out) . "\nShadow is simulated: it never bids or buys on eBay.\n";
+    }
+}
