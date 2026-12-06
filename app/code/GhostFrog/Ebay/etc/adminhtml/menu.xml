@@ -80,7 +80,7 @@
              action="ghostfrog_ebay/accessories/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::export_all"
-             title="Click for CSV"
+             title="CSV Export"
              translate="title"
              module="GhostFrog_Ebay"
              sortOrder="34"

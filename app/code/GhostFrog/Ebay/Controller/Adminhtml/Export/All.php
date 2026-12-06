@@ -12,7 +12,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Response\Http\FileFactory;
 use Magento\Framework\App\ResponseInterface;
 
-/** "Click for CSV" menu item: downloads every opportunity grid in one CSV. */
+/** "CSV Export" menu item: downloads every opportunity grid in one CSV. */
 class All extends Action implements HttpGetActionInterface
 {
     public const ADMIN_RESOURCE = 'GhostFrog_Ebay::opportunities';
