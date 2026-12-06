@@ -33,6 +33,8 @@ class Decisions
     public const ITEMS = 'ghostfrog_ebayshadow_item';
     public const RUNS = 'ghostfrog_ebayshadow_run';
     private const LOOKBACK_DAYS = 365;
+    /** Prices move, so value from the last 90 days when there are enough sales, else from the whole year. */
+    public const RECENT_DAYS = 90;
 
     private array $salesCache = [];
 
@@ -205,7 +207,8 @@ class Decisions
         }
 
         // Only sales verified before the decision value the item.
-        $sales = $this->priorSales((string)$listing['model_key'], $grade, $now);
+        $sales = self::recentOrAll($this->priorSales((string)$listing['model_key'], $grade, $now), $now,
+            max(1, $settings['evidence/min_comparables']));
         $evaluation['comp_count'] = count($sales);
         $evaluation['prior_sales'] = array_map(static fn(array $sale): array =>
             [$sale['listing_id'], $sale['final_price'], $sale['end_time']], $sales);
@@ -264,6 +267,20 @@ class Decisions
         $evaluation['max_bid'] = $maxBid;
         $evaluation['reserve'] = $pricer->buyCost($maxBid);
         return $evaluation;
+    }
+
+    /**
+     * The sales from the last RECENT_DAYS when there are at least $min of them, otherwise all of $sales.
+     *
+     * @param list<array{end_time: string}> $sales
+     * @return list<array>
+     */
+    public static function recentOrAll(array $sales, int $now, int $min): array
+    {
+        $since = $now - self::RECENT_DAYS * 86400;
+        $recent = array_values(array_filter($sales,
+            static fn(array $sale): bool => strtotime($sale['end_time'] . ' UTC') >= $since));
+        return count($recent) >= $min ? $recent : $sales;
     }
 
     private function priorSales(string $modelKey, string $grade, int $now): array

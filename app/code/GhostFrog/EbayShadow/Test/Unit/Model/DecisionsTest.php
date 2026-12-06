@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Test\Unit\Model;
+
+use GhostFrog\EbayShadow\Model\Decisions;
+use PHPUnit\Framework\TestCase;
+
+final class DecisionsTest extends TestCase
+{
+    private static function sale(int $daysAgo, int $now): array
+    {
+        return ['final_price' => 100, 'end_time' => gmdate('Y-m-d H:i:s', $now - $daysAgo * 86400)];
+    }
+
+    public function testUsesOnlyRecentSalesWhenThereAreEnough(): void
+    {
+        $now = strtotime('2026-12-06 12:00:00 UTC');
+        $sales = [self::sale(200, $now), self::sale(60, $now), self::sale(10, $now)];
+        self::assertCount(2, Decisions::recentOrAll($sales, $now, 2));
+    }
+
+    public function testFallsBackToTheYearWhenTooFewRecentSales(): void
+    {
+        $now = strtotime('2026-12-06 12:00:00 UTC');
+        $sales = [self::sale(200, $now), self::sale(150, $now), self::sale(10, $now)];
+        self::assertCount(3, Decisions::recentOrAll($sales, $now, 2));
+    }
+}
