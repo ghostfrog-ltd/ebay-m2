@@ -32,7 +32,7 @@
                 <selling_fee_percent>13.00</selling_fee_percent>
                 <shipping>12.00</shipping>
                 <resale_basis>all</resale_basis>
-                <best_offer_discount_percent>20.00</best_offer_discount_percent>
+                <best_offer_discount_percent>10.00</best_offer_discount_percent>
             </comps>
             <opportunity_monitoring>
                 <auction_60_minutes>5</auction_60_minutes>

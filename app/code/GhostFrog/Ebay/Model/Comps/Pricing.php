@@ -33,7 +33,7 @@ final class Pricing
         self::TARGET_ROI => 0.0,
         self::SELLING_FEE => 13.0,
         self::SHIPPING => 12.0,
-        self::OFFER_DISCOUNT => 20.0,
+        self::OFFER_DISCOUNT => 10.0,
     ];
     private const PACKAGING_AND_RESERVE = 5.0;
     // eBay UK Buyer Protection fee: a flat £0.10 plus a rate on each band of the item price.

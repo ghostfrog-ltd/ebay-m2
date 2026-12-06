@@ -445,17 +445,30 @@ final class Consoles extends Rule
             return 'sony-playstation-3';
         }
         if ((str_contains($text, 'ps5')) || (str_contains($text, 'playstation 5'))) {
-            if (self::isProModel($titleText, $attrs, '5')) {
+            // CFI-1xxx is the launch model, CFI-2xxx the Slim, CFI-7xxx the Pro; a trailing A is disc, B digital.
+            // Read from the title only: item specifics often carry a catalogue model that is not the one sold.
+            // Only when the title is the console: "CFI-1016A Mains Power Cable" names the console it fits.
+            $cfi = self::namesConsoleItself($titleText)
+                ? self::search('\\bcfi[\\s-]?([127])\\d{3}\\s?([ab])?\\b', $titleText) : null;
+            if (($cfi && $cfi->group(1) === '7') || self::isProModel($titleText, $attrs, '5')) {
                 return 'sony-playstation-5-pro-2tb';
             }
-            $slim = (str_contains($text, 'slim'));
+            $slim = $cfi ? $cfi->group(1) === '2' : (str_contains($text, 'slim'));
             $digital = (str_contains($text, 'digital'));
             $disc = self::containsAny($text, ['disc edition', 'disk edition', 'disc console', 'disk console',
                 'disc version', 'blu ray', 'blu-ray']);
+            if ($cfi && !$digital && !$disc) {
+                $digital = $cfi->group(2) === 'b';
+                $disc = $cfi->group(2) === 'a';
+            }
+            if ($cfi && !$storage && ($digital xor $disc)) {
+                $storage = $slim ? '1tb' : '825gb';
+            }
             if (!$storage || !($digital || $disc)) {
                 return self::UNKNOWN_KEY;
             }
-            if ($slim && ($storage !== '1tb')) {
+            // The 2025 Slim (CFI-21xx) also came with 825GB in some markets.
+            if ($slim && ($storage !== '1tb') && !($cfi && $storage === '825gb')) {
                 return self::UNKNOWN_KEY;
             }
             if (!$slim && ($storage !== '825gb')) {
@@ -542,8 +555,13 @@ final class Consoles extends Rule
             }
             return 'microsoft-xbox-360';
         }
-        if (str_contains($text, 'series')) {
-            $variant = self::xboxSeriesVariant($titleText, $text);
+        // The model number on the label beats the words: "Xbox One series s model 1681" is an Xbox One S.
+        $model = self::search('\\b(1540|1681|1787|1882|1883)\\b', $titleText);
+        $model = $model ? $model->group(1) : '';
+        $oneVariant = ['1540' => 'base', '1681' => 's', '1787' => 'x'][$model] ?? null;
+        $seriesVariant = ['1882' => 'x', '1883' => 's'][$model] ?? null;
+        if ($seriesVariant !== null || ($oneVariant === null && str_contains($text, 'series'))) {
+            $variant = $seriesVariant ?? self::xboxSeriesVariant($titleText, $text);
             if (!$variant) {
                 return self::UNKNOWN_KEY;
             }
@@ -560,8 +578,8 @@ final class Consoles extends Rule
             }
             return 'microsoft-xbox-series-' . $variant . '-' . $storage;
         }
-        if (str_contains($text, 'one')) {
-            $variant = self::xboxOneVariant($titleText, $text);
+        if ($oneVariant !== null || str_contains($text, 'one')) {
+            $variant = $oneVariant ?? self::xboxOneVariant($titleText, $text);
             // The One X only shipped with 1TB; the One and One S came in several sizes.
             if (!$storage && $variant === 'x' && self::namesConsoleItself($titleText)) {
                 $storage = '1tb';
@@ -606,25 +624,77 @@ final class Consoles extends Rule
         return (bool)(self::search('\\b(?:nintendo\\s+)?switch\\s*2\\b', $titleText));
     }
 
+    /**
+     * The original Switch is valued by version and by what comes with it: a tablet on its own sells for far
+     * less than one with Joy-Cons and the dock, and an unpatched v1 for more. Keys without a version
+     * ("nintendo-switch-base", "-tablet-only", "-with-joycons") are kept for titles that do not say which.
+     */
     private static function switchKey(array $attrs, string $titleText, string $text): string
     {
         // "Toggle switch", "transfer switch" and "switchless" are not Nintendo hardware.
         if (!self::search('\\bswitch\\b', $text) || !str_contains($text, 'nintendo')) {
             return self::UNKNOWN_KEY;
         }
-        if ((str_contains($text, 'tablet only')) || (str_contains($text, 'console/tablet only')) || (str_contains($text, 'screen only'))) {
-            return 'nintendo-switch-tablet-only';
+        $included = self::switchIncluded($titleText);
+        $tabletOnly = $included === 'tablet-only' ? '-tablet-only' : '';
+        // A model number in the title beats the words around it.
+        $hac = self::search('\\bhac[\\s-]?001\\b', $titleText);
+        // "Switch Lite ... HAC-001" or "Switch OLED HAC-001(-01)": the seller has the number or the name wrong.
+        if ($hac && self::search('\\b(?:lite|oled)\\b|\\bswitch\\s*2\\b', $titleText)) {
+            return self::UNKNOWN_KEY;
         }
-        if (str_contains($text, 'oled')) {
-            return 'nintendo-switch-oled';
+        if (!$hac) {
+            if (self::hasSwitch2TitleSignal($titleText)) {
+                return 'nintendo-switch-2' . $tabletOnly;
+            }
+            if (self::search('\\bheg[\\s-]?001\\b', $titleText) || str_contains($text, 'oled')) {
+                return 'nintendo-switch-oled' . $tabletOnly;
+            }
+            if (self::search('\\bhdh[\\s-]?001\\b', $titleText) || str_contains($text, 'lite')) {
+                return 'nintendo-switch-lite';
+            }
+            if (self::switch2StructuredSignal($attrs)) {
+                return 'nintendo-switch-2' . $tabletOnly;
+            }
         }
-        if (str_contains($text, 'lite')) {
-            return 'nintendo-switch-lite';
+        $version = '';
+        if (self::search('\\bhac[\\s-]?001\\s*\\(?\\s*-\\s*01\\b|\\b(?:improved|extended|enhanced|longer|better)\\s+battery\\b'
+            . '|\\bv2\\b|\\bversion\\s*2\\b|\\bmariko\\b|\\bred\\s+box\\b', $text)
+        ) {
+            $version = 'v2';
+        } elseif ($hac || self::search('\\bhac[\\s-]?001\\b|\\bv1\\b|\\bversion\\s*1\\b|\\bunpatched\\b', $text)) {
+            $version = 'v1';
         }
-        if (self::hasSwitch2TitleSignal($titleText) || self::switch2StructuredSignal($attrs)) {
-            return 'nintendo-switch-2';
+        $unpatched = $version === 'v1'
+            && (bool)self::search('\\bun-?patched\\b|\\bhackable\\b|\\bcfw\\b|\\bjailbr[eo]ak', $text);
+
+        $key = 'nintendo-switch' . ($version !== '' ? '-' . $version : '') . ($unpatched ? '-unpatched' : '');
+        return match ($included) {
+            'tablet-only' => $key . '-tablet-only',
+            'with-joycons' => $key . '-with-joycons',
+            default => $version === '' ? $key . '-base' : $key,
+        };
+    }
+
+    /** What comes with an original Switch: "tablet-only", "with-joycons" (no dock), or "full". */
+    private static function switchIncluded(string $titleText): string
+    {
+        if (self::search('\\b(?:console|tablet|unit|screen|handheld|system)\\s*(?:/\\s*tablet\\s*)?(?:only|alone)\\b'
+            . '|\\b(?:console|tablet)\\b[^,(]{0,25}\\bonly\\b|\\b(?:no|without)\\s+(?:joy-?\\s?cons?|controllers?|dock)\\b'
+            . '|\\bjust\\s+the\\s+(?:console|tablet)\\b', $titleText)
+        ) {
+            return 'tablet-only';
         }
-        return 'nintendo-switch-base';
+        $joyCons = (bool)self::search('\\bjoy-?\\s?cons?\\b|\\bcontrollers?\\b', $titleText);
+        $kit = (bool)self::search('\\bdock(?:ing)?\\b|\\bcomplete\\b|\\bboxed\\b|\\bin\\s+box\\b|\\bbundle\\b|\\bfull\\s+(?:kit|set)\\b'
+            . '|\\ball\\s+accessories\\b|\\bcharger\\b', $titleText);
+        if ($joyCons && !$kit) {
+            return 'with-joycons';
+        }
+        if (!$joyCons && !$kit && self::search('\\btablet\\b', $titleText)) {
+            return 'tablet-only';
+        }
+        return 'full';
     }
 
     /** eBay's Video Game Consoles category. */

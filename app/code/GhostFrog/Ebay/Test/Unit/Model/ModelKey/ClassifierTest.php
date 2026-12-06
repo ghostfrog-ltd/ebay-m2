@@ -284,6 +284,126 @@ final class ClassifierTest extends TestCase
 
     public static function guardCases(): iterable
     {
+        yield 'a battery for the Portal is a battery, not the Portal' => [
+            'ebay-consoles',
+            'BATTERIE 4200mAh SNYGGV3 Remote Player For Sony CFI-Y1016 PS5 Portable',
+            [],
+            'accessory-ps5-battery',
+        ];
+        yield 'a stick drift repair kit is a repair part' => [
+            'ebay-consoles',
+            'Mcbazel PS5 Controller Stick Drift Repair Kit – 2 Analogue Joystick Modules',
+            [],
+            'accessory-ps5-repair-part',
+        ];
+        yield 'a button set for a controller is a repair part' => [
+            'ebay-consoles',
+            'Gold Button Set For Series X Controller Full Repair Kit (Plated | A',
+            [],
+            'accessory-xbox-series-repair-part',
+        ];
+        yield 'something only for a controller is not the controller' => [
+            'ebay-consoles',
+            'Microphone Set Compatible With DualSense PS5 V2 Sony PlayStation Console',
+            [],
+            'unknown-accessory',
+        ];
+        yield 'a headset is keyed by brand and model' => [
+            'ebay-consoles',
+            'Astro A10 Gen 1 Wired Foldable Gaming Headset Black For PC, PlayStation, Xbox',
+            [],
+            'accessory-headset-astro-a10-gen-1',
+        ];
+        yield 'a headset with a model before the plus' => [
+            'ebay-consoles',
+            'ASTRO A40 TR + Mixamp Pro Wired Gaming Headset for PS4/PC/MAC BLUE/BLACK',
+            [],
+            'accessory-headset-astro-a40-tr',
+        ];
+        yield 'Turtle Beach headset' => [
+            'ebay-consoles',
+            'Turtle Beach Recon 50 Wired Multiplatform Gaming Headset for PC PS5 XBOX Black',
+            [],
+            'accessory-headset-turtle-beach-recon-50',
+        ];
+        yield 'a no-name headset gets no key' => [
+            'ebay-consoles',
+            'IMYB A36 Gaming Headset with Mic - Black & Blue - Compatible with PC, PS5 & Xbox',
+            [],
+            'unknown-accessory',
+        ];
+        yield 'Xbox model 1681 is a One S whatever the words say' => [
+            'ebay-consoles',
+            'Xbox One series s model 1681 Spares Or Repairs Faulty READ DESCRIPTION',
+            [],
+            'unknown',
+        ];
+        yield 'Xbox model 1681 with a size' => [
+            'ebay-consoles',
+            'Xbox One S 1TB model 1681 Spares Or Repairs',
+            [],
+            'microsoft-xbox-one-s-1tb',
+        ];
+        yield 'PS5 CFI number gives the edition' => [
+            'ebay-consoles',
+            'Sony PlayStation 5 PS5 Home Console CFI-1116A White/Black USB-A USB-C',
+            [],
+            'sony-playstation-5-disc-825gb',
+        ];
+        yield '2025 PS5 Slim with 825GB' => [
+            'ebay-consoles',
+            'Sony PlayStation 5 PS5 Digital Edition Console 825GB White CFI-2116B Unopened',
+            [],
+            'sony-playstation-5-slim-digital-825gb',
+        ];
+        yield 'a CFI number on a cable is not the console' => [
+            'ebay-consoles',
+            'AUTHENTIC Sony PlayStation 5 PS5 Model:CFI-1016A Mains Power Cable AC Power',
+            [],
+            'accessory-ps5-power-official',
+        ];
+        yield 'Switch v2 tablet' => [
+            'ebay-consoles',
+            'Nintendo Switch Tablet - Improved Battery HAC-001(-01) - Fully Working',
+            ['Type' => 'Handheld System'],
+            'nintendo-switch-v2-tablet-only',
+        ];
+        yield 'Switch console only' => [
+            'ebay-consoles',
+            'Nintendo Switch Yellow/Orange Console Only Tested Working Handheld System',
+            [],
+            'nintendo-switch-tablet-only',
+        ];
+        yield 'unpatched Switch' => [
+            'ebay-consoles',
+            'Nintendo Switch HAC-001 Handheld Console 32GB Unpatched',
+            [],
+            'nintendo-switch-v1-unpatched',
+        ];
+        yield 'Switch with Joy-Cons and no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch Console with Pikachu Design Joy-Con Controllers Black/Yellow',
+            [],
+            'nintendo-switch-with-joycons',
+        ];
+        yield 'Switch with dock and Joy-Cons' => [
+            'ebay-consoles',
+            'Nintendo Switch Console 32GB Neon Red/Blue with Dock and Joy-Cons',
+            [],
+            'nintendo-switch-base',
+        ];
+        yield 'Switch OLED tablet only' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Console Tablet Only',
+            [],
+            'nintendo-switch-oled-tablet-only',
+        ];
+        yield 'Switch Lite with a v1 number is unclear' => [
+            'ebay-consoles',
+            'Nintendo Switch Lite White Handheld System, USB-C Connectivity - HAC-001',
+            [],
+            'unknown',
+        ];
         yield 'Watch placeholder model is not a key' => [
             'ebay-watches', 'CASIO Watch G SHOCK Master of G Frogman', ['Brand' => 'Casio', 'Model' => 'Does not apply'],
             'unknown',
@@ -482,7 +602,7 @@ final class ClassifierTest extends TestCase
                 'Brand' => 'Logitech',
                 'Trading Description' => 'Explosive audio to provide comfort. Compatible Products: PS4 PS5 Xbox Series',
             ],
-            'unknown-accessory',
+            'accessory-headset-astro-a10',
         ];
         yield 'Console bundled with a headset stays a console' => [
             'ebay-consoles',
@@ -693,7 +813,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Nintendo Switch V1 Unpatched HAC-001 - Used',
             ['Type' => 'Handheld System'],
-            'nintendo-switch-base',
+            'nintendo-switch-v1-unpatched',
         ];
         yield 'PS3 magazine demo disc is not a console' => [
             'ebay-consoles',
@@ -903,7 +1023,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Sony PlayStation PS5 DualSense Controller 4000mAh Battery Replacement Kit',
             [],
-            'accessory-ps5-repair-part',
+            'accessory-ps5-battery',
         ];
         yield 'a controller holder is a stand' => [
             'ebay-consoles',
@@ -945,7 +1065,7 @@ final class ClassifierTest extends TestCase
             'ebay-consoles',
             'Nintendo Switch Console 32gb V2 Improved Battery Complete Boxed Red & Blue',
             [],
-            'nintendo-switch-base',
+            'nintendo-switch-v2',
         ];
         yield 'Xbox listed with a battery pack stays a console' => [
             'ebay-consoles',

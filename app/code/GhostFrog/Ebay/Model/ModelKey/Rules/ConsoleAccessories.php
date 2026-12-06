@@ -77,6 +77,48 @@ final class ConsoleAccessories extends Rule
         'keyboard' => '\\bkeyboard\\b',
     ];
 
+    /**
+     * A battery or repair part names the device it fits ("BATTERIE 4200mAh Remote Player For PS5 Portal",
+     * "PS5 Controller Stick Drift Repair Kit", "Button Set For Series X Controller"). When the item part says
+     * it is one of these, that wins over the device, so it is never valued as the device itself.
+     */
+    private const PARTS_FIRST = [
+        'battery' => '\\bbatterie\\b|\\bbatter(?:y|ies)\\s+(?:for|replacement|pack\\s+for)\\b'
+            . '|\\breplacement\\s+batter(?:y|ies)\\b|\\b\\d{3,5}\\s?mah\\b',
+        'repair-part' => '\\brepair\\s+(?:kit|set|parts?|tools?)\\b|\\bjoystick\\s+modules?\\b'
+            . '|\\banalog(?:ue)?\\s+(?:sticks?|joysticks?|modules?)\\b|\\bbuttons?\\s+sets?\\b'
+            . '|\\breplacement\\b|\\bspare\\s+parts?\\b',
+    ];
+
+    /**
+     * Kinds that are a whole device. Found only after "for" ("Gold Plate For Series X Controller"), they
+     * name what the item fits, not what it is.
+     */
+    private const DEVICE_TYPES = ['portal', 'vr', 'vr-controller', 'controller', 'controller-elite',
+        'controller-edge', 'pro-controller', 'joy-con', 'wheel', 'headset'];
+
+    /**
+     * Headsets are priced by brand and model, not by console: a no-name headset and an Astro share nothing
+     * but the word. Brand => its model pattern. A headset without a known brand and model gets no key.
+     */
+    private const HEADSET_MODELS = [
+        'turtle-beach' => ['\\bturtle\\s*beach\\b', '\\b((?:recon|stealth|ear\\s*force|atlas|elite)\\s*(?:\\d+\\w*|pro|atlas|one)'
+            . '(?:\\s+(?:gen\\s*\\d|pro|max|spark|x|p|v2))?)\\b'],
+        'astro' => ['\\bastro\\b', '\\b(a\\d{2}(?:\\s*(?:gen(?:eration)?\\s*\\d|tr|mk\\s*ii))?)\\b'],
+        'steelseries' => ['\\bsteel\\s*series\\b', '\\b(arctis\\s*(?:nova\\s*)?(?:\\d+\\w*|pro|prime|1|3|5|7|9)(?:\\s*(?:pro|wireless|x|p|\\+))?)\\b'],
+        'hyperx' => ['\\bhyper\\s*x\\b', '\\b(cloud\\s*(?:ii|iii|2|3|x|alpha|stinger|flight|core|mix|revolver|earbuds|orbit)(?:\\s*(?:s|core|wireless|2))?)\\b'],
+        'logitech' => ['\\blogitech\\b', '\\b(g\\s?(?:pro\\s*x?|\\d{3}\\w?))\\b'],
+        'corsair' => ['\\bcorsair\\b', '\\b((?:hs|void|virtuoso)\\s*(?:\\d+\\w*|rgb|elite|pro|xt)(?:\\s*(?:rgb|wireless|elite|pro|xt))?)\\b'],
+        'razer' => ['\\brazer\\b', '\\b((?:kraken|barracuda|blackshark|nari|kaira|thresher)(?:\\s*(?:x|v\\d|pro|ultimate|tournament|hyperspeed|essential))?)\\b'],
+        'sony' => ['\\bsony\\b|\\bplaystation\\b|\\bps\\s*5\\b|\\bps\\s*4\\b', '\\b(pulse\\s*(?:3d|elite|explore)|inzone\\s*h\\d)\\b'],
+        'microsoft' => ['\\bxbox\\b|\\bmicrosoft\\b', '\\bxbox\\s+((?:wireless|stereo)\\s+headset)\\b'],
+        'pdp' => ['\\bpdp\\b', '\\b(lvl\\s*\\d+|airlite(?:\\s*pro)?|victrix\\s*gambit|quantum\\s*\\d+)\\b'],
+        'nacon' => ['\\bnacon\\b|\\brig\\b', '\\b(rig\\s*\\d+\\w*(?:\\s*(?:pro|hx|hs|gen\\s*\\d))?)\\b'],
+        'jbl' => ['\\bjbl\\b', '\\b(quantum\\s*\\d+\\w*)\\b'],
+        'audeze' => ['\\baudeze\\b', '\\b(maxwell|penrose)\\b'],
+        'epos' => ['\\bepos\\b|\\bsennheiser\\b', '\\b((?:gsp|h)\\s*\\d+\\w*)\\b'],
+    ];
+
     /** Kinds Sony, Microsoft and Nintendo make and others copy cheaply; the two are priced apart. */
     private const BRANDED_TYPES = ['controller', 'joy-con', 'joy-con-pair', 'pro-controller', 'power', 'charger', 'dock'];
 
@@ -136,6 +178,13 @@ final class ConsoleAccessories extends Rule
         if (!$inItem && self::platform($item, $type) !== null) {
             return self::UNKNOWN_KEY;
         }
+        // "Gold Plate For Series X Controller": the controller is what it fits; what it is goes unnamed.
+        // A headset named by brand and model before the "+" or "with" is still the headset ("Astro A40 TR + Mixamp").
+        if (!$inItem && in_array($type, self::DEVICE_TYPES, true) && trim($item) !== ''
+            && !($type === 'headset' && self::headsetKey($item) !== self::UNKNOWN)
+        ) {
+            return self::UNKNOWN;
+        }
         if ($inItem) {
             $before = mb_substr($text, 0, $at);
             // "PS5 825GB Disc Console FAULTY HDMI PORT" is a faulty console, not a port.
@@ -147,6 +196,9 @@ final class ConsoleAccessories extends Rule
         }
         if (!$joyConPair && self::search(self::SEVERAL, $text)) {
             return self::UNKNOWN;
+        }
+        if ($type === 'headset') {
+            return self::headsetKey($text);
         }
         $platform = self::platform($text, $type);
         if ($platform === null) {
@@ -169,6 +221,26 @@ final class ConsoleAccessories extends Rule
         return str_starts_with($key, self::PREFIX) || $key === self::UNKNOWN;
     }
 
+    /** "accessory-headset-astro-a10-gen-1", or unknown when the brand or the model is not named. */
+    private static function headsetKey(string $text): string
+    {
+        foreach (self::HEADSET_MODELS as $brand => [$brandPattern, $modelPattern]) {
+            if (!self::search($brandPattern, $text)) {
+                continue;
+            }
+            $model = self::search($modelPattern, $text);
+            if (!$model) {
+                // Astro's A10 is also sold under Logitech's name, so a brand match alone decides nothing.
+                continue;
+            }
+            $slug = trim((string)preg_replace(['~generation~', '~(gen|mk)\\s*~', '~[^a-z0-9+]+~'], ['gen', '$1-', '-'],
+                $model->group(1)), '-');
+            $slug = str_replace('+', '-plus', $slug);
+            return self::PREFIX . 'headset-' . $brand . '-' . $slug;
+        }
+        return self::UNKNOWN;
+    }
+
     /**
      * "Dust Cover for Xbox Series X Console", "Camera with Stand": what comes before "for" or "with" says
      * what the item is.
@@ -182,6 +254,12 @@ final class ConsoleAccessories extends Rule
     private static function type(string $text): ?array
     {
         $item = self::itemPart($text);
+        foreach (self::PARTS_FIRST as $type => $pattern) {
+            $match = self::search($pattern, $item);
+            if ($match) {
+                return [$type, $match->start(), true];
+            }
+        }
         foreach ([$item, $text] as $index => $candidate) {
             foreach (self::TYPES as $type => $pattern) {
                 $match = self::search($pattern, $candidate);

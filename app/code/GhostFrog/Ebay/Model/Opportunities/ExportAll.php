@@ -12,9 +12,11 @@ use Magento\Ui\Component\MassAction\Filter;
 use Magento\Ui\Model\Export\MetadataProvider;
 
 /**
- * One CSV holding every row of each opportunity grid (Opportunities, Faulty, Best Offer, Accessories),
- * with the same columns the grids show. A "Section" column says which grid a row came from; columns
- * are lined up by their grid label so shared columns share a CSV column.
+ * One CSV holding every row of each opportunity grid (Opportunities, Faulty, Best Offer), with the same
+ * columns the grids show. A "Section" column says which grid a row came from. Columns are lined up by
+ * field, under the first grid's label, so the median sits in one column even where Faulty calls it
+ * "Faulty Median". The Accessories grid is a price reference with no profit figures, so it is left out:
+ * accessories worth buying are on the opportunity grids already.
  */
 class ExportAll
 {
@@ -23,7 +25,6 @@ class ExportAll
         'ghostfrog_ebay_opportunities' => 'Opportunities',
         'ghostfrog_ebay_faulty_opportunities' => 'Faulty Opportunities',
         'ghostfrog_ebay_best_offer_opportunities' => 'Best Offer Opportunities',
-        'ghostfrog_ebay_accessories' => 'Accessories',
     ];
 
     private const PAGE_SIZE = 500;
@@ -40,27 +41,25 @@ class ExportAll
     public function write(): string
     {
         $sections = [];
-        $headers = ['Section'];
+        $headers = ['' => 'Section'];
         foreach (array_keys(self::SECTIONS) as $namespace) {
             // MetadataProvider reads select-column labels from the grid the Filter holds for the
             // namespace in the request, so use that same component instance.
             $this->request->setParams(['namespace' => $namespace]);
             $component = $this->filter->getComponent();
             $this->prepare($component);
-            $labels = $this->metadataProvider->getHeaders($component);
+            $fields = $this->metadataProvider->getFields($component);
             $sections[$namespace] = [
                 'component' => $component,
-                'fields' => $this->metadataProvider->getFields($component),
-                'labels' => $labels,
+                'fields' => $fields,
                 'options' => $this->metadataProvider->getOptions(),
             ];
-            foreach ($labels as $label) {
-                if (!in_array($label, $headers, true)) {
-                    $headers[] = $label;
-                }
+            foreach (array_combine($fields, $this->metadataProvider->getHeaders($component)) as $field => $label) {
+                $headers[$field] ??= $label;
             }
         }
-        $position = array_flip($headers);
+        $position = array_flip(array_keys($headers));
+        $headers = array_values($headers);
 
         $dir = $this->filesystem->getDirectoryWrite(DirectoryList::VAR_DIR);
         $dir->create('export');
@@ -88,8 +87,8 @@ class ExportAll
                     $values = $this->metadataProvider->getRowData($item, $section['fields'], $section['options']);
                     $row = array_fill(0, count($headers), '');
                     $row[0] = self::SECTIONS[$namespace];
-                    foreach ($section['labels'] as $i => $label) {
-                        $row[$position[$label]] = $values[$i];
+                    foreach ($section['fields'] as $i => $field) {
+                        $row[$position[$field]] = $values[$i];
                     }
                     $stream->writeCsv($row);
                 }

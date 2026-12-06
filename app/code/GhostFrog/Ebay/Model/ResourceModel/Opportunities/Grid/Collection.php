@@ -29,10 +29,12 @@ class Collection extends SearchResult
         parent::_initSelect();
         $this->getSelect()->where('main_table.eligible_until > UTC_TIMESTAMP()')
             ->where(Rows::shown('main_table'));
+        // Each listing shows on one grid only. One that meets target at its asking price belongs on
+        // Opportunities or Faulty, even when the seller takes offers; Best Offer holds only the listings that
+        // need an offer to meet target.
         if (static::BEST_OFFER) {
-            $this->getSelect()->where('main_table.best_offer = 1');
+            $this->getSelect()->where('main_table.best_offer = 1')->where('main_table.offer_only = 1');
         } else {
-            // Offer-only rows meet target only with a Best Offer, so they stay on the Best Offer grid.
             $this->getSelect()->where('main_table.offer_only = 0')->where(
                 'main_table.condition_grade ' . (static::FAULTY ? '=' : '<>') . ' ?',
                 Eligibility::FAULTY_GRADE

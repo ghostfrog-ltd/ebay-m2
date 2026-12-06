@@ -102,7 +102,7 @@ final class Picker
             ->where(Rows::shown('o'))
             ->where(self::checked());
         match ($list) {
-            'best_offer' => $select->where('o.best_offer = 1'),
+            'best_offer' => $select->where('o.best_offer = 1')->where('o.offer_only = 1'),
             'faulty' => $select->where('o.offer_only = 0')->where('o.condition_grade = ?', Eligibility::FAULTY_GRADE),
             default => $select->where('o.offer_only = 0')->where('o.condition_grade <> ?', Eligibility::FAULTY_GRADE),
         };

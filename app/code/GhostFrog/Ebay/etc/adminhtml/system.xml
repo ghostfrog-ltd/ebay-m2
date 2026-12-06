@@ -418,7 +418,7 @@
                 </field>
                 <field id="best_offer_discount_percent" translate="label comment" type="text" sortOrder="40" showInDefault="1">
                     <label>Best Offer Discount (%)</label>
-                    <comment>A Best Offer listing priced above the max buy still shows on the Best Offer list when an offer at the max buy is no more than this far below the asking price. Its profit and ROI are for that offer. 0 shows only listings that make target at the asking price.</comment>
+                    <comment>A Best Offer listing priced above the max buy still shows on the Best Offer list when an offer at the max buy is no more than this far below the asking price. Its profit and ROI are for that offer. A listing that already makes target at the asking price shows on Opportunities or Faulty instead. 0 leaves the Best Offer list empty.</comment>
                     <backend_model>GhostFrog\Ebay\Model\Comps\PriceSetting</backend_model>
                     <validate>required-entry validate-number validate-number-range number-range-0-100</validate>
                 </field>
