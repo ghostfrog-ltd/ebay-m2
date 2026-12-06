@@ -151,6 +151,42 @@
                 <label translate="true">Condition Grade</label>
             </settings>
         </column>
+        <column name="comp_count" sortOrder="111">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Comps</label>
+            </settings>
+        </column>
+        <column name="sold_median" sortOrder="112">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Sold Median (GBP)</label>
+            </settings>
+        </column>
+        <column name="max_safe_buy" sortOrder="113">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Max Safe Buy (GBP)</label>
+            </settings>
+        </column>
+        <column name="expected_profit" sortOrder="114">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Expected Profit (GBP)</label>
+            </settings>
+        </column>
+        <column name="expected_roi_percent" sortOrder="115">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Expected ROI %</label>
+            </settings>
+        </column>
+        <column name="verdict" sortOrder="116">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Verdict</label>
+            </settings>
+        </column>
         <actionsColumn name="actions" class="GhostFrog\Ebay\Ui\Component\Listing\Column\Actions" sortOrder="120">
             <settings>
                 <indexField>id</indexField>

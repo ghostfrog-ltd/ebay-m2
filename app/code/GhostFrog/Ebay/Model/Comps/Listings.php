@@ -109,6 +109,21 @@ final class Listings
         yield from $this->batches($select);
     }
 
+    /** The listings with these ids, whatever their status, with the fields a valuation needs. */
+    public function byIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        return $this->resource->getConnection()->fetchAll($this->select()->columns([
+            'sale_type' => 'a.sale_type',
+            'status' => 'a.status',
+            'price_bin_current' => 'a.price_bin_current',
+            'best_offer' => 'a.best_offer',
+            'is_accessory' => 'a.is_accessory',
+        ])->where('a.id IN (?)', $ids));
+    }
+
     public function liveSelect(bool $requireFresh = true): Select
     {
         $freshUntil = 'DATE_ADD(COALESCE(a.last_seen_at, a.first_seen), INTERVAL 24 HOUR)';
