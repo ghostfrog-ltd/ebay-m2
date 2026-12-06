@@ -85,7 +85,7 @@ class Collection extends SearchResult
                 // Not valued: no model key, or wording or a review that keeps it out of comps and opportunities.
                 $key = strtolower(trim((string)$item->getData('model_key')));
                 $item->setData('verdict', $key === '' || str_starts_with($key, 'unknown')
-                    ? (string)__('No model key') : (string)__('Not valued'));
+                    ? (string)__('No key') : (string)__('Not valued'));
                 continue;
             }
             $item->addData([

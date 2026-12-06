@@ -166,7 +166,7 @@
         <column name="max_safe_buy" sortOrder="130">
             <settings>
                 <sortable>false</sortable>
-                <label translate="true">Max Safe Buy</label>
+                <label translate="true">Max Buy</label>
             </settings>
         </column>
         <column name="expected_profit" sortOrder="140">
