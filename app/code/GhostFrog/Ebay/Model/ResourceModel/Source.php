@@ -18,7 +18,7 @@ use Throwable;
 
 /**
  * Admin access to collection sources. The enabled flag, scrape interval, profit and sold-comp minimums,
- * shipping cost and display colour are editable: the name is copied onto collected listings and the domain selects the search
+ * shipping cost, maximum buy price and display colour are editable: the name is copied onto collected listings and the domain selects the search
  * definition. A blank minimum or shipping cost falls back to the global Comps and Pricing setting.
  *
  * A disabled source pauses all of its listing work, not just collection. Workers apply
@@ -29,7 +29,7 @@ class Source
     public const TABLE = 'ghostfrog_ebay_sources';
     public const MIN_INTERVAL_MINUTES = 1;
     public const MAX_INTERVAL_MINUTES = 10080;
-    private const PRICING_FIELDS = ['min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'min_comps'];
+    private const PRICING_FIELDS = ['min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'max_buy_price', 'min_comps'];
     public const MAX_MIN_COMPS = 1000;
 
     public function __construct(
@@ -82,6 +82,28 @@ class Source
             $listingAlias,
             $db->quote(SourceSearches::getItemNeedsTitleKey() ?: [''])
         );
+    }
+
+    /**
+     * SQL condition that is false when the listing aliased $listingAlias costs more than its source's maximum
+     * buy price. $price is the SQL for the price paid, which defaults to the listing's current price.
+     */
+    public static function withinMaxBuy(ResourceConnection $resource, string $listingAlias = 'a', ?string $price = null): string
+    {
+        return sprintf(
+            'NOT EXISTS (SELECT 1 FROM %s AS gf_max_buy_source WHERE gf_max_buy_source.id = %s.source_id'
+            . ' AND gf_max_buy_source.max_buy_price IS NOT NULL AND %s > gf_max_buy_source.max_buy_price)',
+            $resource->getConnection()->quoteIdentifier($resource->getTableName(self::TABLE)),
+            $listingAlias,
+            $price ?? $listingAlias . '.price_current'
+        );
+    }
+
+    /** True when a listing row's price is over the source's maximum buy price in source_max_buy_price. */
+    public static function overMaxBuy(array $listing): bool
+    {
+        $max = $listing['source_max_buy_price'] ?? null;
+        return $max !== null && $max !== '' && (float)$listing['price_current'] > (float)$max;
     }
 
     /** Scalar subquery for the display colour of a listing's source, matched on source_id. */
@@ -151,6 +173,7 @@ class Source
             'min_roi_percent' => Pricing::TARGET_ROI,
             'shipping' => Pricing::SHIPPING,
             'selling_fee_percent' => Pricing::SELLING_FEE,
+            'max_buy_price' => 'max_buy_price',
             default => 'target_profit',
         };
         if (!Pricing::validSetting($value, $setting)) {
@@ -158,6 +181,7 @@ class Source
                 'min_roi_percent' => __('Enter a minimum ROI from 0 to %1%, or leave it blank.', (int)Pricing::MAX_ROI_PERCENT),
                 'shipping' => __('Enter a non-negative shipping cost in GBP, or leave it blank.'),
                 'selling_fee_percent' => __('Enter a selling fee from 0 to 100%, or leave it blank.'),
+                'max_buy_price' => __('Enter a non-negative maximum buy price in GBP, or leave it blank for no limit.'),
                 default => __('Enter a non-negative minimum profit in GBP, or leave it blank.'),
             });
         }
@@ -299,7 +323,7 @@ class Source
         $source = $db->fetchRow($db->select()
             ->from($this->resource->getTableName(self::TABLE), [
                 'id', 'name', 'domain', 'type', 'niche', 'base_url', 'enabled', 'scrape_interval_seconds',
-                'min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'min_comps', 'colour', 'last_scraped_at', 'created_at_utc', 'updated_at_utc',
+                'min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'max_buy_price', 'min_comps', 'colour', 'last_scraped_at', 'created_at_utc', 'updated_at_utc',
             ])
             ->where('id = ?', $id)
             ->forUpdate($lock));
@@ -315,7 +339,7 @@ class Source
             'enabled' => (int)$source['enabled'] === 1 ? 1 : 0,
             'scrape_interval_seconds' => (int)$source['scrape_interval_seconds'],
         ];
-        foreach (['min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent'] as $field) {
+        foreach (['min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'max_buy_price'] as $field) {
             $value = $source[$field] ?? null;
             $values[$field] = $value === null ? null : number_format((float)$value, 2, '.', '');
         }

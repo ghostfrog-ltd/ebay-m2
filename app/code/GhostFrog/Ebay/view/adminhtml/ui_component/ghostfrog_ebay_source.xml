@@ -122,6 +122,11 @@
                 <label translate="true">Selling Fee</label>
             </settings>
         </column>
+        <column name="max_buy_price" class="GhostFrog\Ebay\Ui\Component\Source\Column\Minimum" sortOrder="65">
+            <settings>
+                <label translate="true">Max Buy</label>
+            </settings>
+        </column>
         <column name="min_comps" sortOrder="66">
             <settings>
                 <filter>textRange</filter>

@@ -167,6 +167,32 @@ final class SourceTest extends TestCase
         );
     }
 
+    public function testWithinMaxBuyConditionComparesThePriceToTheSourceLimit(): void
+    {
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('quoteIdentifier')->willReturnCallback(static fn(string $name): string => "`$name`");
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($db);
+        $resource->method('getTableName')->willReturnArgument(0);
+
+        self::assertSame(
+            'NOT EXISTS (SELECT 1 FROM `ghostfrog_ebay_sources` AS gf_max_buy_source'
+            . ' WHERE gf_max_buy_source.id = listing.source_id AND gf_max_buy_source.max_buy_price IS NOT NULL'
+            . ' AND listing.price_current > gf_max_buy_source.max_buy_price)',
+            Source::withinMaxBuy($resource, 'listing')
+        );
+    }
+
+    public function testOverMaxBuyOnlyWhenALimitIsSetAndExceeded(): void
+    {
+        self::assertFalse(Source::overMaxBuy(['price_current' => '500']));
+        self::assertFalse(Source::overMaxBuy(['price_current' => '500', 'source_max_buy_price' => null]));
+        self::assertFalse(Source::overMaxBuy(['price_current' => '200.00', 'source_max_buy_price' => '200.00']));
+        self::assertTrue(Source::overMaxBuy(['price_current' => '200.01', 'source_max_buy_price' => '200.00']));
+        self::assertSame('150.00', Source::minimum('150', 'max_buy_price'));
+        self::assertNull(Source::minimum('', 'max_buy_price'));
+    }
+
     public function testNullEnabledIsTreatedAsDisabled(): void
     {
         $db = $this->connection($this->row(['enabled' => null]));
@@ -199,6 +225,7 @@ final class SourceTest extends TestCase
             'negative profit' => [static fn() => Source::minimum('-1', 'min_profit')],
             'three decimals' => [static fn() => Source::minimum('1.005', 'min_profit')],
             'roi over 1000' => [static fn() => Source::minimum('1001', 'min_roi_percent')],
+            'negative max buy' => [static fn() => Source::minimum('-5', 'max_buy_price')],
             'short hex' => [static fn() => Source::colour('#fff')],
             'named colour' => [static fn() => Source::colour('red')],
         ];

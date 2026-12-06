@@ -9,7 +9,7 @@ use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Ui\Component\Listing\Columns\Column;
 
-/** Shows a source's profit or ROI minimum, shipping cost or selling fee, or the global value it falls back to when blank. */
+/** Shows a source's profit or ROI minimum, shipping cost, selling fee or maximum buy price, or the global value it falls back to when blank. */
 class Minimum extends Column
 {
     public function __construct(
@@ -33,6 +33,13 @@ class Minimum extends Column
         };
         foreach ($dataSource['data']['items'] ?? [] as $index => $item) {
             $value = $item[$name] ?? null;
+            if ($name === 'max_buy_price') {
+                // No global fallback: blank means any price is shown.
+                $dataSource['data']['items'][$index][$name] = $value === null || $value === ''
+                    ? (string)__('No limit')
+                    : $this->format((float)$value, false);
+                continue;
+            }
             $dataSource['data']['items'][$index][$name] = $value === null || $value === ''
                 ? (string)__('%1 (global)', $this->format($global, $roi))
                 : $this->format((float)$value, $roi);

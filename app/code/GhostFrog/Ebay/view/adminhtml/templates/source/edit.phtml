@@ -168,6 +168,22 @@ $colour = (string)($source['colour'] ?? '');
                     </div>
                 </div>
             </div>
+            <div class="admin__field admin__field-wide">
+                <label class="admin__field-label" for="source-max-buy-price">
+                    <span><?= $escaper->escapeHtml(__('Maximum Buy Price (GBP)')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <input class="admin__control-text" type="number" id="source-max-buy-price"
+                           name="source[max_buy_price]" min="0" step="0.01"
+                           value="<?= $escaper->escapeHtmlAttr($minimum($source['max_buy_price'] ?? null)) ?>"
+                           aria-describedby="source-max-buy-price-note">
+                    <div class="admin__field-note" id="source-max-buy-price-note">
+                        <?= $escaper->escapeHtml(__(
+                            'Listings priced above this are left out of Listings and the opportunity grids. Leave blank for no limit.'
+                        )) ?>
+                    </div>
+                </div>
+            </div>
             <div class="admin__field admin__field-wide _required">
                 <label class="admin__field-label" for="source-min-comps">
                     <span><?= $escaper->escapeHtml(__('Minimum Sold Comps')) ?></span>

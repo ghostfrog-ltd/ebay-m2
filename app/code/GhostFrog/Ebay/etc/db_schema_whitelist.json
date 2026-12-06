@@ -549,7 +549,8 @@
             "shipping": true,
             "colour": true,
             "min_comps": true,
-            "selling_fee_percent": true
+            "selling_fee_percent": true,
+            "max_buy_price": true
         },
         "index": {
             "GHOSTFROG_EBAY_SOURCES_LAST_SCRAPED_AT": true

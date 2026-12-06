@@ -6,6 +6,7 @@ namespace GhostFrog\Ebay\Model\Opportunities;
 
 use GhostFrog\Ebay\Model\Comps\Listings;
 use GhostFrog\Ebay\Model\Comps\Valuation;
+use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Framework\App\ResourceConnection;
 
 /** Writes opportunity rows inside the caller's index transaction. */
@@ -87,7 +88,8 @@ final class Rows
                 }
             }
             foreach ($batch as $offset => $listing) {
-                if (self::collectionOnly($listing)) {
+                // Over the source's maximum buy price, or collection only: not a buy we want to see.
+                if (Source::overMaxBuy($listing) || self::collectionOnly($listing)) {
                     unset($batch[$offset]);
                 }
             }

@@ -748,6 +748,7 @@
         <column xsi:type="varchar" name="colour" nullable="true" length="7" comment="Display colour as #rrggbb"/>
         <column xsi:type="int" name="min_comps" nullable="false" unsigned="true" default="15" comment="Sold comps a model and grade needs before its listings are valued"/>
         <column xsi:type="decimal" name="selling_fee_percent" nullable="true" precision="5" scale="2" comment="Selling fee percent on resale, or null for the global setting"/>
+        <column xsi:type="decimal" name="max_buy_price" nullable="true" precision="12" scale="2" comment="Highest buy price in GBP a listing can have to be shown, or null for no limit"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="id"/>
         </constraint>

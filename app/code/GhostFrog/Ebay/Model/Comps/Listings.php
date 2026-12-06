@@ -161,6 +161,7 @@ final class Listings
                     'source_shipping' => 'shipping',
                     'source_min_comps' => 'min_comps',
                     'source_selling_fee_percent' => 'selling_fee_percent',
+                    'source_max_buy_price' => 'max_buy_price',
                 ]);
         foreach (Stage::cases() as $stage) {
             // A switched-off check no longer counts, so its old results neither grade nor exclude listings.

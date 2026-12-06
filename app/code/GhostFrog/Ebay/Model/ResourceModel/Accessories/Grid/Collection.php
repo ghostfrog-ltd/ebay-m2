@@ -89,7 +89,8 @@ class Collection extends SearchResult
             ->where('main_table.price_current > 0')
             ->where("main_table.sale_type = 'bin' OR (main_table.sale_type = 'both' AND main_table.price_bin_current > 0)")
             ->where("main_table.end_time > UTC_TIMESTAMP() OR (main_table.end_time IS NULL AND main_table.sale_type = 'bin')")
-            ->where(Source::activeListing($this->resourceConnection, 'main_table'));
+            ->where(Source::activeListing($this->resourceConnection, 'main_table'))
+            ->where(Source::withinMaxBuy($this->resourceConnection, 'main_table', (string)$price));
 
         foreach ([
             'platform' => $platform, 'kind' => $kind, 'price' => $price, 'sold_median' => $median,
