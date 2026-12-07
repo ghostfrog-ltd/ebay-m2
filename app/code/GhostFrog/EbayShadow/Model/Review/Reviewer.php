@@ -75,14 +75,23 @@ class Reviewer
         return $counts;
     }
 
-    /** Asks about one decision row and stores the answer, or the failure. */
+    /** Asks about one saved decision row and stores the answer, or the failure. */
     public function review(array $decision, int $now): void
     {
-        $photos = $this->photos((int)$decision['listing_id']);
-        $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
-            $this->compTitles($decision), array_column($photos, 'url'));
+        $row = $this->ask($decision, $now);
+        $this->store((int)$decision['decision_id'], $row);
+        if ($row['status'] !== self::OK) {
+            throw new RuntimeException((string)$row['error']);
+        }
+    }
+
+    /**
+     * Asks Claude about one decision row, saved or not yet saved, and returns the review row to store.
+     * Never throws: a failure comes back as a row whose status says why.
+     */
+    public function ask(array $decision, int $now): array
+    {
         $row = [
-            'decision_id' => (int)$decision['decision_id'],
             'pot_id' => (int)$decision['pot_id'],
             'listing_id' => (int)$decision['listing_id'],
             'prompt_version' => Prompt::VERSION,
@@ -92,25 +101,28 @@ class Reviewer
             'shadow_max_bid' => $decision['max_bid'],
             'shadow_resale' => $decision['predicted_resale'],
             'model' => $this->settings->model(),
-            'input' => json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            'input' => '{}',
             'reviewed_at' => gmdate('Y-m-d H:i:s', $now),
             'verdict' => null, 'claude_max_bid' => null, 'claude_resale' => null, 'confidence' => null,
             'reason' => null, 'red_flags' => null, 'response' => null, 'input_tokens' => null,
-            'output_tokens' => null, 'error' => null,
+            'output_tokens' => null, 'error' => null, 'status' => self::ERROR,
         ];
+        $fail = static fn (string $status, string $error): array =>
+            ['status' => $status, 'error' => mb_substr($error, 0, 255)] + $row;
         try {
+            $photos = $this->photos((int)$decision['listing_id']);
+            $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
+                $this->compTitles($decision), array_column($photos, 'url'));
+            $row['input'] = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
             $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema(),
                 array_map(static fn (array $photo): array => array_diff_key($photo, ['url' => true]), $photos));
         } catch (KeyRejectedException $error) {
-            $this->save(['status' => self::BAD_KEY, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             $this->keyAlert->rejected($error->getMessage());
-            throw $error;
+            return $fail(self::BAD_KEY, $error->getMessage());
         } catch (NoCreditException $error) {
-            $this->save(['status' => self::NO_CREDIT, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
-            throw $error;
-        } catch (RuntimeException $error) {
-            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
-            throw $error;
+            return $fail(self::NO_CREDIT, $error->getMessage());
+        } catch (Throwable $error) {
+            return $fail(self::ERROR, $error->getMessage());
         }
         $this->keyAlert->working();
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
@@ -118,10 +130,9 @@ class Reviewer
         try {
             $parsed = Prompt::parse($answer['text']);
         } catch (RuntimeException $error) {
-            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
-            throw $error;
+            return ['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row;
         }
-        $this->save([
+        return [
             'status' => self::OK,
             'verdict' => $parsed['verdict'],
             'claude_max_bid' => $parsed['max_bid'],
@@ -129,7 +140,27 @@ class Reviewer
             'confidence' => $parsed['confidence'],
             'reason' => $parsed['reason'],
             'red_flags' => json_encode($parsed['red_flags'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-        ] + $row);
+        ] + $row;
+    }
+
+    /** Stores a review row from ask() against its decision. */
+    public function store(int $decisionId, array $row): void
+    {
+        $this->save(['decision_id' => $decisionId] + $row);
+    }
+
+    /**
+     * Claude's earlier answer for this pot and listing, so a listing shadow keeps re-evaluating is asked once.
+     * Only a real answer counts; after a failure the next run asks again.
+     */
+    public function earlierAnswer(int $potId, int $listingId): ?array
+    {
+        $db = $this->resource->getConnection();
+        $row = $db->fetchRow($db->select()->from($this->resource->getTableName(self::TABLE))
+            ->where('pot_id = ?', $potId)->where('listing_id = ?', $listingId)
+            ->where('prompt_version = ?', Prompt::VERSION)->where('status = ?', self::OK)
+            ->order('review_id DESC')->limit(1));
+        return $row ?: null;
     }
 
     /** One row per decision and prompt version; asking again (by hand) overwrites it. */

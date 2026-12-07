@@ -16,7 +16,9 @@ use GhostFrog\EbayShadow\Model\Engine\Statistics;
 use GhostFrog\EbayShadow\Model\Extraction\Extractor;
 use GhostFrog\EbayShadow\Model\Extraction\Schema;
 use GhostFrog\EbayShadow\Model\Extraction\Store as Extractions;
+use GhostFrog\EbayShadow\Model\Review\Gate;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
+use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
 use Magento\Framework\App\ResourceConnection;
 use Throwable;
 
@@ -50,7 +52,8 @@ class Decisions
         private readonly Extractions $extractions,
         private readonly Extractor $extractor,
         private readonly Alerts $alerts,
-        private readonly Reviewer $reviewer
+        private readonly Reviewer $reviewer,
+        private readonly ReviewSettings $review
     ) {
     }
 
@@ -80,8 +83,10 @@ class Decisions
         $capital = (float)$pot['starting_capital'];
         $this->cash->ensureCapital($potId, $capital, (string)$pot['start_date']);
         $settings = $this->settings->resolve($pot['overrides'] ?? null);
+        $mustAgree = $this->review->mustAgree();
         $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $capital,
-            'pot/name' => (string)$pot['name']];
+            'pot/name' => (string)$pot['name'], 'claude/must_agree' => $mustAgree,
+            'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer()];
 
         $db = $this->resource->getConnection();
         $existing = $listings === [] ? [] : $db->fetchAssoc($db->select()
@@ -110,6 +115,21 @@ class Decisions
         $selected = Selector::select($passing, $free, $capital, $settings['capital/max_item_percent'],
             $settings['capital/max_category_percent'], $this->committedByCategory($potId));
 
+        // Claude is asked before anything is saved, so a bid it rejects is never placed.
+        $reviews = [];
+        if ($mustAgree) {
+            foreach ($selected as $id => $choice) {
+                if ($choice['outcome'] !== Selector::BOUGHT) {
+                    continue;
+                }
+                [$selected[$id], $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
+                    $choice, $snapshot, $now);
+                if ($fresh !== null) {
+                    $reviews[$id] = $fresh;
+                }
+            }
+        }
+
         $counts = ['candidates' => count($evaluated), 'bought' => 0, 'no_cash' => 0, 'free_cash' => $free];
         $bought = [];
         $boughtIds = [];
@@ -123,6 +143,9 @@ class Decisions
                 $choice = $selected[$id] ?? ['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']];
                 $decisionId = $this->saveDecision($potId, $runId, $listings[$id], $evaluation, $choice, $snapshot,
                     $existing[$id] ?? null, $now);
+                if (isset($reviews[$id])) {
+                    $this->reviewer->store($decisionId, $reviews[$id]);
+                }
                 if ($choice['reason'] === 'no_cash') {
                     ++$counts['no_cash'];
                 }
@@ -142,8 +165,10 @@ class Decisions
             throw $error;
         }
 
-        // The bids are committed, so Claude's second opinion is recorded only; it cannot change them.
-        $this->reviewer->reviewBids($boughtIds, $now);
+        if (!$mustAgree) {
+            // The bids are committed, so Claude's second opinion is recorded only; it cannot change them.
+            $this->reviewer->reviewBids($boughtIds, $now);
+        }
 
         if ($settings['alerts/slack_on_buy']) {
             foreach ($bought as $buy) {
@@ -311,11 +336,60 @@ class Decisions
         return $committed;
     }
 
+    /**
+     * Asks Claude about a bid shadow wants to place, or reuses its earlier answer for this listing, and applies
+     * the gate: no bid unless Claude also says bid, and never above Claude's max bid.
+     *
+     * @return array{0: array, 1: array, 2: ?array} The choice and evaluation to save, and a new review row to
+     *     store once the decision has its ID (null when an earlier answer was reused).
+     */
+    private function askClaude(int $potId, array $listing, array $evaluation, array $choice, array $snapshot,
+        int $now): array
+    {
+        $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id']);
+        $fresh = null;
+        if ($review === null) {
+            $review = $fresh = $this->reviewer->ask(
+                $this->decisionRow($potId, null, $listing, $evaluation, $choice, $snapshot, $now), $now);
+        }
+        $gate = Gate::decide($review, (float)$evaluation['max_bid'], (float)$evaluation['expected_price'],
+            (bool)$snapshot['claude/bid_without_answer']);
+        $evaluation['claude'] = [
+            'status' => $review['status'], 'verdict' => $review['verdict'], 'claude_max_bid' => $review['claude_max_bid'],
+            'shadow_max_bid' => $evaluation['max_bid'], 'reason' => $review['reason'], 'gate' => $gate,
+        ];
+        if (!$gate['bid']) {
+            return [['outcome' => Selector::SKIPPED, 'reason' => $gate['reason']], $evaluation, $fresh];
+        }
+        if ($gate['max_bid'] < $evaluation['max_bid']) {
+            $evaluation['max_bid'] = $gate['max_bid'];
+            $evaluation['reserve'] = round($gate['max_bid'] + $this->pricing->buyerProtection($gate['max_bid'])
+                + (float)$evaluation['costs']['inbound_postage'], 2);
+        }
+        return [$choice, $evaluation, $fresh];
+    }
+
     private function saveDecision(int $potId, int $runId, array $listing, array $evaluation, array $choice,
         array $snapshot, ?array $existing, int $now): int
     {
         $db = $this->resource->getConnection();
         $table = $this->resource->getTableName(self::TABLE);
+        $row = $this->decisionRow($potId, $runId, $listing, $evaluation, $choice, $snapshot, $now);
+        if ($existing === null) {
+            $db->insert($table, $row);
+            return (int)$db->lastInsertId();
+        }
+        // Only a skipped row is re-evaluated; the guard keeps a bought decision final.
+        $db->update($table, $row + ['evaluations' => (int)$existing['evaluations'] + 1], [
+            'decision_id = ?' => (int)$existing['decision_id'], 'outcome = ?' => Selector::SKIPPED,
+        ]);
+        return (int)$existing['decision_id'];
+    }
+
+    /** The decision row as stored, also used to ask Claude before it is saved. */
+    private function decisionRow(int $potId, ?int $runId, array $listing, array $evaluation, array $choice,
+        array $snapshot, int $now): array
+    {
         $evidence = [
             'listing' => $listing,
             'grade_confidence' => $evaluation['grade_confidence'],
@@ -326,8 +400,9 @@ class Decisions
             'costs' => $evaluation['costs'],
             'reserve' => $evaluation['reserve'],
             'evaluation_reason' => $evaluation['reason'],
+            'claude' => $evaluation['claude'] ?? null,
         ];
-        $row = [
+        return [
             'pot_id' => $potId,
             'listing_id' => (int)$listing['listing_id'],
             'external_id' => $listing['external_id'],
@@ -355,15 +430,6 @@ class Decisions
             'settings_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
             'evidence' => json_encode($evidence, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
         ];
-        if ($existing === null) {
-            $db->insert($table, $row);
-            return (int)$db->lastInsertId();
-        }
-        // Only a skipped row is re-evaluated; the guard keeps a bought decision final.
-        $db->update($table, $row + ['evaluations' => (int)$existing['evaluations'] + 1], [
-            'decision_id = ?' => (int)$existing['decision_id'], 'outcome = ?' => Selector::SKIPPED,
-        ]);
-        return (int)$existing['decision_id'];
     }
 
     private function openItem(int $potId, int $decisionId, array $listing, array $evaluation, int $now): bool

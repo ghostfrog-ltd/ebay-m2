@@ -14,7 +14,7 @@ class Codes implements OptionSourceInterface
         'reason' => [
             'bought', 'no_cash', 'below_profit', 'below_roi', 'low_confidence', 'few_comparables', 'category_cap',
             'item_cap', 'stale_price', 'already_held', 'review_needed', 'extraction_pending', 'extracted_risk',
-            'faulty_excluded', 'category_disabled',
+            'faulty_excluded', 'category_disabled', 'claude_skip', 'claude_price', 'claude_no_answer',
         ],
         'stage' => [
             'bidding', 'lost', 'void', 'inbound', 'received', 'listed', 'outbound', 'paid_out', 'banked', 'written_off',

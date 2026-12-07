@@ -218,7 +218,7 @@
             </group>
             <group id="claude" translate="label comment" sortOrder="97" showInDefault="1">
                 <label>Claude Second Opinion</label>
-                <comment>When shadow decides to bid, asks Claude whether it looks like a good deal and stores the question and answer for grading. Watch only: it never changes or stops a bid.</comment>
+                <comment>When shadow wants to bid, asks Claude (with the seller's photos) whether it looks like a good deal, and stores the question and answer.</comment>
                 <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1">
                     <label>Enable</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -227,6 +227,19 @@
                     <label>Anthropic API Key</label>
                     <comment>From platform.claude.com, in the Console organisation linked to your Max plan. With no card and auto-reload off, calls simply stop when the monthly credit runs out.</comment>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="must_agree" translate="label comment" type="select" sortOrder="24" showInDefault="1">
+                    <label>Claude Must Agree Before Shadow Bids</label>
+                    <comment>Yes: Claude is asked first, and shadow bids only if Claude says bid, never above Claude's max bid. No: shadow bids on its own and Claude's answer is only recorded.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="without_answer" translate="label comment" type="select" sortOrder="26" showInDefault="1">
+                    <label>If Claude Cannot Answer</label>
+                    <comment>When the call fails, the credit has run out or the key is rejected.</comment>
+                    <source_model>GhostFrog\EbayShadow\Model\Config\Source\WithoutAnswer</source_model>
+                    <depends>
+                        <field id="must_agree">1</field>
+                    </depends>
                 </field>
                 <field id="model" translate="label" type="text" sortOrder="30" showInDefault="1">
                     <label>Model</label>

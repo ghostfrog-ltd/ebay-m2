@@ -152,6 +152,12 @@ class DecisionView extends Template
                 . self::risks($evidence['extraction']['fields'] ?? []) . '.',
             'review_needed' => 'The description check was unclear or unsure, so it needs a human look.',
             'category_disabled' => 'This category is switched off in Shadow settings.',
+            'claude_skip' => 'Shadow wanted to bid up to ' . $money($decision['max_bid'] ?? ($evidence['claude']['shadow_max_bid'] ?? null))
+                . ', but Claude said skip: ' . ($evidence['claude']['reason'] ?? 'see Claude Reviews') . '.',
+            'claude_price' => sprintf('Claude would only pay up to %s, below the expected winning price of %s.',
+                $money($evidence['claude']['claude_max_bid'] ?? null), $money($decision['expected_price'])),
+            'claude_no_answer' => 'Claude could not be asked (' . ($evidence['claude']['status'] ?? 'error')
+                . '), and Shadow is set not to bid without Claude\'s answer.',
             default => 'Skipped: ' . $reason . '.',
         };
         return ['Shadow skipped this listing. ' . $why];
