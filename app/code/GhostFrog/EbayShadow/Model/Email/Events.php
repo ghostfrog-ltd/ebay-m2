@@ -6,6 +6,8 @@ namespace GhostFrog\EbayShadow\Model\Email;
 
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\ForwardSales;
+use GhostFrog\EbayShadow\Model\Review\Prompt;
+use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use GhostFrog\EbayShadow\Model\Sales;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Sql\Expression;
@@ -112,6 +114,11 @@ class Events
                 ['sale_method' => 'method', 'sell_price', 'realised_profit'])
             ->join(['p' => $this->resource->getTableName('ghostfrog_ebayshadow_pot')], 'p.pot_id = i.pot_id',
                 ['pot_name' => 'name'])
+            ->joinLeft(['r' => $this->resource->getTableName(Reviewer::TABLE)],
+                $db->quoteInto('r.decision_id = i.decision_id AND r.prompt_version = ?', Prompt::VERSION), [
+                    'claude_status' => 'status', 'claude_verdict' => 'verdict', 'claude_max_bid' => 'claude_max_bid',
+                    'claude_reason' => 'reason', 'claude_flags' => 'red_flags', 'claude_attempts' => 'attempts',
+                ])
             ->order('i.item_id ASC');
         if ($stages !== null) {
             $select->where('i.stage IN (?)', $stages);

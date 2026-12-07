@@ -238,4 +238,45 @@
             <column name="event_key"/>
         </constraint>
     </table>
+    <table name="ghostfrog_ebayshadow_review" resource="default" engine="innodb"
+           comment="Claude's second opinion on a shadow buy or near miss, stored for grading later">
+        <column xsi:type="bigint" name="review_id" unsigned="true" nullable="false" identity="true" comment="Review ID"/>
+        <column xsi:type="bigint" name="decision_id" unsigned="true" nullable="false" comment="Decision ID"/>
+        <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
+        <column xsi:type="varchar" name="prompt_version" nullable="false" length="32" comment="Prompt version"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="bought or near_miss"/>
+        <column xsi:type="varchar" name="shadow_reason" nullable="false" length="32" comment="Shadow reason code at review"/>
+        <column xsi:type="decimal" name="price_at_review" nullable="true" precision="12" scale="2" comment="Auction price sent"/>
+        <column xsi:type="decimal" name="shadow_max_bid" nullable="true" precision="12" scale="2" comment="Shadow max bid sent"/>
+        <column xsi:type="decimal" name="shadow_resale" nullable="true" precision="12" scale="2" comment="Shadow predicted resale sent"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" comment="ok, error or no_credit"/>
+        <column xsi:type="varchar" name="verdict" nullable="true" length="8" comment="bid or skip"/>
+        <column xsi:type="decimal" name="claude_max_bid" nullable="true" precision="12" scale="2" comment="Claude's max bid; 0 when skip"/>
+        <column xsi:type="decimal" name="claude_resale" nullable="true" precision="12" scale="2" comment="Claude's own resale estimate"/>
+        <column xsi:type="decimal" name="confidence" nullable="true" precision="5" scale="3" comment="Claude's confidence 0-1"/>
+        <column xsi:type="text" name="reason" nullable="true" comment="Claude's short reason"/>
+        <column xsi:type="json" name="red_flags" nullable="true" comment="Claude's red flags"/>
+        <column xsi:type="varchar" name="model" nullable="false" length="64" comment="Model that answered"/>
+        <column xsi:type="json" name="input" nullable="false" comment="Exactly what was sent"/>
+        <column xsi:type="mediumtext" name="response" nullable="true" comment="Raw response text"/>
+        <column xsi:type="int" name="input_tokens" nullable="true" comment="Input tokens"/>
+        <column xsi:type="int" name="output_tokens" nullable="true" comment="Output tokens"/>
+        <column xsi:type="varchar" name="error" nullable="true" length="255" comment="Last error"/>
+        <column xsi:type="int" name="attempts" nullable="false" default="1" comment="Attempts"/>
+        <column xsi:type="datetime" name="reviewed_at" nullable="false" on_update="false" comment="Reviewed at UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="review_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_PROMPT_VERSION">
+            <column name="decision_id"/>
+            <column name="prompt_version"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_DECISION_DECISION_ID"
+                    table="ghostfrog_ebayshadow_review" column="decision_id"
+                    referenceTable="ghostfrog_ebayshadow_decision" referenceColumn="decision_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_EBAYSHADOW_REVIEW_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
 </schema>

@@ -199,5 +199,42 @@
         "constraint": {
             "PRIMARY": true
         }
+    },
+    "ghostfrog_ebayshadow_review": {
+        "column": {
+            "review_id": true,
+            "decision_id": true,
+            "pot_id": true,
+            "listing_id": true,
+            "prompt_version": true,
+            "kind": true,
+            "shadow_reason": true,
+            "price_at_review": true,
+            "shadow_max_bid": true,
+            "shadow_resale": true,
+            "status": true,
+            "verdict": true,
+            "claude_max_bid": true,
+            "claude_resale": true,
+            "confidence": true,
+            "reason": true,
+            "red_flags": true,
+            "model": true,
+            "input": true,
+            "response": true,
+            "input_tokens": true,
+            "output_tokens": true,
+            "error": true,
+            "attempts": true,
+            "reviewed_at": true
+        },
+        "index": {
+            "GHOSTFROG_EBAYSHADOW_REVIEW_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_PROMPT_VERSION": true,
+            "GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_DECISION_DECISION_ID": true
+        }
     }
 }

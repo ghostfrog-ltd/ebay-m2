@@ -75,6 +75,15 @@ large:9.00</postage>
                 <hourly_end_hour>23</hourly_end_hour>
                 <recipients></recipients>
             </email>
+            <claude>
+                <enabled>0</enabled>
+                <api_key></api_key>
+                <model>claude-opus-5-5</model>
+                <effort>medium</effort>
+                <near_misses>1</near_misses>
+                <batch>10</batch>
+                <timeout>120</timeout>
+            </claude>
         </ghostfrog_ebayshadow>
     </default>
 </config>

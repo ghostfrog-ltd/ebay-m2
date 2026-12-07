@@ -7,6 +7,7 @@
             <argument name="extractor" xsi:type="object">GhostFrog\EbayShadow\Model\Extraction\Extractor\Proxy</argument>
             <argument name="decisions" xsi:type="object">GhostFrog\EbayShadow\Model\Decisions\Proxy</argument>
             <argument name="advance" xsi:type="object">GhostFrog\EbayShadow\Model\Advance\Proxy</argument>
+            <argument name="reviewer" xsi:type="object">GhostFrog\EbayShadow\Model\Review\Reviewer\Proxy</argument>
         </arguments>
     </type>
     <type name="GhostFrog\EbayShadow\Console\Command\CreatePot">

@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Test\Unit\Model\Review;
+
+use GhostFrog\EbayShadow\Model\Review\ClaudeClient;
+use GhostFrog\EbayShadow\Model\Review\Prompt;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+final class PromptTest extends TestCase
+{
+    private static function decision(array $overrides = []): array
+    {
+        return $overrides + [
+            'decision_id' => 1, 'pot_id' => 1, 'listing_id' => 10, 'title' => 'iPhone 14 Pro 128GB',
+            'url' => 'https://example.test/1', 'category' => 'phones', 'model_key' => 'iphone-14-pro-128',
+            'condition_grade' => 'B', 'grade_confidence' => '0.900', 'current_price' => '200.00',
+            'expected_price' => '205.00', 'max_bid' => '240.00', 'predicted_resale' => '330.00',
+            'cautious_profit' => '40.00', 'roi_percent' => '18.00', 'outcome' => 'bought', 'reason' => 'bought',
+            'auction_end_at' => '2026-12-07 21:00:00',
+            'settings_snapshot' => json_encode(['sell/statistic' => 'median', 'capital/min_cautious_profit' => 10.0]),
+            'evidence' => json_encode([
+                'listing' => ['bids_count' => 3, 'shipping' => 4.5],
+                'extraction' => ['fields' => ['main_item_included' => true]],
+                'prior_sales' => ['rows' => [[5, 320.0, '2026-11-01 10:00:00'], [6, 340.0, '2026-11-20 10:00:00']]],
+                'days_to_sell' => 6, 'costs' => ['net' => 280.0],
+            ]),
+        ];
+    }
+
+    public function testInputCarriesListingCompsAndBotView(): void
+    {
+        $input = Prompt::input(self::decision(), ['description' => 'Works fine'], [5 => 'iPhone 14 Pro 128GB Black']);
+        self::assertSame('iPhone 14 Pro 128GB', $input['listing']['title']);
+        self::assertSame(3, $input['listing']['bids']);
+        self::assertSame(['description' => 'Works fine'], $input['listing']['text']);
+        self::assertSame(2, $input['comparables']['count']);
+        self::assertSame(['title' => 'iPhone 14 Pro 128GB Black', 'sold_for' => 320.0, 'ended' => '2026-11-01'],
+            $input['comparables']['sales'][0]);
+        self::assertNull($input['comparables']['sales'][1]['title']);
+        self::assertSame('bid', $input['bot']['decision']);
+        self::assertSame(240.0, $input['bot']['max_bid']);
+        self::assertStringContainsString('chosen to bid', Prompt::question($input));
+    }
+
+    public function testNearMissAsksWithTheSkipReason(): void
+    {
+        $input = Prompt::input(self::decision(['outcome' => 'skipped', 'reason' => 'below_profit', 'max_bid' => null]),
+            null, []);
+        self::assertSame('skip', $input['bot']['decision']);
+        self::assertNull($input['bot']['max_bid']);
+        self::assertStringContainsString('skipped this listing (below_profit)', Prompt::question($input));
+    }
+
+    public function testParseCleansTheAnswer(): void
+    {
+        $answer = Prompt::parse(json_encode(['verdict' => 'skip', 'max_bid' => 150, 'resale_estimate' => 300.456,
+            'confidence' => 1.4, 'reason' => ' Box only. ', 'red_flags' => ['box only', ' ']]));
+        self::assertSame(['verdict' => 'skip', 'max_bid' => 0.0, 'resale_estimate' => 300.46, 'confidence' => 1.0,
+            'reason' => 'Box only.', 'red_flags' => ['box only']], $answer);
+    }
+
+    public function testParseRejectsBadAnswers(): void
+    {
+        foreach (['not json', '{"verdict":"maybe"}', '{"verdict":"bid","max_bid":"lots"}'] as $text) {
+            try {
+                Prompt::parse($text);
+                self::fail("Accepted: $text");
+            } catch (RuntimeException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testNoCreditDetection(): void
+    {
+        self::assertTrue(ClaudeClient::isNoCredit(400, 'Your credit balance is too low to access the Anthropic API.'));
+        self::assertTrue(ClaudeClient::isNoCredit(402, 'billing'));
+        self::assertTrue(ClaudeClient::isNoCredit(429, 'Workspace spend limit reached'));
+        self::assertFalse(ClaudeClient::isNoCredit(429, 'Rate limited'));
+        self::assertFalse(ClaudeClient::isNoCredit(500, 'Overloaded'));
+    }
+}

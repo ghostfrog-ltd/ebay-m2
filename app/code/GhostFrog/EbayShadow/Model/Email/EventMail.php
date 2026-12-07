@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Model\Email;
 
 use GhostFrog\Ebay\Model\HotPicks\Mailer;
+use GhostFrog\EbayShadow\Model\Review\Reviewer;
+use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
 use Magento\Framework\FlagManager;
 
 /**
@@ -18,6 +20,9 @@ class EventMail
 {
     public const SEEDED_FLAG = 'ghostfrog_ebayshadow_event_email_seeded';
 
+    /** How long a new bid email waits for Claude's second opinion before going without it. */
+    public const CLAUDE_WAIT_SECONDS = 600;
+
     private const ORDER = [Events::BID, Events::WON, Events::LOST, Events::VOID, Events::SOLD, Events::STALE,
         Events::WRITTEN_OFF];
 
@@ -26,7 +31,8 @@ class EventMail
         private readonly EmailSettings $settings,
         private readonly Format $format,
         private readonly Mailer $mailer,
-        private readonly FlagManager $flags
+        private readonly FlagManager $flags,
+        private readonly ReviewSettings $review
     ) {
     }
 
@@ -34,6 +40,11 @@ class EventMail
     public function send(): int
     {
         $events = $this->events->unsent();
+        if ($this->review->enabled()) {
+            $now = time();
+            $events = array_values(array_filter($events,
+                static fn (array $e): bool => !self::awaitingClaude($e, $now)));
+        }
         if ($events === []) {
             $this->flags->saveFlag(self::SEEDED_FLAG, 1);
             return 0;
@@ -50,6 +61,40 @@ class EventMail
             $this->text($events));
         $this->events->markSent($events);
         return count($events);
+    }
+
+    /** A bid whose second opinion is still being asked for, within the wait. Pure, for tests. */
+    public static function awaitingClaude(array $event, int $now): bool
+    {
+        if ($event['type'] !== Events::BID) {
+            return false;
+        }
+        $item = $event['item'];
+        $status = $item['claude_status'] ?? null;
+        $retrying = $status === Reviewer::ERROR && (int)($item['claude_attempts'] ?? 0) < Reviewer::MAX_ATTEMPTS;
+        if ($status !== null && !$retrying) {
+            return false;
+        }
+        $decided = strtotime(($item['decided_at'] ?? '') . ' UTC') ?: 0;
+        return $now - $decided < self::CLAUDE_WAIT_SECONDS;
+    }
+
+    /** Claude's second opinion on a bid, in one line, or null when there is none. Pure, for tests. */
+    public static function claudeLine(array $item): ?string
+    {
+        $status = $item['claude_status'] ?? null;
+        if ($status === null) {
+            return null;
+        }
+        if ($status !== Reviewer::OK) {
+            return $status === Reviewer::NO_CREDIT ? 'Claude: not asked, API credit used up.' : 'Claude: no answer.';
+        }
+        $flags = json_decode((string)($item['claude_flags'] ?? '[]'), true);
+        $flags = is_array($flags) && $flags !== [] ? ' Red flags: ' . implode('; ', $flags) . '.' : '';
+        $verdict = $item['claude_verdict'] === 'bid'
+            ? 'would bid up to ' . Format::money($item['claude_max_bid'])
+            : 'would skip';
+        return rtrim('Claude ' . $verdict . '. ' . trim((string)$item['claude_reason'])) . $flags;
     }
 
     /** @param list<array{type: string, item: array}> $events */
@@ -86,11 +131,12 @@ class EventMail
         $profitLine = sprintf('Expected resale %s, cautious profit %s', $m($i['predicted_resale']),
             $m($i['cautious_profit']));
         return match ($event['type']) {
-            Events::BID => ['bid up to ' . $m($i['max_bid']), [
+            Events::BID => ['bid up to ' . $m($i['max_bid']), array_values(array_filter([
                 sprintf('Bid up to %s. Current price %s, ends %s.', $m($i['max_bid']), $m($i['current_price']),
                     $this->format->when($i['auction_end_at'], true)),
                 $profitLine . sprintf(', grade %s, %d sold comps.', $i['condition_grade'] ?: '?', (int)$i['comp_count']),
-            ]],
+                self::claudeLine($i),
+            ]))],
             Events::WON => ['won at ' . $m($i['price_paid']), [
                 sprintf('Won at %s (%s with postage and buyer protection).', $m($i['price_paid']), $m($i['buy_cost'])),
                 $profitLine . sprintf(', expected to sell by %s.', $this->format->when($i['planned_sold_at'])),

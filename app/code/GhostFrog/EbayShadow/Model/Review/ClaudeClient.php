@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayShadow\Model\Review;
+
+use Anthropic\Client;
+use Anthropic\Core\Exceptions\APIStatusException;
+use Anthropic\Core\Exceptions\PaymentRequiredException;
+use GuzzleHttp\Client as Guzzle;
+use RuntimeException;
+
+/**
+ * Asks Claude one question through the Anthropic API and returns its JSON answer as text.
+ *
+ * Runs on the Console organisation's prepaid credit. When that runs out the API refuses the call, and this
+ * throws NoCreditException so the caller can stop asking until later instead of retrying every minute.
+ */
+class ClaudeClient
+{
+    public function __construct(private readonly ReviewSettings $settings)
+    {
+    }
+
+    /**
+     * @return array{text: string, model: string, input_tokens: int, output_tokens: int}
+     * @throws NoCreditException When the credit has run out or a spend limit is reached.
+     * @throws RuntimeException On any other failure.
+     */
+    public function ask(string $system, string $question, array $schema): array
+    {
+        $client = new Client(apiKey: $this->settings->apiKey(), requestOptions: [
+            'transporter' => new Guzzle(['timeout' => $this->settings->timeout(), 'connect_timeout' => 10]),
+            'maxRetries' => 2,
+        ]);
+        try {
+            $message = $client->beta->messages->create(
+                maxTokens: 16000,
+                messages: [['role' => 'user', 'content' => $question]],
+                model: $this->settings->model(),
+                // If the model declines, the API retries on a fallback model instead of returning nothing.
+                fallbacks: 'default',
+                outputConfig: [
+                    'effort' => $this->settings->effort(),
+                    'format' => ['type' => 'json_schema', 'schema' => $schema],
+                ],
+                system: $system,
+                betas: ['server-side-fallback-2026-07-01'],
+            );
+        } catch (PaymentRequiredException $error) {
+            throw new NoCreditException($error->getMessage(), 0, $error);
+        } catch (APIStatusException $error) {
+            if (self::isNoCredit($error->status, $error->getMessage())) {
+                throw new NoCreditException($error->getMessage(), 0, $error);
+            }
+            throw new RuntimeException('Claude API error ' . ($error->status ?? '?') . ': ' . $error->getMessage(),
+                0, $error);
+        } catch (\Throwable $error) {
+            throw new RuntimeException('Claude API call failed: ' . $error->getMessage(), 0, $error);
+        }
+
+        if ($message->stopReason === 'refusal') {
+            throw new RuntimeException('Claude declined to answer.');
+        }
+        if ($message->stopReason === 'max_tokens') {
+            throw new RuntimeException('Claude ran out of output tokens.');
+        }
+        $text = null;
+        foreach ($message->content as $block) {
+            if ($block->type === 'text') {
+                $text = $block->text;
+                break;
+            }
+        }
+        if ($text === null) {
+            throw new RuntimeException('Claude returned no text.');
+        }
+        return [
+            'text' => $text,
+            'model' => $message->model,
+            'input_tokens' => $message->usage->inputTokens,
+            'output_tokens' => $message->usage->outputTokens,
+        ];
+    }
+
+    /** Out of credit shows as "credit balance is too low"; a spend limit as a 429 with that wording. */
+    public static function isNoCredit(?int $status, string $message): bool
+    {
+        $message = strtolower($message);
+        return $status === 402 || str_contains($message, 'credit balance')
+            || ($status === 429 && str_contains($message, 'spend limit'));
+    }
+}

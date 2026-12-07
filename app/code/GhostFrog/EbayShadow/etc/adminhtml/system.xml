@@ -216,6 +216,38 @@
                     <comment>Comma-separated. Empty uses the Hot Picks recipients. Sent through the SMTP server under Ebay → Email Alerts.</comment>
                 </field>
             </group>
+            <group id="claude" translate="label comment" sortOrder="97" showInDefault="1">
+                <label>Claude Second Opinion</label>
+                <comment>Asks Claude whether each shadow buy (and each near miss) looks like a good deal and stores the answer for grading. Watch only: it never changes what shadow bids.</comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="20" showInDefault="1">
+                    <label>Anthropic API Key</label>
+                    <comment>From platform.claude.com, in the Console organisation linked to your Max plan. With no card and auto-reload off, calls simply stop when the monthly credit runs out.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="model" translate="label" type="text" sortOrder="30" showInDefault="1">
+                    <label>Model</label>
+                </field>
+                <field id="effort" translate="label comment" type="select" sortOrder="40" showInDefault="1">
+                    <label>Effort</label>
+                    <comment>How hard Claude thinks. Higher costs more credit.</comment>
+                    <source_model>GhostFrog\EbayShadow\Model\Config\Source\Effort</source_model>
+                </field>
+                <field id="near_misses" translate="label comment" type="select" sortOrder="50" showInDefault="1">
+                    <label>Also Ask About Near Misses</label>
+                    <comment>Listings shadow skipped only on profit, ROI or item size, so there is more to grade.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="batch" translate="label" type="text" sortOrder="60" showInDefault="1">
+                    <label>Reviews per Run</label>
+                </field>
+                <field id="timeout" translate="label" type="text" sortOrder="70" showInDefault="1">
+                    <label>Timeout Seconds</label>
+                </field>
+            </group>
         </section>
     </system>
 </config>

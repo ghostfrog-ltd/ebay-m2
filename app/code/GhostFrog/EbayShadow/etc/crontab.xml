@@ -8,6 +8,9 @@
         <job name="ghostfrog_ebayshadow_decide" instance="GhostFrog\EbayShadow\Cron\Decide" method="execute">
             <schedule>*/5 * * * *</schedule>
         </job>
+        <job name="ghostfrog_ebayshadow_review" instance="GhostFrog\EbayShadow\Cron\Review" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
         <job name="ghostfrog_ebayshadow_advance" instance="GhostFrog\EbayShadow\Cron\Advance" method="execute">
             <schedule>7,22,37,52 * * * *</schedule>
         </job>
