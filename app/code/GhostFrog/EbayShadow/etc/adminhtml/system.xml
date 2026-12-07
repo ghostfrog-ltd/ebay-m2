@@ -218,7 +218,7 @@
             </group>
             <group id="claude" translate="label comment" sortOrder="97" showInDefault="1">
                 <label>Claude Second Opinion</label>
-                <comment>Asks Claude whether each shadow buy (and each near miss) looks like a good deal and stores the answer for grading. Watch only: it never changes what shadow bids.</comment>
+                <comment>When shadow decides to bid, asks Claude whether it looks like a good deal and stores the question and answer for grading. Watch only: it never changes or stops a bid.</comment>
                 <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1">
                     <label>Enable</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -235,14 +235,6 @@
                     <label>Effort</label>
                     <comment>How hard Claude thinks. Higher costs more credit.</comment>
                     <source_model>GhostFrog\EbayShadow\Model\Config\Source\Effort</source_model>
-                </field>
-                <field id="near_misses" translate="label comment" type="select" sortOrder="50" showInDefault="1">
-                    <label>Also Ask About Near Misses</label>
-                    <comment>Listings shadow skipped only on profit, ROI or item size, so there is more to grade.</comment>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
-                <field id="batch" translate="label" type="text" sortOrder="60" showInDefault="1">
-                    <label>Reviews per Run</label>
                 </field>
                 <field id="timeout" translate="label" type="text" sortOrder="70" showInDefault="1">
                     <label>Timeout Seconds</label>

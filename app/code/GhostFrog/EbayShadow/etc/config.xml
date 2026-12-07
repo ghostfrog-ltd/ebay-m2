@@ -80,8 +80,6 @@ large:9.00</postage>
                 <api_key></api_key>
                 <model>claude-opus-5-5</model>
                 <effort>medium</effort>
-                <near_misses>1</near_misses>
-                <batch>10</batch>
                 <timeout>120</timeout>
             </claude>
         </ghostfrog_ebayshadow>

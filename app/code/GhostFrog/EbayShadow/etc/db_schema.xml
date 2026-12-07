@@ -245,7 +245,7 @@
         <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
         <column xsi:type="varchar" name="prompt_version" nullable="false" length="32" comment="Prompt version"/>
-        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="bought or near_miss"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="bought"/>
         <column xsi:type="varchar" name="shadow_reason" nullable="false" length="32" comment="Shadow reason code at review"/>
         <column xsi:type="decimal" name="price_at_review" nullable="true" precision="12" scale="2" comment="Auction price sent"/>
         <column xsi:type="decimal" name="shadow_max_bid" nullable="true" precision="12" scale="2" comment="Shadow max bid sent"/>

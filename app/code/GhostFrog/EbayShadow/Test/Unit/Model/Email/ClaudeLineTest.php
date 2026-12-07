@@ -19,11 +19,8 @@ final class ClaudeLineTest extends TestCase
     public function testBidWaitsForClaudeOnlyWithinTheWait(): void
     {
         self::assertTrue(EventMail::awaitingClaude(self::bid(['claude_status' => null]), self::NOW));
-        self::assertTrue(EventMail::awaitingClaude(self::bid(['claude_status' => 'error', 'claude_attempts' => 1]),
-            self::NOW));
         self::assertFalse(EventMail::awaitingClaude(self::bid(['claude_status' => 'ok']), self::NOW));
-        self::assertFalse(EventMail::awaitingClaude(self::bid(['claude_status' => 'error', 'claude_attempts' => 3]),
-            self::NOW));
+        self::assertFalse(EventMail::awaitingClaude(self::bid(['claude_status' => 'error']), self::NOW));
         self::assertFalse(EventMail::awaitingClaude(self::bid(['claude_status' => null,
             'decided_at' => gmdate('Y-m-d H:i:s', self::NOW - 601)]), self::NOW));
         self::assertFalse(EventMail::awaitingClaude(['type' => 'won', 'item' => []], self::NOW));

@@ -6,22 +6,18 @@ namespace GhostFrog\EbayShadow\Model\Review;
 
 use GhostFrog\Ebay\Api\ListingTextInterface;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
-use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\Selector;
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\DB\Sql\Expression;
-use Magento\Framework\FlagManager;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
 /**
- * Asks Claude for a second opinion on shadow's buys, and on its near misses, and stores every answer.
+ * Asks Claude for a second opinion at the moment shadow decides to bid, and stores the question and answer.
  *
- * Watch only: nothing here changes a decision. Each decision is asked once per prompt version while its
- * auction is still live; a failed call is retried on later runs up to MAX_ATTEMPTS. When the credit runs out,
- * asking pauses for PAUSE_SECONDS so a used-up month does not mean a failed call every minute.
+ * Called by the decision run for the buys it has just committed, so the bid is already placed and nothing
+ * here can change or stop it. Each buy is asked once; a failure is stored and not retried.
  */
 class Reviewer
 {
@@ -30,45 +26,41 @@ class Reviewer
     public const ERROR = 'error';
     public const NO_CREDIT = 'no_credit';
     public const BOUGHT = 'bought';
-    public const NEAR_MISS = 'near_miss';
-    /** Skips caused only by money rules, so the listing itself passed every evidence check. */
-    public const NEAR_MISS_REASONS = ['below_profit', 'below_roi', 'item_cap'];
-    public const MAX_ATTEMPTS = 3;
-    public const PAUSED_FLAG = 'ghostfrog_ebayshadow_claude_paused_until';
-    private const PAUSE_SECONDS = 3600;
 
     public function __construct(
         private readonly ResourceConnection $resource,
-        private readonly Settings $shadow,
         private readonly ReviewSettings $settings,
         private readonly ClaudeClient $claude,
         private readonly ListingTextInterface $text,
-        private readonly FlagManager $flags,
         private readonly LoggerInterface $logger
     ) {
     }
 
-    /** @return array{reviewed: int, failed: int, no_credit: bool, paused: bool} */
-    public function run(?int $limit = null, ?int $now = null): array
+    /**
+     * Asks about the bids just placed. Never throws: a failed question must not affect the decision run.
+     *
+     * @param list<int> $decisionIds
+     * @return array{reviewed: int, failed: int}
+     */
+    public function reviewBids(array $decisionIds, ?int $now = null): array
     {
-        $counts = ['reviewed' => 0, 'failed' => 0, 'no_credit' => false, 'paused' => false];
-        if (!$this->shadow->isActive() || !$this->settings->enabled()) {
+        $counts = ['reviewed' => 0, 'failed' => 0];
+        if ($decisionIds === [] || !$this->settings->enabled()) {
             return $counts;
         }
         $now ??= time();
-        if ((int)$this->flags->getFlagData(self::PAUSED_FLAG) > $now) {
-            $counts['paused'] = true;
+        try {
+            $db = $this->resource->getConnection();
+            $decisions = $db->fetchAll($db->select()->from($this->resource->getTableName(Decisions::TABLE))
+                ->where('decision_id IN (?)', $decisionIds)->where('outcome = ?', Selector::BOUGHT));
+        } catch (Throwable $error) {
+            $this->logger->warning('GhostFrog shadow review could not load bids.', ['error' => $error->getMessage()]);
             return $counts;
         }
-        foreach ($this->due($limit ?? $this->settings->batch(), $now) as $decision) {
+        foreach ($decisions as $decision) {
             try {
                 $this->review($decision, $now);
                 ++$counts['reviewed'];
-            } catch (NoCreditException) {
-                $counts['no_credit'] = true;
-                $this->flags->saveFlag(self::PAUSED_FLAG, $now + self::PAUSE_SECONDS);
-                $this->logger->info('GhostFrog shadow: Claude credit used up; pausing reviews for an hour.');
-                break;
             } catch (Throwable $error) {
                 ++$counts['failed'];
                 $this->logger->warning('GhostFrog shadow review failed.', [
@@ -77,29 +69,6 @@ class Reviewer
             }
         }
         return $counts;
-    }
-
-    /** Decisions still waiting for an answer: buys first, then the auctions ending soonest. */
-    public function due(int $limit, int $now): array
-    {
-        $db = $this->resource->getConnection();
-        $select = $db->select()
-            ->from(['d' => $this->resource->getTableName(Decisions::TABLE)])
-            ->joinLeft(['r' => $this->resource->getTableName(self::TABLE)],
-                $db->quoteInto('r.decision_id = d.decision_id AND r.prompt_version = ?', Prompt::VERSION), [])
-            ->where('d.auction_end_at > ?', gmdate('Y-m-d H:i:s', $now))
-            ->where('r.review_id IS NULL OR (r.status <> ? AND r.attempts < ' . self::MAX_ATTEMPTS . ')', self::OK)
-            ->order(new Expression($db->quoteInto('d.outcome = ? DESC', Selector::BOUGHT)))
-            ->order('d.auction_end_at ASC')
-            ->limit($limit);
-        if ($this->settings->nearMisses()) {
-            $select->where($db->quoteInto('d.outcome = ?', Selector::BOUGHT) . ' OR '
-                . $db->quoteInto('(d.outcome = ?', Selector::SKIPPED) . ' AND '
-                . $db->quoteInto('d.reason IN (?))', self::NEAR_MISS_REASONS));
-        } else {
-            $select->where('d.outcome = ?', Selector::BOUGHT);
-        }
-        return $db->fetchAll($select);
     }
 
     /** Asks about one decision row and stores the answer, or the failure. */
@@ -112,7 +81,7 @@ class Reviewer
             'pot_id' => (int)$decision['pot_id'],
             'listing_id' => (int)$decision['listing_id'],
             'prompt_version' => Prompt::VERSION,
-            'kind' => $decision['outcome'] === Selector::BOUGHT ? self::BOUGHT : self::NEAR_MISS,
+            'kind' => self::BOUGHT,
             'shadow_reason' => (string)$decision['reason'],
             'price_at_review' => $decision['current_price'],
             'shadow_max_bid' => $decision['max_bid'],
@@ -127,11 +96,10 @@ class Reviewer
         try {
             $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema());
         } catch (NoCreditException $error) {
-            $this->save(['status' => self::NO_CREDIT, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row,
-                false);
+            $this->save(['status' => self::NO_CREDIT, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             throw $error;
         } catch (RuntimeException $error) {
-            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row, true);
+            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             throw $error;
         }
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
@@ -139,7 +107,7 @@ class Reviewer
         try {
             $parsed = Prompt::parse($answer['text']);
         } catch (RuntimeException $error) {
-            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row, true);
+            $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             throw $error;
         }
         $this->save([
@@ -150,23 +118,14 @@ class Reviewer
             'confidence' => $parsed['confidence'],
             'reason' => $parsed['reason'],
             'red_flags' => json_encode($parsed['red_flags'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-        ] + $row, true);
+        ] + $row);
     }
 
-    /** One row per decision and prompt version; a retry overwrites it and, if it counts, adds an attempt. */
-    private function save(array $row, bool $countAttempt): void
+    /** One row per decision and prompt version; asking again (by hand) overwrites it. */
+    private function save(array $row): void
     {
-        $db = $this->resource->getConnection();
-        $table = $this->resource->getTableName(self::TABLE);
-        $existing = $db->fetchOne($db->select()->from($table, ['attempts'])
-            ->where('decision_id = ?', $row['decision_id'])->where('prompt_version = ?', $row['prompt_version']));
-        if ($existing === false) {
-            $db->insert($table, $row + ['attempts' => $countAttempt ? 1 : 0]);
-            return;
-        }
-        $db->update($table, $row + ['attempts' => (int)$existing + ($countAttempt ? 1 : 0)], [
-            'decision_id = ?' => $row['decision_id'], 'prompt_version = ?' => $row['prompt_version'],
-        ]);
+        $this->resource->getConnection()->insertOnDuplicate($this->resource->getTableName(self::TABLE), $row,
+            array_keys($row));
     }
 
     private function listingText(int $listingId): ?array

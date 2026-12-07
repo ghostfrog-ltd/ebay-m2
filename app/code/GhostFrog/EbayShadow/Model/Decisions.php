@@ -16,6 +16,7 @@ use GhostFrog\EbayShadow\Model\Engine\Statistics;
 use GhostFrog\EbayShadow\Model\Extraction\Extractor;
 use GhostFrog\EbayShadow\Model\Extraction\Schema;
 use GhostFrog\EbayShadow\Model\Extraction\Store as Extractions;
+use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use Magento\Framework\App\ResourceConnection;
 use Throwable;
 
@@ -48,7 +49,8 @@ class Decisions
         private readonly PricingRulesInterface $pricing,
         private readonly Extractions $extractions,
         private readonly Extractor $extractor,
-        private readonly Alerts $alerts
+        private readonly Alerts $alerts,
+        private readonly Reviewer $reviewer
     ) {
     }
 
@@ -110,6 +112,7 @@ class Decisions
 
         $counts = ['candidates' => count($evaluated), 'bought' => 0, 'no_cash' => 0, 'free_cash' => $free];
         $bought = [];
+        $boughtIds = [];
         $db->beginTransaction();
         try {
             $db->insert($this->resource->getTableName(self::RUNS), [
@@ -127,6 +130,7 @@ class Decisions
                     $evaluation, $now)) {
                     ++$counts['bought'];
                     $bought[] = $listings[$id] + $evaluation;
+                    $boughtIds[] = $decisionId;
                 }
             }
             $db->update($this->resource->getTableName(self::RUNS), [
@@ -137,6 +141,9 @@ class Decisions
             $db->rollBack();
             throw $error;
         }
+
+        // The bids are committed, so Claude's second opinion is recorded only; it cannot change them.
+        $this->reviewer->reviewBids($boughtIds, $now);
 
         if ($settings['alerts/slack_on_buy']) {
             foreach ($bought as $buy) {

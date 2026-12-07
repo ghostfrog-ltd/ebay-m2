@@ -63,16 +63,14 @@ class EventMail
         return count($events);
     }
 
-    /** A bid whose second opinion is still being asked for, within the wait. Pure, for tests. */
+    /** A bid Claude has not answered yet, within the wait. Pure, for tests. */
     public static function awaitingClaude(array $event, int $now): bool
     {
         if ($event['type'] !== Events::BID) {
             return false;
         }
         $item = $event['item'];
-        $status = $item['claude_status'] ?? null;
-        $retrying = $status === Reviewer::ERROR && (int)($item['claude_attempts'] ?? 0) < Reviewer::MAX_ATTEMPTS;
-        if ($status !== null && !$retrying) {
+        if (($item['claude_status'] ?? null) !== null) {
             return false;
         }
         $decided = strtotime(($item['decided_at'] ?? '') . ' UTC') ?: 0;

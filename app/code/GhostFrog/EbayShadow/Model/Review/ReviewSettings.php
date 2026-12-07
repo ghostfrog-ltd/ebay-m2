@@ -43,16 +43,6 @@ class ReviewSettings
         return in_array($effort, ['low', 'medium', 'high'], true) ? $effort : 'medium';
     }
 
-    public function nearMisses(): bool
-    {
-        return (bool)(int)$this->config->getValue(self::PREFIX . 'near_misses');
-    }
-
-    public function batch(): int
-    {
-        return max(1, (int)$this->config->getValue(self::PREFIX . 'batch') ?: 10);
-    }
-
     public function timeout(): int
     {
         return max(20, (int)$this->config->getValue(self::PREFIX . 'timeout') ?: 120);
