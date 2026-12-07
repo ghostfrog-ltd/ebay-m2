@@ -60,6 +60,14 @@ class ReviewView extends Template
         return (string)$review['input'];
     }
 
+    /** @return string[] The photos sent with the question. */
+    public function photoUrls(array $review): array
+    {
+        $input = json_decode((string)$review['input'], true);
+        $urls = $input['listing']['photo_urls'] ?? [];
+        return is_array($urls) ? array_values(array_filter($urls, 'is_string')) : [];
+    }
+
     /** @return string[] */
     public function redFlags(array $review): array
     {

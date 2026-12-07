@@ -42,7 +42,10 @@ final class PromptTest extends TestCase
         self::assertNull($input['comparables']['sales'][1]['title']);
         self::assertSame('bid', $input['bot']['decision']);
         self::assertSame(240.0, $input['bot']['max_bid']);
+        self::assertSame(0, $input['listing']['photos_attached']);
         self::assertStringContainsString('chosen to bid', Prompt::question($input));
+        $withPhotos = Prompt::input(self::decision(), null, [], ['https://i.ebayimg.com/images/g/a/s-l800.jpg']);
+        self::assertSame(1, $withPhotos['listing']['photos_attached']);
     }
 
     public function testNearMissAsksWithTheSkipReason(): void

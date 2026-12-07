@@ -14,7 +14,7 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v1';
+    public const VERSION = 'v2';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -22,11 +22,17 @@ used items at auction and resells them on eBay. It values each item from recent 
 the same model and condition grade, then works out a cautious profit after fees, postage, packaging and
 a returns allowance.
 
-For each listing you get the listing text, the bot's extracted facts, the sold comparables it used (with
-their titles), its valuation, its costs and its decision. Judge whether buying this listing, at a price
-up to the max bid you give, is a good deal for a reseller.
+For each listing you get the seller's photos (when they could be loaded), the listing text, the bot's
+extracted facts, the sold comparables it used (with their titles), its valuation, its costs and its
+decision. Judge whether buying this listing, at a price up to the max bid you give, is a good deal for a
+reseller.
 
 Check in particular:
+- Do the photos match the description and the condition grade? Look closely for cracks, chips, scratches,
+  dents, screen burn or marks, missing parts, and anything the text does not mention. The bot's grade
+  comes from the text only, so damage that shows only in the photos is exactly what it misses. A grade A
+  is like new, B is good used with light wear, C is heavily worn but working; damage means it is worth
+  less than those comparables.
 - Is the listing really the model and condition being valued, with the main item included? Watch for
   accessories only, boxes only, parts or spares, faults, locks, missing pieces, bundles, or a different
   variant or storage size.
@@ -63,8 +69,9 @@ TXT;
      *
      * @param array<string, string>|null $text Captured listing text, or null when none.
      * @param array<int, string> $compTitles Comparable listing ID => title.
+     * @param list<string> $photoUrls The photos sent with the question, in order.
      */
-    public static function input(array $decision, ?array $text, array $compTitles): array
+    public static function input(array $decision, ?array $text, array $compTitles, array $photoUrls = []): array
     {
         $evidence = self::decode($decision['evidence'] ?? null);
         $settings = self::decode($decision['settings_snapshot'] ?? null);
@@ -89,6 +96,8 @@ TXT;
                 'seller_postage' => isset($listing['shipping']) ? (float)$listing['shipping'] : null,
                 'ends_utc' => $decision['auction_end_at'] ?? null,
                 'text' => $text,
+                'photos_attached' => count($photoUrls),
+                'photo_urls' => $photoUrls,
             ],
             'extracted_facts' => $evidence['extraction']['fields'] ?? null,
             'comparables' => [
@@ -111,6 +120,14 @@ TXT;
                 'skip_reason' => $decision['outcome'] === 'bought' ? null : $decision['reason'],
             ],
         ];
+    }
+
+    /** The media type of a base64 photo, or null when it is not a JPEG, PNG or WebP. */
+    public static function mediaType(string $base64): ?string
+    {
+        $info = @getimagesizefromstring((string)base64_decode($base64, true));
+        $type = $info === false ? null : $info['mime'];
+        return in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) ? $type : null;
     }
 
     /** The question, with the facts as JSON. */

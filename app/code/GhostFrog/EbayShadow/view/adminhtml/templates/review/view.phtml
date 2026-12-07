@@ -25,6 +25,8 @@ $system = $block->systemPrompt($review);
     .gfs-view .gfs-answer.gfs-skip { background: #fdf3f1; border-left-color: #c3401a; }
     .gfs-view .gfs-answer h3 { margin: .3rem 0 .5rem; }
     .gfs-view .gfs-answer p { margin: 0 0 .5rem; line-height: 1.5; }
+    .gfs-view .gfs-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; }
+    .gfs-view .gfs-photos img { height: 160px; border: 1px solid #e3e3e3; }
     .gfs-view .gfs-note { background: #fffbe5; border: 1px solid #e8d48b; padding: .6rem 1rem; margin-bottom: 1.5rem; }
 </style>
 <div class="gfs-view">
@@ -61,6 +63,13 @@ $system = $block->systemPrompt($review);
             <tr><th><?= $escaper->escapeHtml(__($label)) ?></th><td><?= $escaper->escapeHtml((string)$value) ?></td></tr>
         <?php endforeach; ?>
     </table>
+
+    <h3><?= $escaper->escapeHtml(__('Photos sent (%1)', count($block->photoUrls($review)))) ?></h3>
+    <div class="gfs-photos">
+        <?php foreach ($block->photoUrls($review) as $photo): ?>
+            <a href="<?= $escaper->escapeUrl($photo) ?>" target="_blank" rel="noopener noreferrer"><img src="<?= $escaper->escapeUrl($photo) ?>" alt="" loading="lazy"></a>
+        <?php endforeach; ?>
+    </div>
 
     <h3><?= $escaper->escapeHtml(__('Question sent')) ?></h3>
     <pre><?= $escaper->escapeHtml($block->question($review)) ?></pre>

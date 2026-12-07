@@ -25,13 +25,19 @@ class ClaudeClient
     }
 
     /**
+     * @param list<array{media_type: string, data: string}> $photos Base64 photos, sent before the question.
      * @return array{text: string, model: string, input_tokens: int, output_tokens: int}
      * @throws KeyRejectedException When the key is expired, revoked or wrong.
      * @throws NoCreditException When the credit has run out or a spend limit is reached.
      * @throws RuntimeException On any other failure.
      */
-    public function ask(string $system, string $question, array $schema): array
+    public function ask(string $system, string $question, array $schema, array $photos = []): array
     {
+        $content = array_map(static fn (array $photo): array => [
+            'type' => 'image',
+            'source' => ['type' => 'base64', 'media_type' => $photo['media_type'], 'data' => $photo['data']],
+        ], $photos);
+        $content[] = ['type' => 'text', 'text' => $question];
         $client = new Client(apiKey: $this->settings->apiKey(), requestOptions: [
             'transporter' => new Guzzle(['timeout' => $this->settings->timeout(), 'connect_timeout' => 10]),
             'maxRetries' => 2,
@@ -39,7 +45,7 @@ class ClaudeClient
         try {
             $message = $client->beta->messages->create(
                 maxTokens: 16000,
-                messages: [['role' => 'user', 'content' => $question]],
+                messages: [['role' => 'user', 'content' => $content]],
                 model: $this->settings->model(),
                 // If the model declines, the API retries on a fallback model instead of returning nothing.
                 fallbacks: 'default',

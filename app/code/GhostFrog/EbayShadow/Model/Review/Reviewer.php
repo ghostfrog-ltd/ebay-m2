@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Model\Review;
 
 use GhostFrog\Ebay\Api\ListingTextInterface;
+use GhostFrog\Ebay\Model\Condition\ImageLoader;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\Selector;
@@ -34,7 +35,8 @@ class Reviewer
         private readonly ClaudeClient $claude,
         private readonly ListingTextInterface $text,
         private readonly LoggerInterface $logger,
-        private readonly KeyAlert $keyAlert
+        private readonly KeyAlert $keyAlert,
+        private readonly ImageLoader $photos
     ) {
     }
 
@@ -76,8 +78,9 @@ class Reviewer
     /** Asks about one decision row and stores the answer, or the failure. */
     public function review(array $decision, int $now): void
     {
+        $photos = $this->photos((int)$decision['listing_id']);
         $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
-            $this->compTitles($decision));
+            $this->compTitles($decision), array_column($photos, 'url'));
         $row = [
             'decision_id' => (int)$decision['decision_id'],
             'pot_id' => (int)$decision['pot_id'],
@@ -96,7 +99,8 @@ class Reviewer
             'output_tokens' => null, 'error' => null,
         ];
         try {
-            $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema());
+            $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema(),
+                array_map(static fn (array $photo): array => array_diff_key($photo, ['url' => true]), $photos));
         } catch (KeyRejectedException $error) {
             $this->save(['status' => self::BAD_KEY, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             $this->keyAlert->rejected($error->getMessage());
@@ -133,6 +137,35 @@ class Reviewer
     {
         $this->resource->getConnection()->insertOnDuplicate($this->resource->getTableName(self::TABLE), $row,
             array_keys($row));
+    }
+
+    /**
+     * Up to six of the seller's photos at 800px, downloaded with core's photo loader. No photos is not an
+     * error: the question is still asked, and the input records that none were attached.
+     *
+     * @return list<array{url: string, media_type: string, data: string}>
+     */
+    private function photos(int $listingId): array
+    {
+        try {
+            $db = $this->resource->getConnection();
+            $attrs = json_decode((string)$db->fetchOne($db->select()
+                ->from($this->resource->getTableName(Listing::TABLE), ['raw_attrs'])->where('id = ?', $listingId)), true);
+            $loaded = is_array($attrs) ? $this->photos->load($attrs) : ['urls' => [], 'images' => []];
+        } catch (Throwable $error) {
+            $this->logger->info('GhostFrog shadow review: photos could not be loaded.', [
+                'listing' => $listingId, 'error' => $error->getMessage(),
+            ]);
+            return [];
+        }
+        $photos = [];
+        foreach ($loaded['images'] as $index => $data) {
+            $type = Prompt::mediaType($data);
+            if ($type !== null) {
+                $photos[] = ['url' => $loaded['urls'][$index], 'media_type' => $type, 'data' => $data];
+            }
+        }
+        return $photos;
     }
 
     private function listingText(int $listingId): ?array
