@@ -160,6 +160,9 @@ class DecisionView extends Template
     private static function risks(array $fields): string
     {
         $risks = [];
+        if (($fields['main_item_included'] ?? true) === false) {
+            $risks[] = 'only accessories, the main item is not included';
+        }
         if (!empty($fields['locked_or_blacklisted'])) {
             $risks[] = 'locked or blacklisted';
         }

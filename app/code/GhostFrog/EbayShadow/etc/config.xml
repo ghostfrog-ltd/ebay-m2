@@ -59,7 +59,7 @@ large:9.00</postage>
             <llm>
                 <enabled>1</enabled>
                 <model>qwen3.6:35b-a3b-coding-nvfp4</model>
-                <prompt_version>v1</prompt_version>
+                <prompt_version>v2</prompt_version>
                 <timeout>90</timeout>
                 <min_confidence>0.6</min_confidence>
                 <batch>5</batch>
