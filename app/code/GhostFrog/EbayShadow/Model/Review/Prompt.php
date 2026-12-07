@@ -14,7 +14,7 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v2';
+    public const VERSION = 'v3';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -46,22 +46,61 @@ resale_estimate is what you expect it to sell for. Keep the reason to one or two
 red flags as short phrases, or none. Confidence is 0 to 1.
 TXT;
 
-    /** @return array<string, mixed> JSON schema for Claude's answer. */
-    public static function schema(): array
+    /** Added to the instructions when the listing is faulty and repairs are on. */
+    public const REPAIR = <<<'TXT'
+
+This listing is FAULTY. The bot has valued it as a working item after repair, using sales of working ones
+(resale_estimate should also be the price once repaired). The owner does the repairs; who they are and
+what they can do is in the "repair" section. From the photos and text, work out what is most likely
+wrong, whether the owner can fix it, which replacement part is needed and what it costs in the UK today
+including postage (search the web for current prices, preferring UK eBay or UK sellers), how many days it
+takes to get the part and fit it, and the chance the repair works.
+
+Set fixable to false, and say skip, when the fault is unclear, there may be several faults, it needs
+board-level work or micro-soldering, or the item is locked, blacklisted, water damaged or missing major
+parts. Your max bid must still leave a real profit after the part, buyer costs, selling fees and the risk
+that the repair fails. part_cost is the part price plus its postage, in GBP.
+TXT;
+
+    /** The instructions for one question. */
+    public static function system(bool $repair): string
     {
+        return self::SYSTEM . ($repair ? "\n" . self::REPAIR : '');
+    }
+
+    /** @return array<string, mixed> JSON schema for Claude's answer. */
+    public static function schema(bool $repair = false): array
+    {
+        $properties = [
+            'verdict' => ['type' => 'string', 'enum' => ['bid', 'skip']],
+            'max_bid' => ['type' => 'number'],
+            'resale_estimate' => ['type' => 'number'],
+            'confidence' => ['type' => 'number'],
+            'reason' => ['type' => 'string'],
+            'red_flags' => ['type' => 'array', 'items' => ['type' => 'string']],
+        ];
+        if ($repair) {
+            $properties += [
+                'fault' => ['type' => 'string'],
+                'fixable' => ['type' => 'boolean'],
+                'part' => ['type' => 'string'],
+                'part_cost' => ['type' => 'number'],
+                'repair_days' => ['type' => 'number'],
+                'success_chance' => ['type' => 'number'],
+            ];
+        }
         return [
             'type' => 'object',
-            'properties' => [
-                'verdict' => ['type' => 'string', 'enum' => ['bid', 'skip']],
-                'max_bid' => ['type' => 'number'],
-                'resale_estimate' => ['type' => 'number'],
-                'confidence' => ['type' => 'number'],
-                'reason' => ['type' => 'string'],
-                'red_flags' => ['type' => 'array', 'items' => ['type' => 'string']],
-            ],
-            'required' => ['verdict', 'max_bid', 'resale_estimate', 'confidence', 'reason', 'red_flags'],
+            'properties' => $properties,
+            'required' => array_keys($properties),
             'additionalProperties' => false,
         ];
+    }
+
+    /** Whether a decision row was valued as a faulty item to repair. */
+    public static function isRepair(array $decision): bool
+    {
+        return !empty(self::decode($decision['evidence'] ?? null)['repair']);
     }
 
     /**
@@ -70,8 +109,10 @@ TXT;
      * @param array<string, string>|null $text Captured listing text, or null when none.
      * @param array<int, string> $compTitles Comparable listing ID => title.
      * @param list<string> $photoUrls The photos sent with the question, in order.
+     * @param string|null $repairer Who does repairs; only used for a faulty listing.
      */
-    public static function input(array $decision, ?array $text, array $compTitles, array $photoUrls = []): array
+    public static function input(array $decision, ?array $text, array $compTitles, array $photoUrls = [],
+        ?string $repairer = null): array
     {
         $evidence = self::decode($decision['evidence'] ?? null);
         $settings = self::decode($decision['settings_snapshot'] ?? null);
@@ -101,7 +142,7 @@ TXT;
             ],
             'extracted_facts' => $evidence['extraction']['fields'] ?? null,
             'comparables' => [
-                'grade' => $decision['condition_grade'] ?? null,
+                'grade' => $evidence['repair']['sale_grade'] ?? ($decision['condition_grade'] ?? null),
                 'count' => count($rows),
                 'statistic' => $settings['sell/statistic'] ?? null,
                 'sales' => $comps,
@@ -119,7 +160,12 @@ TXT;
                 'decision' => $decision['outcome'] === 'bought' ? 'bid' : 'skip',
                 'skip_reason' => $decision['outcome'] === 'bought' ? null : $decision['reason'],
             ],
-        ];
+        ] + (self::isRepair($decision) ? ['repair' => [
+            'repairer' => $repairer,
+            'listed_grade' => 'faulty',
+            'valued_as' => 'working, grade ' . ($evidence['repair']['sale_grade'] ?? 'B') . ', after repair',
+            'bot_costs_exclude_the_repair' => true,
+        ]] : []);
     }
 
     /** The media type of a base64 photo, or null when it is not a JPEG, PNG or WebP. */
@@ -136,6 +182,10 @@ TXT;
         $ask = $input['bot']['decision'] === 'bid'
             ? 'The bot has chosen to bid on this listing. Would you?'
             : 'The bot skipped this listing (' . $input['bot']['skip_reason'] . '). Would you bid, and if so up to what?';
+        if (isset($input['repair'])) {
+            $ask = 'This listing is faulty. The bot wants to buy it, have the owner repair it, and sell it as working. '
+                . 'Can the owner fix it, what part is needed and what does it cost, and would you bid, up to what?';
+        }
         return $ask . "\n\n" . json_encode($input, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT
             | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
@@ -147,7 +197,7 @@ TXT;
      *     red_flags: list<string>}
      * @throws RuntimeException When the answer is not valid.
      */
-    public static function parse(string $text): array
+    public static function parse(string $text, bool $repair = false): array
     {
         try {
             $data = json_decode($text, true, 16, JSON_THROW_ON_ERROR);
@@ -163,7 +213,29 @@ TXT;
             }
         }
         $flags = is_array($data['red_flags'] ?? null) ? $data['red_flags'] : [];
-        return [
+        $repairFields = [];
+        if ($repair) {
+            if (!is_bool($data['fixable'] ?? null)) {
+                throw new RuntimeException('Answer has no fixable flag.');
+            }
+            foreach (['part_cost', 'repair_days', 'success_chance'] as $key) {
+                if (!is_int($data[$key] ?? null) && !is_float($data[$key] ?? null)) {
+                    throw new RuntimeException("Answer has no number for $key.");
+                }
+            }
+            $repairFields = [
+                'fault' => trim((string)($data['fault'] ?? '')),
+                'fixable' => $data['fixable'],
+                'part' => trim((string)($data['part'] ?? '')),
+                'part_cost' => max(0.0, round((float)$data['part_cost'], 2)),
+                'repair_days' => max(0.0, round((float)$data['repair_days'], 2)),
+                'success_chance' => min(1.0, max(0.0, (float)$data['success_chance'])),
+            ];
+            if (!$data['fixable']) {
+                $data['verdict'] = 'skip';
+            }
+        }
+        return $repairFields + [
             'verdict' => $data['verdict'],
             'max_bid' => $data['verdict'] === 'skip' ? 0.0 : max(0.0, round((float)$data['max_bid'], 2)),
             'resale_estimate' => max(0.0, round((float)$data['resale_estimate'], 2)),

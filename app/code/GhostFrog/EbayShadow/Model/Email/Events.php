@@ -117,7 +117,9 @@ class Events
             ->joinLeft(['r' => $this->resource->getTableName(Reviewer::TABLE)],
                 $db->quoteInto('r.decision_id = i.decision_id AND r.prompt_version = ?', Prompt::VERSION), [
                     'claude_status' => 'status', 'claude_verdict' => 'verdict', 'claude_max_bid' => 'claude_max_bid',
-                    'claude_reason' => 'reason', 'claude_flags' => 'red_flags',
+                    'claude_reason' => 'reason', 'claude_flags' => 'red_flags', 'claude_repair' => 'repair',
+                    'claude_fault' => 'fault', 'claude_part' => 'part', 'claude_part_cost' => 'part_cost',
+                    'claude_repair_days' => 'repair_days', 'claude_success' => 'success_chance',
                 ])
             ->order('i.item_id ASC');
         if ($stages !== null) {

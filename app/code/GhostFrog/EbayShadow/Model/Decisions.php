@@ -84,6 +84,8 @@ class Decisions
         $this->cash->ensureCapital($potId, $capital, (string)$pot['start_date']);
         $settings = $this->settings->resolve($pot['overrides'] ?? null);
         $mustAgree = $this->review->mustAgree();
+        $settings['claude/repairs'] = $this->review->repairsEnabled();
+        $settings['claude/repair_buffer'] = $this->review->repairBuffer();
         $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $capital,
             'pot/name' => (string)$pot['name'], 'claude/must_agree' => $mustAgree,
             'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer()];
@@ -123,7 +125,7 @@ class Decisions
                     continue;
                 }
                 [$selected[$id], $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
-                    $choice, $snapshot, $now);
+                    $choice, $snapshot, $now, $extractions[$id] ?? null);
                 if ($fresh !== null) {
                     $reviews[$id] = $fresh;
                 }
@@ -183,9 +185,19 @@ class Decisions
      *
      * @return array{reason: ?string, ...}
      */
-    public function evaluate(array $listing, array $settings, float $capital, int $now, ?array $extraction): array
+    /**
+     * @param array{cost: float, days: float}|null $repair For a faulty listing with repairs on: the repair cost
+     *     and days from Claude. Null uses the repair buffer as a first guess until Claude has answered.
+     */
+    public function evaluate(array $listing, array $settings, float $capital, int $now, ?array $extraction,
+        ?array $repair = null): array
     {
         $grade = (string)$listing['condition_grade'];
+        // A faulty listing, with repairs on, is valued as a working one with the repair as an extra cost.
+        $repairing = $grade === 'F' && ($settings['claude/repairs'] ?? false);
+        $saleGrade = $repairing ? 'B' : $grade;
+        $repairCost = $repairing ? (float)($repair['cost'] ?? ($settings['claude/repair_buffer'] ?? 0)) : 0.0;
+        $repairDays = $repairing ? (float)($repair['days'] ?? 0) : 0.0;
         $confidences = array_filter([$listing['text_confidence'], $listing['visual_confidence']],
             static fn($value) => $value !== null);
         $confidence = $confidences === [] ? null : min($confidences);
@@ -202,6 +214,8 @@ class Decisions
             'comp_count' => 0, 'prior_sales' => [], 'predicted_resale' => null, 'expected_price' => null,
             'max_bid' => null, 'cautious_profit' => null, 'roi_percent' => null, 'cycle_days' => null,
             'score' => null, 'reserve' => null, 'days_to_sell' => null, 'costs' => null,
+            'repair' => $repairing ? ['sale_grade' => $saleGrade, 'cost' => $repairCost, 'days' => $repairDays,
+                'from_claude' => $repair !== null] : null,
         ];
         $skip = static fn(string $reason): array => ['reason' => $reason] + $evaluation;
 
@@ -209,7 +223,7 @@ class Decisions
         if ($categories !== [] && !in_array($listing['source'], $categories, true)) {
             return $skip('category_disabled');
         }
-        if (!in_array($grade, ['A', 'B', 'C'], true)) {
+        if (!in_array($grade, ['A', 'B', 'C'], true) && !$repairing) {
             // Faulty listings are valued only against faulty sales; shadow does not trade them in this build.
             return $skip('faulty_excluded');
         }
@@ -233,13 +247,15 @@ class Decisions
                 || $fields['confidence'] < $settings['llm/min_confidence']) {
                 return $skip('review_needed');
             }
-            if (Schema::risk($fields) !== null) {
+            $risk = Schema::risk($fields);
+            // Faults are expected in a listing bought to repair; a missing main item or a lock never is.
+            if ($risk !== null && !($repairing && in_array($risk, ['spares_or_repairs', 'untested', 'faults'], true))) {
                 return $skip('extracted_risk');
             }
         }
 
         // Only sales verified before the decision value the item.
-        $sales = self::recentOrAll($this->priorSales((string)$listing['model_key'], $grade, $now), $now,
+        $sales = self::recentOrAll($this->priorSales((string)$listing['model_key'], $saleGrade, $now), $now,
             max(1, $settings['evidence/min_comparables']));
         $evaluation['comp_count'] = count($sales);
         $evaluation['prior_sales'] = array_map(static fn(array $sale): array =>
@@ -256,12 +272,14 @@ class Decisions
         $inbound = Pricer::inboundPostage((float)$listing['shipping'], $listing['inbound_postage']);
         $outbound = Pricer::outboundPostage($settings, (string)$listing['source'], (float)$listing['shipping'],
             $listing['inbound_postage']);
+        // The repair is paid up front like inbound postage, so it is part of the buy cost.
         $pricer = new Pricer($settings, fn(float $price): float => $this->pricing->buyerProtection($price),
-            (float)$listing['selling_fee_percent'], $inbound, $outbound, Pricer::gradeRisk($settings, $grade));
+            (float)$listing['selling_fee_percent'], $inbound + $repairCost, $outbound,
+            Pricer::gradeRisk($settings, $saleGrade));
         $price = (float)$listing['price_current'];
         $expected = (int)$listing['bids_count'] > 0 ? BidIncrements::next($price) : $price;
         $profit = $pricer->cautiousProfit($predicted, $expected);
-        $cycle = Pricer::cycleDays($settings, $daysToSell);
+        $cycle = round(Pricer::cycleDays($settings, $daysToSell) + $repairDays, 2);
         $evaluation = [
             'predicted_resale' => $predicted,
             'expected_price' => $expected,
@@ -272,6 +290,8 @@ class Decisions
             'score' => Pricer::score($profit, $pricer->buyCost($expected), $cycle),
             'costs' => [
                 'inbound_postage' => $inbound,
+                'repair_cost' => $repairCost,
+                'repair_days' => $repairDays,
                 'outbound_postage' => $outbound,
                 'selling_fee_percent' => (float)$listing['selling_fee_percent'],
                 'grade_risk_percent' => $pricer->gradeRiskPercent(),
@@ -344,13 +364,30 @@ class Decisions
      *     store once the decision has its ID (null when an earlier answer was reused).
      */
     private function askClaude(int $potId, array $listing, array $evaluation, array $choice, array $snapshot,
-        int $now): array
+        int $now, ?array $extraction): array
     {
         $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id']);
         $fresh = null;
         if ($review === null) {
             $review = $fresh = $this->reviewer->ask(
                 $this->decisionRow($potId, null, $listing, $evaluation, $choice, $snapshot, $now), $now);
+        }
+        if ($evaluation['repair'] !== null && ($review['status'] ?? null) === Reviewer::OK) {
+            if (!(int)$review['fixable']) {
+                $evaluation['claude'] = ['status' => $review['status'], 'verdict' => $review['verdict'],
+                    'claude_max_bid' => $review['claude_max_bid'], 'shadow_max_bid' => $evaluation['max_bid'],
+                    'reason' => $review['reason'], 'fault' => $review['fault']];
+                return [['outcome' => Selector::SKIPPED, 'reason' => Gate::NOT_FIXABLE], $evaluation, $fresh];
+            }
+            // Value it again with Claude's part price and repair time in place of the first guess.
+            $evaluation = $this->evaluate($listing, $snapshot, (float)$snapshot['pot/starting_capital'], $now,
+                $extraction, [
+                    'cost' => round((float)$review['part_cost'] + (float)$snapshot['claude/repair_buffer'], 2),
+                    'days' => (float)$review['repair_days'],
+                ]);
+            if ($evaluation['reason'] !== null) {
+                return [['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']], $evaluation, $fresh];
+            }
         }
         $gate = Gate::decide($review, (float)$evaluation['max_bid'], (float)$evaluation['expected_price'],
             (bool)$snapshot['claude/bid_without_answer']);
@@ -364,7 +401,7 @@ class Decisions
         if ($gate['max_bid'] < $evaluation['max_bid']) {
             $evaluation['max_bid'] = $gate['max_bid'];
             $evaluation['reserve'] = round($gate['max_bid'] + $this->pricing->buyerProtection($gate['max_bid'])
-                + (float)$evaluation['costs']['inbound_postage'], 2);
+                + (float)$evaluation['costs']['inbound_postage'] + (float)($evaluation['costs']['repair_cost'] ?? 0), 2);
         }
         return [$choice, $evaluation, $fresh];
     }
@@ -401,6 +438,7 @@ class Decisions
             'reserve' => $evaluation['reserve'],
             'evaluation_reason' => $evaluation['reason'],
             'claude' => $evaluation['claude'] ?? null,
+            'repair' => $evaluation['repair'] ?? null,
         ];
         return [
             'pot_id' => $potId,

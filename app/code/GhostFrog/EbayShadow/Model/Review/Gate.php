@@ -13,6 +13,7 @@ final class Gate
     public const SKIP = 'claude_skip';
     public const PRICE = 'claude_price';
     public const NO_ANSWER = 'claude_no_answer';
+    public const NOT_FIXABLE = 'claude_not_fixable';
 
     /**
      * @param array $review A review row from Reviewer::ask() or an earlier stored answer.

@@ -241,6 +241,28 @@
                         <field id="must_agree">1</field>
                     </depends>
                 </field>
+                <field id="repairs_enabled" translate="label comment" type="select" sortOrder="27" showInDefault="1">
+                    <label>Turn On Repairs</label>
+                    <comment>Faulty listings are valued as working ones, and shadow bids only when Claude says the fault can be fixed by you and still leaves a profit after the part. Claude looks up current part prices on the web (about 8p a faulty listing). Needs Claude Must Agree.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="must_agree">1</field>
+                    </depends>
+                </field>
+                <field id="repairer" translate="label comment" type="textarea" sortOrder="28" showInDefault="1">
+                    <label>Who Does the Repairs</label>
+                    <comment>Claude judges each repair against this.</comment>
+                    <depends>
+                        <field id="repairs_enabled">1</field>
+                    </depends>
+                </field>
+                <field id="repair_buffer" translate="label comment" type="text" sortOrder="29" showInDefault="1">
+                    <label>Repair Buffer £</label>
+                    <comment>Added to the part price for tools, consumables and mistakes.</comment>
+                    <depends>
+                        <field id="repairs_enabled">1</field>
+                    </depends>
+                </field>
                 <field id="model" translate="label" type="text" sortOrder="30" showInDefault="1">
                     <label>Model</label>
                 </field>

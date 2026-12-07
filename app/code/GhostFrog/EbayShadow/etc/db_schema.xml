@@ -257,6 +257,13 @@
         <column xsi:type="decimal" name="confidence" nullable="true" precision="5" scale="3" comment="Claude's confidence 0-1"/>
         <column xsi:type="text" name="reason" nullable="true" comment="Claude's short reason"/>
         <column xsi:type="json" name="red_flags" nullable="true" comment="Claude's red flags"/>
+        <column xsi:type="boolean" name="repair" nullable="false" default="false" comment="Asked as a faulty item to repair"/>
+        <column xsi:type="boolean" name="fixable" nullable="true" comment="Claude: the owner can fix it"/>
+        <column xsi:type="text" name="fault" nullable="true" comment="Claude: the likely fault"/>
+        <column xsi:type="text" name="part" nullable="true" comment="Claude: the part to buy"/>
+        <column xsi:type="decimal" name="part_cost" nullable="true" precision="12" scale="2" comment="Claude: part price with postage"/>
+        <column xsi:type="decimal" name="repair_days" nullable="true" precision="8" scale="2" comment="Claude: days to get the part and fix it"/>
+        <column xsi:type="decimal" name="success_chance" nullable="true" precision="5" scale="3" comment="Claude: chance the repair works"/>
         <column xsi:type="varchar" name="model" nullable="false" length="64" comment="Model that answered"/>
         <column xsi:type="json" name="input" nullable="false" comment="Exactly what was sent"/>
         <column xsi:type="mediumtext" name="response" nullable="true" comment="Raw response text"/>

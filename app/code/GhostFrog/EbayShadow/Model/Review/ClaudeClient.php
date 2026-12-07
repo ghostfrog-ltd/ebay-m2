@@ -26,12 +26,14 @@ class ClaudeClient
 
     /**
      * @param list<array{media_type: string, data: string}> $photos Base64 photos, sent before the question.
+     * @param bool $webSearch Let Claude search the web (for current part prices).
      * @return array{text: string, model: string, input_tokens: int, output_tokens: int}
      * @throws KeyRejectedException When the key is expired, revoked or wrong.
      * @throws NoCreditException When the credit has run out or a spend limit is reached.
      * @throws RuntimeException On any other failure.
      */
-    public function ask(string $system, string $question, array $schema, array $photos = []): array
+    public function ask(string $system, string $question, array $schema, array $photos = [],
+        bool $webSearch = false): array
     {
         $content = array_map(static fn (array $photo): array => [
             'type' => 'image',
@@ -54,6 +56,10 @@ class ClaudeClient
                     'format' => ['type' => 'json_schema', 'schema' => $schema],
                 ],
                 system: $system,
+                tools: $webSearch ? [[
+                    'type' => 'web_search_20260209', 'name' => 'web_search', 'max_uses' => 3,
+                    'user_location' => ['type' => 'approximate', 'country' => 'GB'],
+                ]] : null,
                 betas: ['server-side-fallback-2026-07-01'],
             );
         } catch (AuthenticationException | PermissionDeniedException $error) {
@@ -77,11 +83,11 @@ class ClaudeClient
         if ($message->stopReason === 'max_tokens') {
             throw new RuntimeException('Claude ran out of output tokens.');
         }
+        // With web search there can be text before the searches; the answer is the last text block.
         $text = null;
         foreach ($message->content as $block) {
             if ($block->type === 'text') {
                 $text = $block->text;
-                break;
             }
         }
         if ($text === null) {

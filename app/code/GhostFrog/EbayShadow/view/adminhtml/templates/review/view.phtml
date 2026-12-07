@@ -46,6 +46,13 @@ $system = $block->systemPrompt($review);
             <p><?= $escaper->escapeHtml($review['reason']) ?></p>
             <p><?= $escaper->escapeHtml(__('Claude\'s resale estimate %1, confidence %2.', $money($review['claude_resale']),
                 $review['confidence'])) ?></p>
+            <?php if ((int)$review['repair']): ?>
+                <p><strong><?= $escaper->escapeHtml(__('Repair:')) ?></strong>
+                    <?= $escaper->escapeHtml(sprintf('%s. %s. Part: %s, %s with postage; about %s days; %d%% chance it works.',
+                        rtrim((string)$review['fault'], '.'), (int)$review['fixable'] ? 'Fixable' : 'Not fixable',
+                        (string)$review['part'], $money($review['part_cost']), (float)$review['repair_days'],
+                        (int)round(100 * (float)$review['success_chance']))) ?></p>
+            <?php endif; ?>
             <?php if ($block->redFlags($review) !== []): ?>
                 <p><strong><?= $escaper->escapeHtml(__('Red flags:')) ?></strong>
                     <?= $escaper->escapeHtml(implode('; ', $block->redFlags($review))) ?></p>

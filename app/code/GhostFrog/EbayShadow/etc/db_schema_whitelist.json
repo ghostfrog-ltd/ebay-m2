@@ -226,7 +226,14 @@
             "output_tokens": true,
             "error": true,
             "attempts": true,
-            "reviewed_at": true
+            "reviewed_at": true,
+            "repair": true,
+            "fixable": true,
+            "fault": true,
+            "part": true,
+            "part_cost": true,
+            "repair_days": true,
+            "success_chance": true
         },
         "index": {
             "GHOSTFROG_EBAYSHADOW_REVIEW_STATUS": true

@@ -7,7 +7,8 @@ namespace GhostFrog\EbayShadow\Model\Engine;
 /**
  * Date arithmetic for a shadow item's stages. Pure: no I/O. Days may be fractional.
  *
- * bought -> received (seller dispatch + delivery) -> listed (my listing days) -> sold (days to sell)
+ * bought -> received (seller dispatch + delivery) -> listed (repair days, if any, + my listing days)
+ * -> sold (days to sell)
  * -> delivered (my dispatch + delivery to buyer) -> paid out (payout delay) and banked (return window).
  */
 final class Lifecycle
@@ -43,10 +44,11 @@ final class Lifecycle
     }
 
     /** @return array{received: int, listed: int} Unix times. */
-    public static function afterPurchase(array $settings, int $boughtAt): array
+    public static function afterPurchase(array $settings, int $boughtAt, float $repairDays = 0.0): array
     {
         $received = self::add($boughtAt, self::inboundDays($settings));
-        return ['received' => $received, 'listed' => self::add($received, (float)$settings['outbound/listing_days'])];
+        return ['received' => $received,
+            'listed' => self::add($received, $repairDays + (float)$settings['outbound/listing_days'])];
     }
 
     /** @return array{delivered: int, paid_out: int, banked: int} Unix times. */
@@ -61,9 +63,9 @@ final class Lifecycle
     }
 
     /** Whole planned cycle at purchase, from the predicted days to sell. @return array<string, int> */
-    public static function plan(array $settings, int $boughtAt, float $daysToSell): array
+    public static function plan(array $settings, int $boughtAt, float $daysToSell, float $repairDays = 0.0): array
     {
-        $before = self::afterPurchase($settings, $boughtAt);
+        $before = self::afterPurchase($settings, $boughtAt, $repairDays);
         $sold = self::add($before['listed'], $daysToSell);
         return $before + ['sold' => $sold] + self::afterSale($settings, $sold);
     }

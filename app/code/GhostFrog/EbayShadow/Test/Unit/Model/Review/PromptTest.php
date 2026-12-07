@@ -77,6 +77,35 @@ final class PromptTest extends TestCase
         }
     }
 
+    public function testRepairSchemaAndParse(): void
+    {
+        self::assertArrayNotHasKey('fixable', Prompt::schema()['properties']);
+        $schema = Prompt::schema(true);
+        self::assertContains('part_cost', $schema['required']);
+        self::assertContains('fixable', $schema['required']);
+        self::assertStringContainsString('FAULTY', Prompt::system(true));
+        self::assertStringNotContainsString('FAULTY', Prompt::system(false));
+        self::assertTrue(Prompt::isRepair(['evidence' => '{"repair":{"sale_grade":"B"}}']));
+        self::assertFalse(Prompt::isRepair(['evidence' => '{}']));
+
+        $base = ['verdict' => 'bid', 'max_bid' => 60, 'resale_estimate' => 140, 'confidence' => 0.7, 'reason' => 'ok',
+            'red_flags' => [], 'fault' => ' Stick drift ', 'part' => 'Joy-Con stick', 'part_cost' => 7.294,
+            'repair_days' => 4, 'success_chance' => 1.2];
+        $answer = Prompt::parse(json_encode($base + ['fixable' => true]), true);
+        self::assertSame('bid', $answer['verdict']);
+        self::assertSame(60.0, $answer['max_bid']);
+        self::assertSame('Stick drift', $answer['fault']);
+        self::assertSame(7.29, $answer['part_cost']);
+        self::assertSame(1.0, $answer['success_chance']);
+
+        $answer = Prompt::parse(json_encode($base + ['fixable' => false]), true);
+        self::assertSame('skip', $answer['verdict']);
+        self::assertSame(0.0, $answer['max_bid']);
+
+        $this->expectException(RuntimeException::class);
+        Prompt::parse(json_encode($base), true);
+    }
+
     public function testNoCreditDetection(): void
     {
         self::assertTrue(ClaudeClient::isNoCredit(400, 'Your credit balance is too low to access the Anthropic API.'));

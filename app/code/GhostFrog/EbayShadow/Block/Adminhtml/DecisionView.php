@@ -156,6 +156,8 @@ class DecisionView extends Template
                 . ', but Claude said skip: ' . ($evidence['claude']['reason'] ?? 'see Claude Reviews') . '.',
             'claude_price' => sprintf('Claude would only pay up to %s, below the expected winning price of %s.',
                 $money($evidence['claude']['claude_max_bid'] ?? null), $money($decision['expected_price'])),
+            'claude_not_fixable' => 'It is faulty, and Claude judged the repair not doable: '
+                . ($evidence['claude']['fault'] ?? '') . ' ' . ($evidence['claude']['reason'] ?? '') ,
             'claude_no_answer' => 'Claude could not be asked (' . ($evidence['claude']['status'] ?? 'error')
                 . '), and Shadow is set not to bid without Claude\'s answer.',
             default => 'Skipped: ' . $reason . '.',

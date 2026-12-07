@@ -99,6 +99,18 @@ class EventMail
         return rtrim('Claude ' . $verdict . '. ' . trim((string)$item['claude_reason'])) . $flags;
     }
 
+    /** For a faulty item bought to repair: the fault, the part to order and its price. Pure, for tests. */
+    public static function repairLine(array $item): ?string
+    {
+        if (!(int)($item['claude_repair'] ?? 0) || ($item['claude_status'] ?? null) !== Reviewer::OK) {
+            return null;
+        }
+        return sprintf('Repair: %s Part to order: %s, about %s with postage; about %s days; %d%% chance it works.',
+            rtrim(trim((string)$item['claude_fault']), '.') . '.', trim((string)$item['claude_part']),
+            Format::money($item['claude_part_cost']), rtrim(rtrim(number_format((float)$item['claude_repair_days'], 1), '0'), '.'),
+            (int)round(100 * (float)$item['claude_success']));
+    }
+
     /** @param list<array{type: string, item: array}> $events */
     public function subject(array $events): string
     {
@@ -138,6 +150,7 @@ class EventMail
                     $this->format->when($i['auction_end_at'], true)),
                 $profitLine . sprintf(', grade %s, %d sold comps.', $i['condition_grade'] ?: '?', (int)$i['comp_count']),
                 self::claudeLine($i),
+                self::repairLine($i),
             ]))],
             Events::WON => ['won at ' . $m($i['price_paid']), [
                 sprintf('Won at %s (%s with postage and buyer protection).', $m($i['price_paid']), $m($i['buy_cost'])),

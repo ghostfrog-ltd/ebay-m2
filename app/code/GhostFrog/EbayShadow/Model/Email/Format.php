@@ -35,6 +35,7 @@ class Format
         'claude_skip' => 'Claude said skip',
         'claude_price' => 'above Claude\'s max bid',
         'claude_no_answer' => 'no answer from Claude',
+        'claude_not_fixable' => 'Claude says not fixable',
         'bought' => 'bid placed',
     ];
 

@@ -44,6 +44,25 @@ class ReviewSettings
         return $this->config->getValue(self::PREFIX . 'without_answer') === 'bid';
     }
 
+    /** Faulty listings are valued as working, and bought only when Claude says the owner can fix them. */
+    public function repairsEnabled(): bool
+    {
+        return $this->mustAgree() && (bool)(int)$this->config->getValue(self::PREFIX . 'repairs_enabled');
+    }
+
+    /** Who does the repairs, as Claude is told. */
+    public function repairer(): string
+    {
+        return trim((string)$this->config->getValue(self::PREFIX . 'repairer'))
+            ?: 'A home repairer with basic tools who follows online repair guides. No micro-soldering.';
+    }
+
+    /** Added to Claude's part price for tools, consumables and the odd mistake. */
+    public function repairBuffer(): float
+    {
+        return max(0.0, (float)$this->config->getValue(self::PREFIX . 'repair_buffer'));
+    }
+
     public function model(): string
     {
         return trim((string)$this->config->getValue(self::PREFIX . 'model')) ?: 'claude-opus-5-5';

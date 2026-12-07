@@ -91,6 +91,7 @@ class Reviewer
      */
     public function ask(array $decision, int $now): array
     {
+        $repair = Prompt::isRepair($decision);
         $row = [
             'pot_id' => (int)$decision['pot_id'],
             'listing_id' => (int)$decision['listing_id'],
@@ -106,16 +107,19 @@ class Reviewer
             'verdict' => null, 'claude_max_bid' => null, 'claude_resale' => null, 'confidence' => null,
             'reason' => null, 'red_flags' => null, 'response' => null, 'input_tokens' => null,
             'output_tokens' => null, 'error' => null, 'status' => self::ERROR,
+            'repair' => (int)$repair, 'fixable' => null, 'fault' => null, 'part' => null, 'part_cost' => null,
+            'repair_days' => null, 'success_chance' => null,
         ];
         $fail = static fn (string $status, string $error): array =>
             ['status' => $status, 'error' => mb_substr($error, 0, 255)] + $row;
         try {
             $photos = $this->photos((int)$decision['listing_id']);
             $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
-                $this->compTitles($decision), array_column($photos, 'url'));
+                $this->compTitles($decision), array_column($photos, 'url'), $this->settings->repairer());
             $row['input'] = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-            $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema(),
-                array_map(static fn (array $photo): array => array_diff_key($photo, ['url' => true]), $photos));
+            $answer = $this->claude->ask(Prompt::system($repair), Prompt::question($input), Prompt::schema($repair),
+                array_map(static fn (array $photo): array => array_diff_key($photo, ['url' => true]), $photos),
+                $repair);
         } catch (KeyRejectedException $error) {
             $this->keyAlert->rejected($error->getMessage());
             return $fail(self::BAD_KEY, $error->getMessage());
@@ -128,7 +132,7 @@ class Reviewer
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
             'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens']] + $row;
         try {
-            $parsed = Prompt::parse($answer['text']);
+            $parsed = Prompt::parse($answer['text'], $repair);
         } catch (RuntimeException $error) {
             return ['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row;
         }
@@ -140,7 +144,11 @@ class Reviewer
             'confidence' => $parsed['confidence'],
             'reason' => $parsed['reason'],
             'red_flags' => json_encode($parsed['red_flags'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-        ] + $row;
+        ] + ($repair ? [
+            'fixable' => (int)$parsed['fixable'], 'fault' => $parsed['fault'], 'part' => $parsed['part'],
+            'part_cost' => $parsed['part_cost'], 'repair_days' => $parsed['repair_days'],
+            'success_chance' => $parsed['success_chance'],
+        ] : []) + $row;
     }
 
     /** Stores a review row from ask() against its decision. */

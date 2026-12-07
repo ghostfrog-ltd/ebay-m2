@@ -26,6 +26,17 @@ final class ClaudeLineTest extends TestCase
         self::assertFalse(EventMail::awaitingClaude(['type' => 'won', 'item' => []], self::NOW));
     }
 
+    public function testRepairLine(): void
+    {
+        self::assertNull(EventMail::repairLine(['claude_repair' => 0, 'claude_status' => 'ok']));
+        self::assertSame('Repair: Left Joy-Con stick drift. Part to order: Joy-Con analog stick, about £7.29 with '
+            . 'postage; about 4 days; 85% chance it works.', EventMail::repairLine([
+                'claude_repair' => 1, 'claude_status' => 'ok', 'claude_fault' => 'Left Joy-Con stick drift',
+                'claude_part' => 'Joy-Con analog stick', 'claude_part_cost' => '7.29', 'claude_repair_days' => '4.00',
+                'claude_success' => '0.850',
+            ]));
+    }
+
     public function testLine(): void
     {
         self::assertNull(EventMail::claudeLine(['claude_status' => null]));

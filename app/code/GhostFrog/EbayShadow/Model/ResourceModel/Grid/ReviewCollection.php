@@ -14,7 +14,8 @@ class ReviewCollection extends SearchResult
         $this->getSelect()->from(['main_table' => $this->getMainTable()], [
             'review_id', 'decision_id', 'pot_id', 'listing_id', 'status', 'verdict', 'price_at_review',
             'shadow_max_bid', 'claude_max_bid', 'shadow_resale', 'claude_resale', 'confidence', 'reason',
-            'red_flags', 'model', 'input_tokens', 'output_tokens', 'error', 'reviewed_at',
+            'red_flags', 'model', 'input_tokens', 'output_tokens', 'error', 'reviewed_at', 'repair', 'fixable',
+            'fault', 'part', 'part_cost', 'repair_days', 'success_chance',
         ])
             ->join(['d' => $this->getTable('ghostfrog_ebayshadow_decision')], 'd.decision_id = main_table.decision_id',
                 ['title', 'url', 'external_id', 'category', 'condition_grade'])
@@ -23,7 +24,8 @@ class ReviewCollection extends SearchResult
             ->joinLeft(['s' => $this->getTable('ghostfrog_ebayshadow_sale')],
                 "s.item_id = i.item_id AND s.part_key = 'whole'", ['realised_profit']);
         foreach (['review_id', 'decision_id', 'pot_id', 'status', 'verdict', 'shadow_max_bid', 'claude_max_bid',
-            'shadow_resale', 'claude_resale', 'confidence', 'reason', 'red_flags', 'model', 'reviewed_at'] as $field) {
+            'shadow_resale', 'claude_resale', 'confidence', 'reason', 'red_flags', 'model', 'reviewed_at', 'repair',
+            'fixable', 'fault', 'part', 'part_cost'] as $field) {
             $this->addFilterToMap($field, 'main_table.' . $field);
         }
         foreach (['title', 'category', 'condition_grade'] as $field) {

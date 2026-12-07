@@ -108,9 +108,12 @@ class Advance
         if ($result['result'] === AuctionOutcome::WON) {
             $paid = (float)$result['price'];
             $costs = $evidence['costs'] ?? [];
-            $buyCost = round($paid + $this->pricing->buyerProtection($paid) + (float)($costs['inbound_postage'] ?? 0), 2);
+            // A repair's part and buffer are paid up front, like the inbound postage.
+            $buyCost = round($paid + $this->pricing->buyerProtection($paid) + (float)($costs['inbound_postage'] ?? 0)
+                + (float)($costs['repair_cost'] ?? 0), 2);
             $bought = strtotime($endAt . ' UTC');
-            $plan = Lifecycle::plan($settings, $bought, (float)($evidence['days_to_sell'] ?? 0));
+            $plan = Lifecycle::plan($settings, $bought, (float)($evidence['days_to_sell'] ?? 0),
+                (float)($costs['repair_days'] ?? 0));
             $fields += [
                 'stage' => 'inbound',
                 'price_paid' => $paid,
@@ -180,7 +183,9 @@ class Advance
     {
         $decision = $this->decision((int)$item['decision_id']);
         $decidedAt = strtotime($decision['decided_at'] . ' UTC');
-        $grade = (string)$decision['condition_grade'];
+        $evidence = json_decode((string)$decision['evidence'], true);
+        // A repaired item sells as the working grade it was valued at.
+        $grade = (string)($evidence['repair']['sale_grade'] ?? $decision['condition_grade']);
         $sales = $this->comparables->sales((string)$decision['model_key'], $grade,
             gmdate('Y-m-d H:i:s', $decidedAt + 1), gmdate('Y-m-d H:i:s', $now));
         $gradeRisk = Pricer::gradeRisk($settings, $grade);
@@ -199,10 +204,10 @@ class Advance
             return;
         }
 
-        $evidence = json_decode((string)$decision['evidence'], true);
         $costs = $evidence['costs'] ?? [];
         $pricer = new Pricer($settings, fn(float $price): float => $this->pricing->buyerProtection($price),
-            (float)($costs['selling_fee_percent'] ?? 0), (float)($costs['inbound_postage'] ?? 0),
+            (float)($costs['selling_fee_percent'] ?? 0),
+            (float)($costs['inbound_postage'] ?? 0) + (float)($costs['repair_cost'] ?? 0),
             (float)($costs['outbound_postage'] ?? 0), $gradeRisk);
         $writeOff = $result['method'] === ForwardSales::WRITE_OFF;
         $net = $writeOff ? ['fees' => 0.0, 'postage' => 0.0, 'packaging' => 0.0, 'returns_cost' => 0.0, 'net' => 0.0]
@@ -214,7 +219,7 @@ class Advance
         $after = Lifecycle::afterSale($settings, $soldAt);
 
         $this->transaction(function () use ($db, $item, $itemId, $decision, $result, $net, $buyCost, $predicted,
-            $cautiousNet, $soldAt, $after, $writeOff, $settings, $now, &$counts): void {
+            $cautiousNet, $soldAt, $after, $writeOff, $settings, $gradeRisk, $now, &$counts): void {
             $saved = $db->insertOnDuplicate($this->table(Sales::TABLE), [
                 'item_id' => $itemId,
                 'part_key' => 'whole',
@@ -237,7 +242,7 @@ class Advance
                 'evidence' => json_encode([
                     'statistic' => $settings['sell/statistic'],
                     'window_end' => self::utc($result['window_end']),
-                    'grade_risk_percent' => Pricer::gradeRisk($settings, (string)$decision['condition_grade']),
+                    'grade_risk_percent' => $gradeRisk,
                     'forward_sales' => array_map(static fn(array $s): array =>
                         [$s['listing_id'], $s['final_price'], $s['end_time']], $result['forward_sales']),
                 ], JSON_THROW_ON_ERROR),

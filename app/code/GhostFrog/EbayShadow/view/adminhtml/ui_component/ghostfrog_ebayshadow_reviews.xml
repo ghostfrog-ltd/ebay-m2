@@ -152,6 +152,54 @@
                 <label translate="true">Red Flags</label>
             </settings>
         </column>
+        <column name="repair" component="Magento_Ui/js/grid/columns/select" sortOrder="152">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Repair</label>
+            </settings>
+        </column>
+        <column name="fixable" component="Magento_Ui/js/grid/columns/select" sortOrder="153">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Fixable</label>
+            </settings>
+        </column>
+        <column name="fault" sortOrder="154">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Fault</label>
+            </settings>
+        </column>
+        <column name="part" sortOrder="155">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Part</label>
+            </settings>
+        </column>
+        <column name="part_cost" sortOrder="156">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Part Cost</label>
+            </settings>
+        </column>
+        <column name="repair_days" sortOrder="157">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Repair Days</label>
+            </settings>
+        </column>
+        <column name="success_chance" sortOrder="158">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Repair Success</label>
+            </settings>
+        </column>
         <column name="stage" component="Magento_Ui/js/grid/columns/select" sortOrder="160">
             <settings>
                 <options class="GhostFrog\EbayShadow\Model\Source\Codes\Stage"/>
