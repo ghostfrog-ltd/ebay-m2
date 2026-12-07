@@ -13,6 +13,9 @@
         <add id="GhostFrog_EbayShadow::sells" title="Shadow Sells" translate="title" module="GhostFrog_EbayShadow"
              sortOrder="30" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/sells/index"
              resource="GhostFrog_EbayShadow::sells"/>
+        <add id="GhostFrog_EbayShadow::reviews" title="Claude Reviews" translate="title" module="GhostFrog_EbayShadow"
+             sortOrder="35" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/reviews/index"
+             resource="GhostFrog_EbayShadow::reviews"/>
         <add id="GhostFrog_EbayShadow::pots" title="Pots" translate="title" module="GhostFrog_EbayShadow"
              sortOrder="40" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/pots/index"
              resource="GhostFrog_EbayShadow::pots"/>

@@ -8,6 +8,7 @@
                     <resource id="GhostFrog_EbayShadow::dashboard" title="View Shadow Dashboard" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::buys" title="View Shadow Buys" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::sells" title="View Shadow Sells" translate="title"/>
+                    <resource id="GhostFrog_EbayShadow::reviews" title="View Claude Reviews" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::pots" title="Manage Shadow Pots" translate="title"/>
                 </resource>
                 <resource id="Magento_Backend::stores">

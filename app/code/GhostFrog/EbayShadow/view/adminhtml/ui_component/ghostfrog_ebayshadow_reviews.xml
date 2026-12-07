@@ -1,0 +1,209 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_ebayshadow_reviews.ghostfrog_ebayshadow_reviews_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <spinner>ghostfrog_ebayshadow_reviews_columns</spinner>
+        <deps>
+            <dep>ghostfrog_ebayshadow_reviews.ghostfrog_ebayshadow_reviews_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_ebayshadow_reviews_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">review_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_EbayShadow::reviews</aclResource>
+        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="ghostfrog_ebayshadow_reviews_data_source">
+            <settings>
+                <requestFieldName>review_id</requestFieldName>
+                <primaryFieldName>review_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <exportButton name="export_button"/>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_ebayshadow_reviews_columns">
+        <column name="review_id" sortOrder="10">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Review</label>
+            </settings>
+        </column>
+        <column name="reviewed_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="20">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <timezone>false</timezone>
+                <dateFormat>yyyy-MM-dd HH:mm</dateFormat>
+                <label translate="true">Asked (UTC)</label>
+            </settings>
+        </column>
+        <column name="pot_id" component="Magento_Ui/js/grid/columns/select" sortOrder="30">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Pots"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <visible>false</visible>
+                <label translate="true">Pot</label>
+            </settings>
+        </column>
+        <column name="title" class="GhostFrog\EbayShadow\Ui\Component\Column\Title" sortOrder="40">
+            <settings>
+                <filter>text</filter>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+                <label translate="true">Listing</label>
+            </settings>
+        </column>
+        <column name="category" component="Magento_Ui/js/grid/columns/select" sortOrder="50">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Config\Source\Categories"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <visible>false</visible>
+                <label translate="true">Category</label>
+            </settings>
+        </column>
+        <column name="condition_grade" component="Magento_Ui/js/grid/columns/select" sortOrder="55">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Codes\Grade"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <visible>false</visible>
+                <label translate="true">Grade</label>
+            </settings>
+        </column>
+        <column name="status" component="Magento_Ui/js/grid/columns/select" sortOrder="60">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\ReviewStatus"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Status</label>
+            </settings>
+        </column>
+        <column name="verdict" component="Magento_Ui/js/grid/columns/select" sortOrder="70">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Verdict"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Claude Says</label>
+            </settings>
+        </column>
+        <column name="price_at_review" sortOrder="80">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Price When Asked</label>
+            </settings>
+        </column>
+        <column name="shadow_max_bid" sortOrder="90">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Shadow Max Bid</label>
+            </settings>
+        </column>
+        <column name="claude_max_bid" sortOrder="100">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Claude Max Bid</label>
+            </settings>
+        </column>
+        <column name="shadow_resale" sortOrder="110">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Shadow Resale</label>
+            </settings>
+        </column>
+        <column name="claude_resale" sortOrder="120">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Claude Resale</label>
+            </settings>
+        </column>
+        <column name="confidence" sortOrder="130">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Confidence</label>
+            </settings>
+        </column>
+        <column name="reason" sortOrder="140">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Reason</label>
+            </settings>
+        </column>
+        <column name="red_flags" class="GhostFrog\EbayShadow\Ui\Component\Column\RedFlags" sortOrder="150">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Red Flags</label>
+            </settings>
+        </column>
+        <column name="stage" component="Magento_Ui/js/grid/columns/select" sortOrder="160">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Codes\Stage"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Stage Now</label>
+            </settings>
+        </column>
+        <column name="price_paid" sortOrder="170">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Price Paid</label>
+            </settings>
+        </column>
+        <column name="realised_profit" sortOrder="180">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Realised Profit</label>
+            </settings>
+        </column>
+        <column name="model" sortOrder="190">
+            <settings>
+                <filter>text</filter>
+                <visible>false</visible>
+                <label translate="true">Model</label>
+            </settings>
+        </column>
+        <column name="input_tokens" sortOrder="200">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Tokens In</label>
+            </settings>
+        </column>
+        <column name="output_tokens" sortOrder="210">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Tokens Out</label>
+            </settings>
+        </column>
+        <column name="error" sortOrder="220">
+            <settings>
+                <filter>text</filter>
+                <visible>false</visible>
+                <label translate="true">Error</label>
+            </settings>
+        </column>
+        <actionsColumn name="actions" class="GhostFrog\EbayShadow\Ui\Component\Column\ReviewActions" sortOrder="900">
+            <settings>
+                <indexField>review_id</indexField>
+            </settings>
+        </actionsColumn>
+    </columns>
+</listing>

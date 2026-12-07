@@ -1,0 +1,75 @@
+<?php
+/** @var \GhostFrog\EbayShadow\Block\Adminhtml\ReviewView $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$review = $block->review();
+if ($review === null) {
+    echo '<p>' . $escaper->escapeHtml(__('This review does not exist.')) . '</p>';
+    return;
+}
+$url = $block->listingUrl($review);
+$money = static fn ($v): string => $v === null ? '–' : '£' . number_format((float)$v, 2);
+$fields = [
+    'Asked (UTC)' => $review['reviewed_at'], 'Status' => $review['status'], 'Model' => $review['model'],
+    'Prompt version' => $review['prompt_version'], 'Price when asked' => $money($review['price_at_review']),
+    'Shadow max bid' => $money($review['shadow_max_bid']), 'Shadow resale' => $money($review['shadow_resale']),
+    'Tokens in / out' => $review['input_tokens'] . ' / ' . $review['output_tokens'],
+];
+$system = $block->systemPrompt($review);
+?>
+<style>
+    .gfs-view table { border-collapse: collapse; margin-bottom: 2rem; }
+    .gfs-view th, .gfs-view td { border-bottom: 1px solid #e3e3e3; padding: .35rem .8rem; text-align: left; vertical-align: top; }
+    .gfs-view th { width: 14rem; color: #514943; font-weight: 600; }
+    .gfs-view pre { background: #f8f8f8; border: 1px solid #e3e3e3; padding: 1rem; max-height: 40rem; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+    .gfs-view .gfs-answer { max-width: 60rem; background: #f1f8fd; border-left: 4px solid #1979c3; padding: .6rem 1.2rem; margin-bottom: 1.5rem; }
+    .gfs-view .gfs-answer.gfs-skip { background: #fdf3f1; border-left-color: #c3401a; }
+    .gfs-view .gfs-answer h3 { margin: .3rem 0 .5rem; }
+    .gfs-view .gfs-answer p { margin: 0 0 .5rem; line-height: 1.5; }
+    .gfs-view .gfs-note { background: #fffbe5; border: 1px solid #e8d48b; padding: .6rem 1rem; margin-bottom: 1.5rem; }
+</style>
+<div class="gfs-view">
+    <p class="gfs-note"><?= $escaper->escapeHtml(__('Watch only. Claude\'s answer is recorded and never changes what shadow bids.')) ?></p>
+    <h2><?= $escaper->escapeHtml($review['title']) ?>
+        <?php if ($url !== null): ?>
+            <a href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">(<?= $escaper->escapeHtml(__('eBay')) ?>)</a>
+        <?php endif; ?>
+        <a href="<?= $escaper->escapeUrl($block->decisionUrl($review)) ?>">(<?= $escaper->escapeHtml(__('Shadow evidence')) ?>)</a>
+    </h2>
+
+    <?php if ($review['status'] === 'ok'): ?>
+        <div class="gfs-answer<?= $review['verdict'] === 'skip' ? ' gfs-skip' : '' ?>">
+            <h3><?= $escaper->escapeHtml($review['verdict'] === 'bid'
+                ? __('Claude would bid up to %1', $money($review['claude_max_bid']))
+                : __('Claude would skip')) ?></h3>
+            <p><?= $escaper->escapeHtml($review['reason']) ?></p>
+            <p><?= $escaper->escapeHtml(__('Claude\'s resale estimate %1, confidence %2.', $money($review['claude_resale']),
+                $review['confidence'])) ?></p>
+            <?php if ($block->redFlags($review) !== []): ?>
+                <p><strong><?= $escaper->escapeHtml(__('Red flags:')) ?></strong>
+                    <?= $escaper->escapeHtml(implode('; ', $block->redFlags($review))) ?></p>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <div class="gfs-answer gfs-skip">
+            <h3><?= $escaper->escapeHtml(__('No answer (%1)', $review['status'])) ?></h3>
+            <p><?= $escaper->escapeHtml((string)$review['error']) ?></p>
+        </div>
+    <?php endif; ?>
+
+    <table>
+        <?php foreach ($fields as $label => $value): ?>
+            <tr><th><?= $escaper->escapeHtml(__($label)) ?></th><td><?= $escaper->escapeHtml((string)$value) ?></td></tr>
+        <?php endforeach; ?>
+    </table>
+
+    <h3><?= $escaper->escapeHtml(__('Question sent')) ?></h3>
+    <pre><?= $escaper->escapeHtml($block->question($review)) ?></pre>
+
+    <?php if ($system !== null): ?>
+        <h3><?= $escaper->escapeHtml(__('Instructions sent (system prompt)')) ?></h3>
+        <pre><?= $escaper->escapeHtml($system) ?></pre>
+    <?php endif; ?>
+
+    <h3><?= $escaper->escapeHtml(__('Response received')) ?></h3>
+    <pre><?= $escaper->escapeHtml($review['response'] !== null ? $block->prettyResponse($review) : __('None')) ?></pre>
+</div>
