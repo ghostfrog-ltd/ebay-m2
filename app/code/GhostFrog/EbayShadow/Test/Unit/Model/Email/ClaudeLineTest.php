@@ -38,5 +38,6 @@ final class ClaudeLineTest extends TestCase
             'claude_reason' => 'Box only.', 'claude_flags' => '["box only","no phone"]',
         ]));
         self::assertSame('Claude: not asked, API credit used up.', EventMail::claudeLine(['claude_status' => 'no_credit']));
+        self::assertSame('Claude: not asked, API key rejected.', EventMail::claudeLine(['claude_status' => 'bad_key']));
     }
 }

@@ -85,7 +85,11 @@ class EventMail
             return null;
         }
         if ($status !== Reviewer::OK) {
-            return $status === Reviewer::NO_CREDIT ? 'Claude: not asked, API credit used up.' : 'Claude: no answer.';
+            return match ($status) {
+                Reviewer::NO_CREDIT => 'Claude: not asked, API credit used up.',
+                Reviewer::BAD_KEY => 'Claude: not asked, API key rejected.',
+                default => 'Claude: no answer.',
+            };
         }
         $flags = json_decode((string)($item['claude_flags'] ?? '[]'), true);
         $flags = is_array($flags) && $flags !== [] ? ' Red flags: ' . implode('; ', $flags) . '.' : '';

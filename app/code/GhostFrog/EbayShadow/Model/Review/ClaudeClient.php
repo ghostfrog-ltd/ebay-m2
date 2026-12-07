@@ -6,15 +6,17 @@ namespace GhostFrog\EbayShadow\Model\Review;
 
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIStatusException;
+use Anthropic\Core\Exceptions\AuthenticationException;
 use Anthropic\Core\Exceptions\PaymentRequiredException;
+use Anthropic\Core\Exceptions\PermissionDeniedException;
 use GuzzleHttp\Client as Guzzle;
 use RuntimeException;
 
 /**
  * Asks Claude one question through the Anthropic API and returns its JSON answer as text.
  *
- * Runs on the Console organisation's prepaid credit. When that runs out the API refuses the call, and this
- * throws NoCreditException so the caller can stop asking until later instead of retrying every minute.
+ * Runs on the Console organisation's prepaid credit. A used-up credit and a rejected key each get their own
+ * exception, so the answer can be stored as that and the key problem emailed.
  */
 class ClaudeClient
 {
@@ -24,6 +26,7 @@ class ClaudeClient
 
     /**
      * @return array{text: string, model: string, input_tokens: int, output_tokens: int}
+     * @throws KeyRejectedException When the key is expired, revoked or wrong.
      * @throws NoCreditException When the credit has run out or a spend limit is reached.
      * @throws RuntimeException On any other failure.
      */
@@ -47,6 +50,9 @@ class ClaudeClient
                 system: $system,
                 betas: ['server-side-fallback-2026-07-01'],
             );
+        } catch (AuthenticationException | PermissionDeniedException $error) {
+            throw new KeyRejectedException('API key rejected (' . ($error->status ?? '?') . '): '
+                . $error->getMessage(), 0, $error);
         } catch (PaymentRequiredException $error) {
             throw new NoCreditException($error->getMessage(), 0, $error);
         } catch (APIStatusException $error) {

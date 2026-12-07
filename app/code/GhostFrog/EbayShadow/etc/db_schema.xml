@@ -250,7 +250,7 @@
         <column xsi:type="decimal" name="price_at_review" nullable="true" precision="12" scale="2" comment="Auction price sent"/>
         <column xsi:type="decimal" name="shadow_max_bid" nullable="true" precision="12" scale="2" comment="Shadow max bid sent"/>
         <column xsi:type="decimal" name="shadow_resale" nullable="true" precision="12" scale="2" comment="Shadow predicted resale sent"/>
-        <column xsi:type="varchar" name="status" nullable="false" length="16" comment="ok, error or no_credit"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" comment="ok, error, no_credit or bad_key"/>
         <column xsi:type="varchar" name="verdict" nullable="true" length="8" comment="bid or skip"/>
         <column xsi:type="decimal" name="claude_max_bid" nullable="true" precision="12" scale="2" comment="Claude's max bid; 0 when skip"/>
         <column xsi:type="decimal" name="claude_resale" nullable="true" precision="12" scale="2" comment="Claude's own resale estimate"/>

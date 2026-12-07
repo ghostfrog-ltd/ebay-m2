@@ -25,6 +25,7 @@ class Reviewer
     public const OK = 'ok';
     public const ERROR = 'error';
     public const NO_CREDIT = 'no_credit';
+    public const BAD_KEY = 'bad_key';
     public const BOUGHT = 'bought';
 
     public function __construct(
@@ -32,7 +33,8 @@ class Reviewer
         private readonly ReviewSettings $settings,
         private readonly ClaudeClient $claude,
         private readonly ListingTextInterface $text,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly KeyAlert $keyAlert
     ) {
     }
 
@@ -95,6 +97,10 @@ class Reviewer
         ];
         try {
             $answer = $this->claude->ask(Prompt::SYSTEM, Prompt::question($input), Prompt::schema());
+        } catch (KeyRejectedException $error) {
+            $this->save(['status' => self::BAD_KEY, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
+            $this->keyAlert->rejected($error->getMessage());
+            throw $error;
         } catch (NoCreditException $error) {
             $this->save(['status' => self::NO_CREDIT, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             throw $error;
@@ -102,6 +108,7 @@ class Reviewer
             $this->save(['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row);
             throw $error;
         }
+        $this->keyAlert->working();
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
             'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens']] + $row;
         try {
