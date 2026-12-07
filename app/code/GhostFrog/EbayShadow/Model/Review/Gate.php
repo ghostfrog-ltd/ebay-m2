@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Model\Review;
 
 /**
- * Whether shadow may bid, given Claude's answer: only when Claude also says bid, and never above Claude's max
- * bid. Claude can lower or block a bid but never raise it. Pure, so it can be tested on its own.
+ * Whether shadow may bid, given Claude's answer: only when Claude also says bid. By default at the lower of the
+ * two max bids; with a break-even given, at Claude's max bid up to that break-even. Pure, for tests.
  */
 final class Gate
 {
@@ -19,7 +19,8 @@ final class Gate
      * @param array $review A review row from Reviewer::ask() or an earlier stored answer.
      * @return array{bid: bool, max_bid: ?float, reason: ?string}
      */
-    public static function decide(array $review, float $shadowMaxBid, float $expectedPrice, bool $bidWithoutAnswer): array
+    public static function decide(array $review, float $shadowMaxBid, float $expectedPrice, bool $bidWithoutAnswer,
+        ?float $breakEvenBid = null): array
     {
         if (($review['status'] ?? null) !== Reviewer::OK) {
             return $bidWithoutAnswer
@@ -29,7 +30,7 @@ final class Gate
         if ($review['verdict'] !== 'bid') {
             return ['bid' => false, 'max_bid' => null, 'reason' => self::SKIP];
         }
-        $maxBid = round(min($shadowMaxBid, (float)$review['claude_max_bid']), 2);
+        $maxBid = round(min($breakEvenBid ?? $shadowMaxBid, (float)$review['claude_max_bid']), 2);
         if ($maxBid < $expectedPrice) {
             return ['bid' => false, 'max_bid' => null, 'reason' => self::PRICE];
         }

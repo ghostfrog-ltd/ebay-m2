@@ -80,6 +80,7 @@ large:9.00</postage>
                 <api_key></api_key>
                 <must_agree>1</must_agree>
                 <without_answer>skip</without_answer>
+                <use_claude_bid>1</use_claude_bid>
                 <repairs_enabled>1</repairs_enabled>
                 <repairer>A home repairer with basic tools (screwdrivers, spudgers, tweezers) who follows online repair guides and can swap parts such as joysticks, batteries, screens, fans and ports. No micro-soldering or board-level repair.</repairer>
                 <repair_buffer>10</repair_buffer>

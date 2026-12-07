@@ -241,6 +241,14 @@
                         <field id="must_agree">1</field>
                     </depends>
                 </field>
+                <field id="use_claude_bid" translate="label comment" type="select" sortOrder="26.5" showInDefault="1">
+                    <label>Bid Claude's Max Bid</label>
+                    <comment>Yes: when Claude says bid, shadow bids Claude's max bid, higher or lower than its own, but never above the price where shadow's numbers show a loss. No: shadow bids the lower of its own max bid and Claude's.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="must_agree">1</field>
+                    </depends>
+                </field>
                 <field id="repairs_enabled" translate="label comment" type="select" sortOrder="27" showInDefault="1">
                     <label>Turn On Repairs</label>
                     <comment>Faulty listings are valued as working ones, and shadow bids only when Claude says the fault can be fixed by you and still leaves a profit after the part. Claude looks up current part prices on the web (about 8p a faulty listing). Needs Claude Must Agree.</comment>

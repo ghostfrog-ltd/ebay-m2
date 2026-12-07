@@ -44,6 +44,12 @@ class ReviewSettings
         return $this->config->getValue(self::PREFIX . 'without_answer') === 'bid';
     }
 
+    /** Bid Claude's max bid (up to shadow's break-even) instead of the lower of the two. */
+    public function useClaudeBid(): bool
+    {
+        return $this->mustAgree() && (bool)(int)$this->config->getValue(self::PREFIX . 'use_claude_bid');
+    }
+
     /** Faulty listings are valued as working, and bought only when Claude says the owner can fix them. */
     public function repairsEnabled(): bool
     {

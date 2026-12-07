@@ -88,7 +88,8 @@ class Decisions
         $settings['claude/repair_buffer'] = $this->review->repairBuffer();
         $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $capital,
             'pot/name' => (string)$pot['name'], 'claude/must_agree' => $mustAgree,
-            'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer()];
+            'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer(),
+            'claude/use_claude_bid' => $mustAgree && $this->review->useClaudeBid()];
 
         $db = $this->resource->getConnection();
         $existing = $listings === [] ? [] : $db->fetchAssoc($db->select()
@@ -130,6 +131,15 @@ class Decisions
                     $reviews[$id] = $fresh;
                 }
             }
+            // Claude's max bid can raise a reserve, so check cash and limits again for the bids still on.
+            $again = [];
+            foreach ($passing as $candidate) {
+                if (($selected[$candidate['key']]['outcome'] ?? null) === Selector::BOUGHT) {
+                    $again[] = ['reserve' => $evaluated[$candidate['key']]['reserve']] + $candidate;
+                }
+            }
+            $selected = Selector::select($again, $free, $capital, $settings['capital/max_item_percent'],
+                $settings['capital/max_category_percent'], $this->committedByCategory($potId)) + $selected;
         }
 
         $counts = ['candidates' => count($evaluated), 'bought' => 0, 'no_cash' => 0, 'free_cash' => $free];
@@ -318,6 +328,8 @@ class Decisions
         }
         $evaluation['max_bid'] = $maxBid;
         $evaluation['reserve'] = $pricer->buyCost($maxBid);
+        // The most that still breaks even on shadow's numbers: the ceiling when bidding Claude's max bid.
+        $evaluation['break_even_bid'] = $pricer->maxBid($predicted, $itemCap, 0.0, 0.0) ?? $maxBid;
         return $evaluation;
     }
 
@@ -358,7 +370,7 @@ class Decisions
 
     /**
      * Asks Claude about a bid shadow wants to place, or reuses its earlier answer for this listing, and applies
-     * the gate: no bid unless Claude also says bid, and never above Claude's max bid.
+     * the gate: no bid unless Claude also says bid, at the lower of the two max bids or (when set) at Claude's.
      *
      * @return array{0: array, 1: array, 2: ?array} The choice and evaluation to save, and a new review row to
      *     store once the decision has its ID (null when an earlier answer was reused).
@@ -390,15 +402,17 @@ class Decisions
             }
         }
         $gate = Gate::decide($review, (float)$evaluation['max_bid'], (float)$evaluation['expected_price'],
-            (bool)$snapshot['claude/bid_without_answer']);
+            (bool)$snapshot['claude/bid_without_answer'],
+            !empty($snapshot['claude/use_claude_bid']) ? (float)$evaluation['break_even_bid'] : null);
         $evaluation['claude'] = [
             'status' => $review['status'], 'verdict' => $review['verdict'], 'claude_max_bid' => $review['claude_max_bid'],
-            'shadow_max_bid' => $evaluation['max_bid'], 'reason' => $review['reason'], 'gate' => $gate,
+            'shadow_max_bid' => $evaluation['max_bid'], 'break_even_bid' => $evaluation['break_even_bid'],
+            'reason' => $review['reason'], 'gate' => $gate,
         ];
         if (!$gate['bid']) {
             return [['outcome' => Selector::SKIPPED, 'reason' => $gate['reason']], $evaluation, $fresh];
         }
-        if ($gate['max_bid'] < $evaluation['max_bid']) {
+        if (abs($gate['max_bid'] - (float)$evaluation['max_bid']) >= 0.005) {
             $evaluation['max_bid'] = $gate['max_bid'];
             $evaluation['reserve'] = round($gate['max_bid'] + $this->pricing->buyerProtection($gate['max_bid'])
                 + (float)$evaluation['costs']['inbound_postage'] + (float)($evaluation['costs']['repair_cost'] ?? 0), 2);

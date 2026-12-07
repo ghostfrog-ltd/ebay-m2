@@ -75,10 +75,11 @@ final class Pricer
      * Highest price, to the penny, that keeps cautious profit at or above the minimum and ROI at or above the
      * minimum, and whose buy cost stays within $costCap. Null when no positive price qualifies.
      */
-    public function maxBid(float $predictedResale, ?float $costCap = null): ?float
+    public function maxBid(float $predictedResale, ?float $costCap = null, ?float $minProfit = null,
+        ?float $minRoi = null): ?float
     {
-        $minProfit = $this->settings['capital/min_cautious_profit'];
-        $minRoi = $this->settings['capital/min_roi_percent'];
+        $minProfit ??= $this->settings['capital/min_cautious_profit'];
+        $minRoi ??= $this->settings['capital/min_roi_percent'];
         $ok = function (float $price) use ($predictedResale, $minProfit, $minRoi, $costCap): bool {
             $profit = $this->cautiousProfit($predictedResale, $price);
             return $profit >= $minProfit && $this->roiPercent($profit, $price) >= $minRoi
