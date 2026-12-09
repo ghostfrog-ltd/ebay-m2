@@ -7,6 +7,7 @@ namespace GhostFrog\Ebay\Model\PriceRefresh;
 use DateTimeImmutable;
 use DateTimeZone;
 use GhostFrog\Ebay\Model\Api\QuotaUnavailable;
+use GhostFrog\Ebay\Model\Api\Usage;
 use GhostFrog\Ebay\Model\Collection\BrowseClient;
 use Magento\Framework\Lock\LockManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,7 +39,9 @@ final class Worker
         try {
             $limit = $this->settings->refreshBatch();
             $minute = intdiv(time(), 60);
-            $counts = ['updated' => 0, 'unavailable' => 0, 'discarded' => $this->queue->discardObsolete($limit), 'retry' => 0];
+            $counts = ['updated' => 0, 'unavailable' => 0, 'discarded' => $this->queue->discardObsolete($limit), 'retry' => 0,
+                'browse_deferred' => 0];
+            $browsePaused = null;
             $candidateCounts = [
                 'scanned' => 0, 'eligible' => 0, 'excluded' => [], 'queued' => 0, 'attempted' => 0,
                 'refreshed' => 0, 'qualified' => 0, 'rejected_after_refresh' => 0, 'unavailable' => 0,
@@ -60,6 +63,14 @@ final class Worker
                             ++$counts[$this->refresh((int)$job['listing_id'])];
                         }
                     } catch (QuotaUnavailable $exception) {
+                        if ($exception->bucket === Usage::BROWSE) {
+                            // Most checks go through Trading, so a listing that needs Browse waits on its own
+                            // rather than holding up the rest of the batch until Browse is free again.
+                            $this->queue->deferUntil((int)$job['listing_id'], $exception->retryAt);
+                            ++$counts['browse_deferred'];
+                            $browsePaused = ['reason' => $exception->reason, 'retry_at' => $exception->retryAt];
+                            continue;
+                        }
                         $paused = ['reason' => $exception->reason, 'retry_at' => $exception->retryAt];
                         break;
                     } catch (Throwable $exception) {
@@ -75,7 +86,7 @@ final class Worker
                         ]);
                     }
                 }
-                if ($paused === null && $this->settings->prequalificationEnabled() && count($jobs) < $limit
+                if ($paused === null && $browsePaused === null && $this->settings->prequalificationEnabled() && count($jobs) < $limit
                     && hrtime(true) < $deadline && $this->queue->due(1, $minute) === []) {
                     $paused = $this->prequalify($deadline, $candidateCounts);
                 }
@@ -95,6 +106,7 @@ final class Worker
                 $this->logger->info('GhostFrog price refresh batch.', ['queued' => $queued] + $counts + $metrics + [
                     'pause_reason' => $paused['reason'] ?? null,
                     'retry_at' => isset($paused['retry_at']) ? gmdate(DATE_ATOM, $paused['retry_at']) : null,
+                    'browse_pause_reason' => $browsePaused['reason'] ?? null,
                 ]);
             }
         } finally {

@@ -205,6 +205,14 @@ final class Queue
         return $recorded;
     }
 
+    /** Holds a job back until the quota it needs is available again. */
+    public function deferUntil(int $id, int $until): void
+    {
+        $this->resource->getConnection()->update($this->table(), [
+            'available_at' => gmdate('Y-m-d H:i:s', max(time() + 60, $until)),
+        ], ['listing_id = ?' => $id]);
+    }
+
     public function finish(int $id): void
     {
         $this->resource->getConnection()->delete($this->table(), ['listing_id = ?' => $id]);
