@@ -422,6 +422,30 @@ final class ClassifierTest extends TestCase
             [],
             'nintendo-switch-oled-tablet-only',
         ];
+        yield 'Switch OLED with no dock keeps its Joy-Cons' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED (No Dock, Charger, cables) - White Model',
+            [],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch 2 with no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch 2 | New Console, No Cables, No Dock',
+            [],
+            'nintendo-switch-2-with-joycons',
+        ];
+        yield 'Switch with no docking station' => [
+            'ebay-consoles',
+            'Nintendo Switch 32GB Home Console - no docking station.',
+            [],
+            'nintendo-switch-with-joycons',
+        ];
+        yield 'Switch OLED with Joy-Cons named is still the full console' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model Handheld Console White Joy-Con',
+            [],
+            'nintendo-switch-oled',
+        ];
         yield 'Switch Lite with a v1 number is unclear' => [
             'ebay-consoles',
             'Nintendo Switch Lite White Handheld System, USB-C Connectivity - HAC-001',

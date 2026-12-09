@@ -47,8 +47,7 @@ class HourlyMail
             'pots' => array_map(fn (array $pot): array => $this->report->summary((int)$pot['pot_id']), $pots),
             'bidding' => $inPots($this->events->rows(['bidding'])),
             'holding' => $inPots($this->events->rows($holding)),
-            'sold' => $inPots(array_values(array_filter($this->events->rows(),
-                static fn (array $r): bool => $r['realised_profit'] !== null))),
+            'sold' => $inPots($this->events->rows([...Events::SOLD_STAGES, 'written_off'])),
             'hour' => $this->activity($potIds, 1),
             'day' => $this->activity($potIds, 24),
         ];

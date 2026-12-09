@@ -25,6 +25,8 @@ class Events
     public const LOST = 'lost';
     public const VOID = 'void';
     public const SOLD = 'sold';
+    /** Stages an item is in once its simulated sale date has passed. */
+    public const SOLD_STAGES = ['outbound', 'paid_out', 'banked'];
     public const STALE = 'stale';
     public const WRITTEN_OFF = 'written_off';
 
@@ -83,7 +85,9 @@ class Events
         } elseif ($stage !== 'bidding' && $row['price_paid'] !== null) {
             $types[] = self::WON;
         }
-        if (!empty($row['sale_method']) && $row['sale_method'] !== ForwardSales::WRITE_OFF) {
+        // The sale is worked out ahead of its simulated date, so it only counts once that date has passed.
+        if (!empty($row['sale_method']) && $row['sale_method'] !== ForwardSales::WRITE_OFF
+            && in_array($stage, self::SOLD_STAGES, true)) {
             $types[] = self::SOLD;
         }
         if ($stage === 'written_off') {

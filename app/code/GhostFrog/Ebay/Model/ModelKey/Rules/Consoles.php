@@ -669,7 +669,13 @@ final class Consoles extends Rule
             return self::UNKNOWN_KEY;
         }
         $included = self::switchIncluded($titleText);
-        $tabletOnly = $included === 'tablet-only' ? '-tablet-only' : '';
+        // The OLED and Switch 2 split off only what the title says is missing: "with Joy-Con" alone is how
+        // many full OLED kits are titled, so it is not read as no dock for them.
+        $tabletOnly = match ($included) {
+            'tablet-only' => '-tablet-only',
+            'no-dock' => '-with-joycons',
+            default => '',
+        };
         // A model number in the title beats the words around it.
         $hac = self::search('\\bhac[\\s-]?001\\b', $titleText);
         // "Switch Lite ... HAC-001" or "Switch OLED HAC-001(-01)": the seller has the number or the name wrong.
@@ -704,19 +710,26 @@ final class Consoles extends Rule
         $key = 'nintendo-switch' . ($version !== '' ? '-' . $version : '') . ($unpatched ? '-unpatched' : '');
         return match ($included) {
             'tablet-only' => $key . '-tablet-only',
-            'with-joycons' => $key . '-with-joycons',
+            'with-joycons', 'no-dock' => $key . '-with-joycons',
             default => $version === '' ? $key . '-base' : $key,
         };
     }
 
-    /** What comes with an original Switch: "tablet-only", "with-joycons" (no dock), or "full". */
+    /**
+     * What comes with a Switch: "tablet-only", "no-dock" (the title says the dock is missing, so the Joy-Cons
+     * are taken to be there), "with-joycons" (Joy-Cons named and no dock), or "full".
+     */
     private static function switchIncluded(string $titleText): string
     {
         if (self::search('\\b(?:console|tablet|unit|screen|handheld|system)\\s*(?:/\\s*tablet\\s*)?(?:only|alone)\\b'
-            . '|\\b(?:console|tablet)\\b[^,(]{0,25}\\bonly\\b|\\b(?:no|without)\\s+(?:joy-?\\s?cons?|controllers?|dock)\\b'
+            . '|\\b(?:console|tablet)\\b[^,(]{0,25}\\bonly\\b|\\b(?:no|without)\\s+(?:joy-?\\s?cons?|controllers?)\\b'
             . '|\\bjust\\s+the\\s+(?:console|tablet)\\b', $titleText)
         ) {
             return 'tablet-only';
+        }
+        // "No Dock, Charger, cables", "no docking station": a dock-less console still sells with its Joy-Cons.
+        if (self::search('\\b(?:no|without)\\s+(?:the\\s+|a\\s+)?dock(?:ing)?(?:\\s+station)?\\b', $titleText)) {
+            return 'no-dock';
         }
         $joyCons = (bool)self::search('\\bjoy-?\\s?cons?\\b|\\bcontrollers?\\b', $titleText);
         $kit = (bool)self::search('\\bdock(?:ing)?\\b|\\bcomplete\\b|\\bboxed\\b|\\bin\\s+box\\b|\\bbundle\\b|\\bfull\\s+(?:kit|set)\\b'

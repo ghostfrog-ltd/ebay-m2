@@ -33,6 +33,9 @@ final class EventsTest extends TestCase
         self::assertSame(['bid', 'won', 'sold'],
             self::types(['stage' => 'outbound', 'price_paid' => '10', 'sale_method' => 'forward']));
         self::assertSame(['bid', 'won', 'stale'], self::types(['stage' => 'listed', 'price_paid' => '10', 'stale' => 1]));
+        // Worked out early, but not sold until the item reaches its sale date.
+        self::assertSame(['bid', 'won'],
+            self::types(['stage' => 'listed', 'price_paid' => '10', 'sale_method' => 'forward']));
         self::assertSame(['bid', 'won', 'written_off'], self::types([
             'stage' => 'written_off', 'price_paid' => '10', 'sale_method' => 'write_off', 'stale' => 1,
         ]));
