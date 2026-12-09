@@ -729,5 +729,15 @@
             "PRIMARY": true,
             "FK_98303F30503B1343BC7DA04288C1E147": true
         }
+    },
+    "ghostfrog_ebay_price_watch": {
+        "column": {
+            "listing_id": true,
+            "watched_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_225E0BDE1E35FCC703F2C1FB18FF783A": true
+        }
     }
 }

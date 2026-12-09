@@ -373,6 +373,17 @@
         </constraint>
     </table>
 
+    <table name="ghostfrog_ebay_price_watch" resource="default" engine="innodb" comment="Listings price-checked for other modules">
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="Listing ID"/>
+        <column xsi:type="datetime" name="watched_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Watched since UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="listing_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_EBAY_PRICE_WATCH_LISTING_ID"
+                    table="ghostfrog_ebay_price_watch" column="listing_id"
+                    referenceTable="ghostfrog_ebay_auction_listings" referenceColumn="id" onDelete="CASCADE"/>
+    </table>
+
     <table name="ghostfrog_ebay_price_refresh_queue" resource="default" engine="innodb" comment="Opportunity price refresh queue">
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="Listing ID"/>
         <column xsi:type="datetime" name="due_at" nullable="false" on_update="false" comment="Original due time UTC"/>

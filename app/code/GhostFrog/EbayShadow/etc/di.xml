@@ -7,6 +7,7 @@
             <argument name="extractor" xsi:type="object">GhostFrog\EbayShadow\Model\Extraction\Extractor\Proxy</argument>
             <argument name="decisions" xsi:type="object">GhostFrog\EbayShadow\Model\Decisions\Proxy</argument>
             <argument name="advance" xsi:type="object">GhostFrog\EbayShadow\Model\Advance\Proxy</argument>
+            <argument name="list" xsi:type="object">GhostFrog\EbayShadow\Model\ShadowList\Builder\Proxy</argument>
         </arguments>
     </type>
     <type name="GhostFrog\EbayShadow\Model\Decisions">

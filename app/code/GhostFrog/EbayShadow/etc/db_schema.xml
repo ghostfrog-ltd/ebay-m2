@@ -286,4 +286,34 @@
             <column name="status"/>
         </index>
     </table>
+    <table name="ghostfrog_ebayshadow_list" resource="default" engine="innodb"
+           comment="Shadow List: auctions ending soon that make enough profit, rebuilt every decision run">
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="Core listing ID"/>
+        <column xsi:type="varchar" name="external_id" nullable="false" length="64" comment="eBay item ID"/>
+        <column xsi:type="varchar" name="title" nullable="false" length="255" comment="Listing title"/>
+        <column xsi:type="text" name="url" nullable="true" comment="Listing URL"/>
+        <column xsi:type="varchar" name="category" nullable="false" length="64" comment="Source domain"/>
+        <column xsi:type="varchar" name="model_key" nullable="false" length="255" comment="Model key"/>
+        <column xsi:type="varchar" name="condition_grade" nullable="false" length="16" comment="Condition grade"/>
+        <column xsi:type="boolean" name="repair" nullable="false" default="false" comment="Faulty, valued as a repair"/>
+        <column xsi:type="decimal" name="current_price" nullable="false" precision="12" scale="2" comment="Current price"/>
+        <column xsi:type="int" name="bids_count" nullable="true" comment="Bids"/>
+        <column xsi:type="datetime" name="end_time" nullable="false" on_update="false" comment="Auction end UTC"/>
+        <column xsi:type="datetime" name="price_checked_at" nullable="true" on_update="false" comment="Price last checked UTC"/>
+        <column xsi:type="int" name="comp_count" nullable="false" default="0" comment="Past sales used"/>
+        <column xsi:type="decimal" name="predicted_resale" nullable="true" precision="12" scale="2" comment="Predicted resale"/>
+        <column xsi:type="decimal" name="expected_price" nullable="true" precision="12" scale="2" comment="Expected winning price"/>
+        <column xsi:type="decimal" name="max_bid" nullable="true" precision="12" scale="2" comment="Shadow max bid"/>
+        <column xsi:type="decimal" name="cautious_profit" nullable="true" precision="12" scale="2" comment="Cautious profit at expected price"/>
+        <column xsi:type="decimal" name="roi_percent" nullable="true" precision="12" scale="2" comment="ROI percent"/>
+        <column xsi:type="varchar" name="blocker" nullable="true" length="32" comment="What stops shadow bidding now; null when nothing"/>
+        <column xsi:type="datetime" name="added_at" nullable="false" on_update="false" comment="First listed UTC"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last rebuilt UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="listing_id"/>
+        </constraint>
+        <index referenceId="GHOSTFROG_EBAYSHADOW_LIST_END_TIME" indexType="btree">
+            <column name="end_time"/>
+        </index>
+    </table>
 </schema>

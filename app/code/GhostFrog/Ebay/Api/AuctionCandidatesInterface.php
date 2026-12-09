@@ -26,4 +26,13 @@ interface AuctionCandidatesInterface
      * @return array<int, array<string, mixed>> Keyed by listing ID.
      */
     public function endingBetween(string $fromUtc, string $untilUtc): array;
+
+    /**
+     * Every live plain auction with a model key whose end time falls in the window, whether or not it is in the
+     * Opportunities index, valued the same way. A listing without enough sold comps to value is left out.
+     * Rows as endingBetween().
+     *
+     * @return array<int, array<string, mixed>> Keyed by listing ID.
+     */
+    public function allEndingBetween(string $fromUtc, string $untilUtc): array;
 }

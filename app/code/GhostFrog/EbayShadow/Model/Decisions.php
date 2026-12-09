@@ -19,6 +19,7 @@ use GhostFrog\EbayShadow\Model\Extraction\Store as Extractions;
 use GhostFrog\EbayShadow\Model\Review\Gate;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
+use GhostFrog\EbayShadow\Model\ShadowList\Reader as ShadowList;
 use Magento\Framework\App\ResourceConnection;
 use Throwable;
 
@@ -53,7 +54,8 @@ class Decisions
         private readonly Extractor $extractor,
         private readonly Alerts $alerts,
         private readonly Reviewer $reviewer,
-        private readonly ReviewSettings $review
+        private readonly ReviewSettings $review,
+        private readonly ShadowList $list
     ) {
     }
 
@@ -67,7 +69,7 @@ class Decisions
         $nowUtc = gmdate('Y-m-d H:i:s', $now);
         $this->salesCache = [];
         $global = $this->settings->resolve();
-        $listings = $this->candidates->endingBetween($nowUtc,
+        $listings = $this->listingsBetween($nowUtc,
             gmdate('Y-m-d H:i:s', $now + $global['general/decision_window_minutes'] * 60));
 
         $summary = [];
@@ -75,6 +77,16 @@ class Decisions
             $summary[(int)$pot['pot_id']] = $this->runPot($pot, $listings, $now);
         }
         return $summary;
+    }
+
+    /** The Shadow List's auctions in the window when it is on, else those in core's Opportunities index. */
+    private function listingsBetween(string $fromUtc, string $untilUtc): array
+    {
+        if (!$this->settings->listEnabled()) {
+            return $this->candidates->endingBetween($fromUtc, $untilUtc);
+        }
+        $ids = array_flip($this->list->idsEndingBetween($fromUtc, $untilUtc));
+        return $ids === [] ? [] : array_intersect_key($this->candidates->allEndingBetween($fromUtc, $untilUtc), $ids);
     }
 
     private function runPot(array $pot, array $listings, int $now): array
@@ -200,7 +212,7 @@ class Decisions
      *     and days from Claude. Null uses the repair buffer as a first guess until Claude has answered.
      */
     public function evaluate(array $listing, array $settings, float $capital, int $now, ?array $extraction,
-        ?array $repair = null): array
+        ?array $repair = null, bool $evidence = true): array
     {
         $grade = (string)$listing['condition_grade'];
         // A faulty listing, with repairs on, is valued as a working one with the repair as an extra cost.
@@ -237,6 +249,11 @@ class Decisions
             // Faulty listings are valued only against faulty sales; shadow does not trade them in this build.
             return $skip('faulty_excluded');
         }
+        // Without evidence: only the value, for the Shadow List, which shows what blocks a listing separately.
+        if (!$evidence) {
+            return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
+                $repairDays);
+        }
         if ($evaluation['price_age_hours'] > $settings['evidence/max_price_age_hours']) {
             return $skip('stale_price');
         }
@@ -264,6 +281,15 @@ class Decisions
             }
         }
 
+        return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
+            $repairDays);
+    }
+
+    /** Values a candidate that passed the evidence checks: comparables, profit, ROI, item cap and max bid. */
+    private function value(array $listing, array $settings, float $capital, int $now, array $evaluation,
+        string $saleGrade, float $repairCost, float $repairDays): array
+    {
+        $skip = static fn(string $reason): array => ['reason' => $reason] + $evaluation;
         // Only sales verified before the decision value the item.
         $sales = self::recentOrAll($this->priorSales((string)$listing['model_key'], $saleGrade, $now), $now,
             max(1, $settings['evidence/min_comparables']));
@@ -331,6 +357,12 @@ class Decisions
         // The most that still breaks even on shadow's numbers: the ceiling when bidding Claude's max bid.
         $evaluation['break_even_bid'] = $pricer->maxBid($predicted, $itemCap, 0.0, 0.0) ?? $maxBid;
         return $evaluation;
+    }
+
+    /** Forgets cached sold comparables, so a new run sees sales verified since the last one. */
+    public function clearCache(): void
+    {
+        $this->salesCache = [];
     }
 
     /**

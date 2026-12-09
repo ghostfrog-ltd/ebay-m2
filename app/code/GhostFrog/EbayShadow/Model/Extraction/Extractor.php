@@ -8,6 +8,7 @@ use GhostFrog\Ebay\Api\AuctionCandidatesInterface;
 use GhostFrog\Ebay\Api\ListingTextInterface;
 use GhostFrog\Ebay\Api\LocalLlmInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
+use GhostFrog\EbayShadow\Model\ShadowList\Reader as ShadowList;
 use JsonException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -27,7 +28,8 @@ class Extractor
         private readonly ListingTextInterface $text,
         private readonly LocalLlmInterface $llm,
         private readonly Store $store,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ShadowList $list
     ) {
     }
 
@@ -46,8 +48,10 @@ class Extractor
         $now ??= time();
         // Ahead of the decision window, so the fields exist when the decision is made.
         $until = $now + ($settings['general/decision_window_minutes'] + 120) * 60;
-        $ids = array_map('intval', array_keys($this->candidates->endingBetween(gmdate('Y-m-d H:i:s', $now),
-            gmdate('Y-m-d H:i:s', $until))));
+        $from = gmdate('Y-m-d H:i:s', $now);
+        $until = gmdate('Y-m-d H:i:s', $until);
+        $ids = $this->settings->listEnabled() ? $this->list->idsEndingBetween($from, $until)
+            : array_map('intval', array_keys($this->candidates->endingBetween($from, $until)));
         $model = $this->model($settings);
         $version = $settings['llm/prompt_version'] ?: 'v1';
         $todo = array_slice($this->store->needed($ids, $model, $version), 0, $limit ?? max(1, $settings['llm/batch']));

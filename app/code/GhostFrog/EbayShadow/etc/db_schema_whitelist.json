@@ -241,7 +241,39 @@
         "constraint": {
             "PRIMARY": true,
             "GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_PROMPT_VERSION": true,
-            "GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_DECISION_DECISION_ID": true
+            "GHOSTFROG_EBAYSHADOW_REVIEW_DECISION_ID_DECISION_DECISION_ID": true,
+            "FK_57E8050501B32EA8CD3CFD42DB6F3956": true
+        }
+    },
+    "ghostfrog_ebayshadow_list": {
+        "column": {
+            "listing_id": true,
+            "external_id": true,
+            "title": true,
+            "url": true,
+            "category": true,
+            "model_key": true,
+            "condition_grade": true,
+            "repair": true,
+            "current_price": true,
+            "bids_count": true,
+            "end_time": true,
+            "price_checked_at": true,
+            "comp_count": true,
+            "predicted_resale": true,
+            "expected_price": true,
+            "max_bid": true,
+            "cautious_profit": true,
+            "roi_percent": true,
+            "blocker": true,
+            "added_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "GHOSTFROG_EBAYSHADOW_LIST_END_TIME": true
+        },
+        "constraint": {
+            "PRIMARY": true
         }
     }
 }

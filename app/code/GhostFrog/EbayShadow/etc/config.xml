@@ -9,6 +9,12 @@
                 <decision_window_minutes>60</decision_window_minutes>
                 <void_after_days>7</void_after_days>
             </general>
+            <list>
+                <enabled>1</enabled>
+                <window_minutes>180</window_minutes>
+                <min_profit>10</min_profit>
+                <min_roi_percent>10</min_roi_percent>
+            </list>
             <capital>
                 <default_capital>150</default_capital>
                 <max_item_percent>60</max_item_percent>

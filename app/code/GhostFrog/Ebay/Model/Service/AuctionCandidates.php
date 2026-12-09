@@ -14,7 +14,7 @@ use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use Magento\Framework\App\ResourceConnection;
 
 /**
- * Live auctions from the Opportunities index, revalued with core's own Valuation and Pricing so the numbers
+ * Live auctions, from the Opportunities index or (for Shadow's own list) all of them, revalued with core's own Valuation and Pricing so the numbers
  * match the ranking. Read-only.
  */
 final class AuctionCandidates implements AuctionCandidatesInterface
@@ -37,9 +37,29 @@ final class AuctionCandidates implements AuctionCandidatesInterface
             ->where('end_time >= ?', $fromUtc)
             ->where('end_time <= ?', $untilUtc)
             ->order('end_time ASC'));
+        return $this->rows($ids);
+    }
+
+    public function allEndingBetween(string $fromUtc, string $untilUtc): array
+    {
+        $db = $this->resource->getConnection();
+        return $this->rows($db->fetchCol($db->select()
+            ->from($this->resource->getTableName(Listing::TABLE), ['id'])
+            ->where('sale_type = ?', 'auction')
+            ->where("status = 'live' AND COALESCE(finalized, 0) = 0 AND COALESCE(final_price, 0) <= 0")
+            ->where("model_key IS NOT NULL AND model_key <> ''")
+            ->where('end_time >= ?', $fromUtc)
+            ->where('end_time <= ?', $untilUtc)
+            ->order('end_time ASC')));
+    }
+
+    /** @param list<int|string> $ids */
+    private function rows(array $ids): array
+    {
         if ($ids === []) {
             return [];
         }
+        $db = $this->resource->getConnection();
 
         $extra = [];
         $select = $db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)], ['id', 'bids_count'])

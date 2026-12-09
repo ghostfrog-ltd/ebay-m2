@@ -28,6 +28,29 @@
                     <comment>An auction with no verified outcome this long after its end is void and its reservation is released.</comment>
                 </field>
             </group>
+            <group id="list" translate="label comment" sortOrder="15" showInDefault="1">
+                <label>Shadow List</label>
+                <comment>Shadow's own list of auctions to look at: every auction ending soon that makes enough profit on its past sales at the current price. See Shadow Trading > Shadow List.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Shadow Picks From the Shadow List</label>
+                    <comment>Yes: shadow decides on the Shadow List. No: only on auctions in the main Opportunities list (the main site's profit target).</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="window_minutes" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Ends Within (Minutes)</label>
+                    <comment>Auctions ending within this many minutes go on the list. Shadow still decides only within the decision window above, but the listing text is read and the price checked ahead of it.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="min_profit" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Min Profit (GBP)</label>
+                    <comment>Shadow's cautious profit at the current price, from past sales of the same model and grade, after all costs.</comment>
+                    <validate>required-entry validate-number</validate>
+                </field>
+                <field id="min_roi_percent" translate="label" type="text" sortOrder="40" showInDefault="1">
+                    <label>Min ROI %</label>
+                    <validate>required-entry validate-number</validate>
+                </field>
+            </group>
             <group id="capital" translate="label" sortOrder="20" showInDefault="1">
                 <label>Capital and Risk</label>
                 <field id="default_capital" translate="label" type="text" sortOrder="10" showInDefault="1">

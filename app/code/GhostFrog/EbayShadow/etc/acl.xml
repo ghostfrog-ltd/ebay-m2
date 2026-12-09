@@ -6,6 +6,7 @@
             <resource id="Magento_Backend::admin">
                 <resource id="GhostFrog_EbayShadow::shadow" title="GhostFrog Shadow Trading" translate="title" sortOrder="80">
                     <resource id="GhostFrog_EbayShadow::dashboard" title="View Shadow Dashboard" translate="title"/>
+                    <resource id="GhostFrog_EbayShadow::list" title="View Shadow List" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::buys" title="View Shadow Buys" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::sells" title="View Shadow Sells" translate="title"/>
                     <resource id="GhostFrog_EbayShadow::reviews" title="View Claude Reviews" translate="title"/>

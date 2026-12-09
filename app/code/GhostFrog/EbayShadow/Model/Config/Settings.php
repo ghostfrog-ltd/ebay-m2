@@ -86,6 +86,27 @@ class Settings
         return $this->mode() === self::MODE_SHADOW;
     }
 
+    /** Shadow List: whether shadow picks from it, how far ahead it looks, and the profit an item needs to be on it. */
+    public function listEnabled(): bool
+    {
+        return (bool)(int)$this->raw('list/enabled');
+    }
+
+    public function listWindowMinutes(): int
+    {
+        return max(1, (int)$this->raw('list/window_minutes'));
+    }
+
+    public function listMinProfit(): float
+    {
+        return (float)$this->raw('list/min_profit');
+    }
+
+    public function listMinRoiPercent(): float
+    {
+        return (float)$this->raw('list/min_roi_percent');
+    }
+
     /** @param array<string, mixed>|string|null $overrides Pot overrides, as stored. */
     public function resolve(array|string|null $overrides = null): array
     {

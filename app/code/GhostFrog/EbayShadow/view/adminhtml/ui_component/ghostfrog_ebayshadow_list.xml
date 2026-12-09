@@ -1,0 +1,205 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_ebayshadow_list.ghostfrog_ebayshadow_list_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <spinner>ghostfrog_ebayshadow_list_columns</spinner>
+        <deps>
+            <dep>ghostfrog_ebayshadow_list.ghostfrog_ebayshadow_list_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_ebayshadow_list_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">listing_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_EbayShadow::list</aclResource>
+        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="ghostfrog_ebayshadow_list_data_source">
+            <settings>
+                <requestFieldName>listing_id</requestFieldName>
+                <primaryFieldName>listing_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <exportButton name="export_button"/>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_ebayshadow_list_columns">
+        <column name="listing_id" sortOrder="10">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Listing ID</label>
+            </settings>
+        </column>
+        <column name="end_time" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="20">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <timezone>false</timezone>
+                <dateFormat>yyyy-MM-dd HH:mm</dateFormat>
+                <label translate="true">Ends (UTC)</label>
+            </settings>
+        </column>
+        <column name="title" class="GhostFrog\EbayShadow\Ui\Component\Column\Title" sortOrder="30">
+            <settings>
+                <filter>text</filter>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+                <label translate="true">Listing</label>
+            </settings>
+        </column>
+        <column name="category" component="Magento_Ui/js/grid/columns/select" sortOrder="40">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Config\Source\Categories"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <visible>false</visible>
+                <label translate="true">Category</label>
+            </settings>
+        </column>
+        <column name="model_key" sortOrder="45">
+            <settings>
+                <filter>text</filter>
+                <visible>false</visible>
+                <label translate="true">Model</label>
+            </settings>
+        </column>
+        <column name="condition_grade" component="Magento_Ui/js/grid/columns/select" sortOrder="50">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Codes\Grade"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Grade</label>
+            </settings>
+        </column>
+        <column name="repair" component="Magento_Ui/js/grid/columns/select" sortOrder="55">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Repair</label>
+            </settings>
+        </column>
+        <column name="current_price" sortOrder="60">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Current Price</label>
+            </settings>
+        </column>
+        <column name="bids_count" sortOrder="65">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Bids</label>
+            </settings>
+        </column>
+        <column name="price_checked_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="70">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <timezone>false</timezone>
+                <dateFormat>yyyy-MM-dd HH:mm</dateFormat>
+                <label translate="true">Price Checked (UTC)</label>
+            </settings>
+        </column>
+        <column name="comp_count" sortOrder="80">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Past Sales</label>
+            </settings>
+        </column>
+        <column name="predicted_resale" sortOrder="90">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Predicted Resale</label>
+            </settings>
+        </column>
+        <column name="expected_price" sortOrder="100">
+            <settings>
+                <filter>textRange</filter>
+                <visible>false</visible>
+                <label translate="true">Expected Price</label>
+            </settings>
+        </column>
+        <column name="cautious_profit" sortOrder="110">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Profit</label>
+            </settings>
+        </column>
+        <column name="roi_percent" sortOrder="120">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">ROI %</label>
+            </settings>
+        </column>
+        <column name="max_bid" sortOrder="130">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Shadow Max Bid</label>
+            </settings>
+        </column>
+        <column name="blocker" component="Magento_Ui/js/grid/columns/select" sortOrder="140">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Codes\Blocker"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Shadow Now</label>
+            </settings>
+        </column>
+        <column name="decision" component="Magento_Ui/js/grid/columns/select" sortOrder="150">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Codes\Reason"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Last Decision</label>
+            </settings>
+        </column>
+        <column name="verdict" component="Magento_Ui/js/grid/columns/select" sortOrder="160">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Verdict"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Claude Says</label>
+            </settings>
+        </column>
+        <column name="claude_max_bid" sortOrder="170">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Claude Max Bid</label>
+            </settings>
+        </column>
+        <column name="added_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="180">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <timezone>false</timezone>
+                <dateFormat>yyyy-MM-dd HH:mm</dateFormat>
+                <visible>false</visible>
+                <label translate="true">On List Since (UTC)</label>
+            </settings>
+        </column>
+        <column name="updated_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="190">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <timezone>false</timezone>
+                <dateFormat>yyyy-MM-dd HH:mm</dateFormat>
+                <visible>false</visible>
+                <label translate="true">Checked (UTC)</label>
+            </settings>
+        </column>
+    </columns>
+</listing>

@@ -7,6 +7,9 @@
         <add id="GhostFrog_EbayShadow::shadow_dashboard" title="Dashboard" translate="title" module="GhostFrog_EbayShadow"
              sortOrder="10" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/dashboard/index"
              resource="GhostFrog_EbayShadow::dashboard"/>
+        <add id="GhostFrog_EbayShadow::list" title="Shadow List" translate="title" module="GhostFrog_EbayShadow"
+             sortOrder="15" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/shadowlist/index"
+             resource="GhostFrog_EbayShadow::list"/>
         <add id="GhostFrog_EbayShadow::buys" title="Shadow Buys" translate="title" module="GhostFrog_EbayShadow"
              sortOrder="20" parent="GhostFrog_EbayShadow::shadow" action="ghostfrog_shadow/buys/index"
              resource="GhostFrog_EbayShadow::buys"/>

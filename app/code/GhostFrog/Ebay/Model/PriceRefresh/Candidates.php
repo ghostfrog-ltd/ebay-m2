@@ -115,7 +115,9 @@ final class Candidates
             ->joinLeft(['o' => $this->resource->getTableName(Rows::TABLE)],
                 'o.listing_id = a.id AND o.eligible_until > UTC_TIMESTAMP()', [])
             ->joinLeft(['q' => $this->resource->getTableName(Queue::TABLE)], 'q.listing_id = a.id', ['queued' => 'listing_id'])
-            ->where('o.listing_id IS NULL')
+            // A watched listing is checked on the opportunity schedule instead.
+            ->joinLeft(['w' => $this->resource->getTableName(Watch::TABLE)], 'w.listing_id = a.id', [])
+            ->where('o.listing_id IS NULL AND w.listing_id IS NULL')
             // Only plain auctions, for Shadow: an auction with Buy It Now is valued at that price, not its bid.
             ->where("a.sale_type = 'auction' AND a.end_time <= UTC_TIMESTAMP() + INTERVAL $hours HOUR")
             ->where('(' . Listings::FRESH_OBSERVATION . ') IS NOT TRUE');

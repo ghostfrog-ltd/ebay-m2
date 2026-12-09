@@ -21,6 +21,11 @@ class Codes implements OptionSourceInterface
         ],
         'method' => ['forward', 'markdown', 'write_off'],
         'grade' => ['A', 'B', 'C', 'F'],
+        // What stops shadow bidding on a Shadow List item now; "ready" when nothing does.
+        'blocker' => [
+            'ready', 'stale_price', 'low_confidence', 'review_needed', 'extraction_pending', 'extracted_risk',
+            'below_profit', 'below_roi', 'item_cap', 'few_comparables',
+        ],
     ];
 
     public function __construct(private readonly string $type = 'reason')

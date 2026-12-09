@@ -61,8 +61,10 @@ final class Queue
         $db = $this->resource->getConnection();
         $select = $db->select()->from(['q' => $this->table()])
             ->join(['a' => $this->listingTable()], 'a.id = q.listing_id', [])
-            ->join(['o' => $this->resource->getTableName(Rows::TABLE)], 'o.listing_id = a.id', [])
-            ->where('o.eligible_until > UTC_TIMESTAMP()')
+            ->joinLeft(['o' => $this->resource->getTableName(Rows::TABLE)],
+                'o.listing_id = a.id AND o.eligible_until > UTC_TIMESTAMP()', [])
+            ->joinLeft(['w' => $this->resource->getTableName(Watch::TABLE)], 'w.listing_id = a.id', [])
+            ->where('o.listing_id IS NOT NULL OR w.listing_id IS NOT NULL')
             ->where('q.available_at <= UTC_TIMESTAMP()');
         return $this->prioritized($select, 'q.due_at', $limit, $minute);
     }
@@ -154,7 +156,8 @@ final class Queue
         $ids = $db->fetchCol($db->select()->from(['q' => $this->table()], ['listing_id'])
             ->join(['a' => $this->listingTable()], 'a.id = q.listing_id', [])
             ->joinLeft(['o' => $this->resource->getTableName(Rows::TABLE)], 'o.listing_id = a.id', [])
-            ->where("((o.listing_id IS NULL OR o.eligible_until <= UTC_TIMESTAMP()) $candidate)
+            ->joinLeft(['w' => $this->resource->getTableName(Watch::TABLE)], 'w.listing_id = a.id', [])
+            ->where("((o.listing_id IS NULL OR o.eligible_until <= UTC_TIMESTAMP()) AND w.listing_id IS NULL $candidate)
                 OR a.status <> 'live' OR COALESCE(a.finalized, 0) <> 0 OR COALESCE(a.final_price, 0) > 0
                 OR a.end_time <= UTC_TIMESTAMP()")
             ->order('q.due_at ASC')->limit($limit));
@@ -234,11 +237,13 @@ final class Queue
     private function eligible(): Select
     {
         return $this->resource->getConnection()->select()->from(['a' => $this->listingTable()], self::SNAPSHOT)
-            ->join(['o' => $this->resource->getTableName(Rows::TABLE)], 'o.listing_id = a.id', [])
+            ->joinLeft(['o' => $this->resource->getTableName(Rows::TABLE)],
+                'o.listing_id = a.id AND o.eligible_until > UTC_TIMESTAMP()', [])
+            ->joinLeft(['w' => $this->resource->getTableName(Watch::TABLE)], 'w.listing_id = a.id', [])
             ->where("a.status = 'live' AND COALESCE(a.finalized, 0) = 0 AND COALESCE(a.final_price, 0) <= 0")
             ->where("a.sale_type IN ('auction', 'both', 'bin')")
             ->where("a.end_time > UTC_TIMESTAMP() OR (a.end_time IS NULL AND a.sale_type = 'bin')")
-            ->where('o.eligible_until > UTC_TIMESTAMP()')
+            ->where('o.listing_id IS NOT NULL OR w.listing_id IS NOT NULL')
             ->where("a.external_id REGEXP '^([0-9]{1,20}|v[12][|][0-9]{1,20}[|][0-9]{1,20})$'");
     }
 
