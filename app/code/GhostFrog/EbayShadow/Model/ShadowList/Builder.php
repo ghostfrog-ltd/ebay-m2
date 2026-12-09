@@ -23,6 +23,8 @@ use Throwable;
  */
 class Builder
 {
+    public const AWAITING_PRICE_CHECK = 'awaiting_price_check';
+
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Settings $settings,
@@ -62,6 +64,7 @@ class Builder
             $settings['llm/prompt_version'] ?: 'v1');
         $this->decisions->clearCache();
 
+        $priceCheckFrom = $now + max(3600, $settings['general/decision_window_minutes'] * 60);
         $rows = [];
         foreach ($listings as $id => $listing) {
             $extraction = $extractions[$id] ?? null;
@@ -71,6 +74,11 @@ class Builder
                 continue;
             }
             $full = $this->decisions->evaluate($listing, $settings, $capital, $now, $extraction);
+            $blocker = $full['reason'];
+            // Prices are checked in the last hour, so an old price before then is expected, not a problem.
+            if ($blocker === 'stale_price' && strtotime($listing['end_time'] . ' UTC') > $priceCheckFrom) {
+                $blocker = self::AWAITING_PRICE_CHECK;
+            }
             $rows[] = [
                 'listing_id' => (int)$id,
                 'external_id' => (string)$listing['external_id'],
@@ -90,7 +98,7 @@ class Builder
                 'max_bid' => $value['max_bid'],
                 'cautious_profit' => $value['cautious_profit'],
                 'roi_percent' => $value['roi_percent'],
-                'blocker' => $full['reason'],
+                'blocker' => $blocker,
                 'added_at' => $nowUtc,
                 'updated_at' => $nowUtc,
             ];

@@ -23,7 +23,7 @@ class Codes implements OptionSourceInterface
         'grade' => ['A', 'B', 'C', 'F'],
         // What stops shadow bidding on a Shadow List item now; "ready" when nothing does.
         'blocker' => [
-            'ready', 'stale_price', 'low_confidence', 'review_needed', 'extraction_pending', 'extracted_risk',
+            'ready', 'awaiting_price_check', 'stale_price', 'low_confidence', 'review_needed', 'extraction_pending', 'extracted_risk',
             'below_profit', 'below_roi', 'item_cap', 'few_comparables',
         ],
     ];
