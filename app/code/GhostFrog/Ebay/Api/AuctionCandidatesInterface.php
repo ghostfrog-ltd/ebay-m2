@@ -29,7 +29,8 @@ interface AuctionCandidatesInterface
 
     /**
      * Every live plain auction with a model key whose end time falls in the window, whether or not it is in the
-     * Opportunities index, valued the same way. A listing without enough sold comps to value is left out.
+     * Opportunities index and even if search has not seen it for a day, valued the same way. A listing without
+     * enough sold comps to value is left out.
      * Rows as endingBetween().
      *
      * @return array<int, array<string, mixed>> Keyed by listing ID.

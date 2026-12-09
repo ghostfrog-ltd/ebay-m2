@@ -50,11 +50,15 @@ final class AuctionCandidates implements AuctionCandidatesInterface
             ->where("model_key IS NOT NULL AND model_key <> ''")
             ->where('end_time >= ?', $fromUtc)
             ->where('end_time <= ?', $untilUtc)
-            ->order('end_time ASC')));
+            ->order('end_time ASC')), false);
     }
 
-    /** @param list<int|string> $ids */
-    private function rows(array $ids): array
+    /**
+     * @param list<int|string> $ids
+     * @param bool $requireFresh False keeps auctions search has not seen for a day: the price check in their last
+     *     hour confirms they are still live and gives the price.
+     */
+    private function rows(array $ids, bool $requireFresh = true): array
     {
         if ($ids === []) {
             return [];
@@ -78,7 +82,7 @@ final class AuctionCandidates implements AuctionCandidatesInterface
         }
 
         $rows = [];
-        foreach ($this->listings->liveBatch($ids) as $batch) {
+        foreach ($this->listings->liveBatch($ids, null, $requireFresh) as $batch) {
             $values = $this->valuation->forLiveBatch($batch);
             foreach ($batch as $listing) {
                 $id = (int)$listing['id'];

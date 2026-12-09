@@ -97,9 +97,10 @@ final class Listings
         return $row ?: null;
     }
 
-    public function liveBatch(?array $ids = null, ?array $modelKeys = null): iterable
+    /** @param bool $requireFresh False also takes live listings search has not seen in the last 24 hours. */
+    public function liveBatch(?array $ids = null, ?array $modelKeys = null, bool $requireFresh = true): iterable
     {
-        $select = $this->liveSelect()->where("a.model_key IS NOT NULL AND a.model_key NOT IN ('', 'unknown')");
+        $select = $this->liveSelect($requireFresh)->where("a.model_key IS NOT NULL AND a.model_key NOT IN ('', 'unknown')");
         if ($ids !== null) {
             $select->where('a.id IN (?)', $ids);
         }
