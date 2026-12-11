@@ -37,6 +37,8 @@ class Decisions
     public const ITEMS = 'ghostfrog_ebayshadow_item';
     public const RUNS = 'ghostfrog_ebayshadow_run';
     private const LOOKBACK_DAYS = 365;
+    /** How close to the end a stale price is recorded rather than left for the last-hour price check. */
+    public const PRICE_CHECK_GRACE_SECONDS = 600;
     /** Prices move, so value from the last 90 days when there are enough sales, else from the whole year. */
     public const RECENT_DAYS = 90;
 
@@ -116,7 +118,12 @@ class Decisions
             if (($existing[$id]['outcome'] ?? null) === Selector::BOUGHT) {
                 continue;
             }
-            $evaluated[$id] = $this->evaluate($listing, $settings, $capital, $now, $extractions[$id] ?? null);
+            $evaluation = $this->evaluate($listing, $settings, $capital, $now, $extractions[$id] ?? null);
+            if (!isset($existing[$id]) && self::awaitsPriceCheck($evaluation['reason'], (string)$listing['end_time'],
+                $now)) {
+                continue;
+            }
+            $evaluated[$id] = $evaluation;
         }
 
         $free = $this->cash->balance($potId);
@@ -283,6 +290,17 @@ class Decisions
 
         return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
             $repairDays);
+    }
+
+    /**
+     * Whether a stale price is left unrecorded for now. Shadow decides in the same minute core starts the last-hour
+     * price check, so a first stale reading waits for that check: a live listing is then priced, and one that has
+     * ended or gone leaves the candidates without a decision. Near the end a stale price is recorded, as a miss.
+     */
+    public static function awaitsPriceCheck(?string $reason, string $endTime, int $now): bool
+    {
+        $end = strtotime($endTime . ' UTC');
+        return $reason === 'stale_price' && $end !== false && $end - $now > self::PRICE_CHECK_GRACE_SECONDS;
     }
 
     /**

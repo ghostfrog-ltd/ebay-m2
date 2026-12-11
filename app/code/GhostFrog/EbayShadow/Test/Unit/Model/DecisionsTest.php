@@ -39,4 +39,23 @@ final class DecisionsTest extends TestCase
     {
         self::assertFalse(Decisions::needsReview(['text_review' => 1, 'visual_review' => 1], true));
     }
+
+    public function testFirstStalePriceWaitsForTheLastHourCheck(): void
+    {
+        $now = strtotime('2026-12-11 20:10:02 UTC');
+        self::assertTrue(Decisions::awaitsPriceCheck('stale_price', '2026-12-11 21:09:23', $now));
+    }
+
+    public function testStalePriceNearTheEndIsRecorded(): void
+    {
+        $now = strtotime('2026-12-11 21:00:02 UTC');
+        self::assertFalse(Decisions::awaitsPriceCheck('stale_price', '2026-12-11 21:09:23', $now));
+    }
+
+    public function testOtherReasonsAreRecordedAtOnce(): void
+    {
+        $now = strtotime('2026-12-11 20:10:02 UTC');
+        self::assertFalse(Decisions::awaitsPriceCheck('review_needed', '2026-12-11 21:09:23', $now));
+        self::assertFalse(Decisions::awaitsPriceCheck(null, '2026-12-11 21:09:23', $now));
+    }
 }
