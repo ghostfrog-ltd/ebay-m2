@@ -27,4 +27,16 @@ final class DecisionsTest extends TestCase
         $sales = [self::sale(200, $now), self::sale(150, $now), self::sale(10, $now)];
         self::assertCount(3, Decisions::recentOrAll($sales, $now, 2));
     }
+
+    public function testReviewMarkStopsAWorkingItem(): void
+    {
+        self::assertTrue(Decisions::needsReview(['text_review' => 1, 'visual_review' => 0], false));
+        self::assertTrue(Decisions::needsReview(['text_review' => 0, 'visual_review' => 1], false));
+        self::assertFalse(Decisions::needsReview(['text_review' => 0, 'visual_review' => 0], false));
+    }
+
+    public function testReviewMarkDoesNotStopARepair(): void
+    {
+        self::assertFalse(Decisions::needsReview(['text_review' => 1, 'visual_review' => 1], true));
+    }
 }

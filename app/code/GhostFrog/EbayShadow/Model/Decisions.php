@@ -261,7 +261,7 @@ class Decisions
         if ($minConfidence > 0 && ($confidence === null || $confidence < $minConfidence)) {
             return $skip('low_confidence');
         }
-        if ($listing['text_review'] || $listing['visual_review']) {
+        if (self::needsReview($listing, $repairing)) {
             return $skip('review_needed');
         }
         if ($settings['evidence/require_extraction'] && $settings['llm/enabled']) {
@@ -283,6 +283,15 @@ class Decisions
 
         return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
             $repairDays);
+    }
+
+    /**
+     * Whether core's review mark stops shadow. Core marks faulty listings for review; with repairs on, that is
+     * the item shadow wants, and Claude checks the photos and must agree before it bids, so the mark is ignored.
+     */
+    public static function needsReview(array $listing, bool $repairing): bool
+    {
+        return !$repairing && ($listing['text_review'] || $listing['visual_review']);
     }
 
     /** Values a candidate that passed the evidence checks: comparables, profit, ROI, item cap and max bid. */
