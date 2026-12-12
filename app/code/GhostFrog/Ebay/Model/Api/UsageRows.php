@@ -24,6 +24,7 @@ final class UsageRows
         Usage::ITEM_REFRESH => 'Item price refresh',
         Usage::PRICE_CHECK => 'Item price refresh (Trading)',
         Usage::CANDIDATE_REFRESH => 'Auction prequalification',
+        Usage::CANDIDATE_PRICE_CHECK => 'Auction prequalification (Trading)',
         Usage::RESEARCH_SNAPSHOT => 'Research daily snapshot',
         Usage::TOKEN => 'Application token',
         Usage::RATE_LIMITS => 'Quota lookup',

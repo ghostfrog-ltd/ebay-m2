@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use GhostFrog\Ebay\Model\Api\QuotaUnavailable;
 use GhostFrog\Ebay\Model\Api\Usage;
-use GhostFrog\Ebay\Model\Collection\BrowseClient;
 use Magento\Framework\Lock\LockManagerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -21,7 +20,6 @@ final class Worker
     public function __construct(
         private readonly Settings $settings,
         private readonly Queue $queue,
-        private readonly BrowseClient $browse,
         private readonly ItemSource $items,
         private readonly Observation $observation,
         private readonly Candidates $candidates,
@@ -86,8 +84,9 @@ final class Worker
                         ]);
                     }
                 }
-                if ($paused === null && $browsePaused === null && $this->settings->prequalificationEnabled() && count($jobs) < $limit
-                    && hrtime(true) < $deadline && $this->queue->due(1, $minute) === []) {
+                // Prequalification checks go through Trading first, so a Browse shortage does not hold them back,
+                // and they run every minute: each auction is checked once, so a busy refresh queue never starves them.
+                if ($paused === null && $this->settings->prequalificationEnabled() && hrtime(true) < $deadline) {
                     $paused = $this->prequalify($deadline, $candidateCounts);
                 }
             }
@@ -96,7 +95,6 @@ final class Worker
                 || $candidateCounts['authentication_deferrals'] || $candidateCounts['failed'] || $candidateCounts['retry']
                 || $candidateCounts['excluded'] !== []) {
                 $this->logger->info('GhostFrog auction prequalification batch.', $candidateCounts + [
-                    'browse_calls' => $candidateCounts['attempted'],
                     'pause_reason' => $paused['reason'] ?? null,
                     'retry_at' => isset($paused['retry_at']) ? gmdate(DATE_ATOM, $paused['retry_at']) : null,
                 ]);
@@ -140,7 +138,7 @@ final class Worker
                         $this->rejectCandidate($id, $reason, $counts);
                         continue;
                     }
-                    $item = $this->browse->getItem(
+                    $item = $this->items->candidate(
                         $snapshot['external_id'],
                         $this->settings->candidateBudget(),
                         $this->settings->refreshBatch(),

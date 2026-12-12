@@ -42,4 +42,32 @@ final class ItemSource
         }
         return $item;
     }
+
+    /**
+     * The last-hour check of an auction that is not yet an opportunity. Trading first, so the check does not wait on
+     * the Browse allowance that searches use up; Browse, within the prequalification budget, only for a listing
+     * Trading cannot read. $onReservation runs once, just before the first call is sent.
+     */
+    public function candidate(string $externalId, int $browseBudget, int $refreshHeadroom, callable $onReservation): ?array
+    {
+        $reserved = false;
+        $reserve = static function () use ($onReservation, &$reserved): void {
+            $onReservation();
+            $reserved = true;
+        };
+        if ($this->trading->configured() && preg_match('/\A(?:v1\|)?[0-9]{1,20}(?:\|0)?\z/', $externalId)) {
+            [$itemId, $xml] = $this->trading->getPriceXml($externalId, Usage::CANDIDATE_PRICE_CHECK, $reserve);
+            try {
+                return $this->parser->parse($xml, $itemId);
+            } catch (TradingItemUnsupported) {
+                // Falls through to Browse; the listing's one check is already reserved.
+            } catch (RuntimeException $exception) {
+                if ($exception->getCode() === 429) {
+                    throw $this->usage->recordThrottle(Usage::TRADING, []);
+                }
+                throw $exception;
+            }
+        }
+        return $this->browse->getItem($externalId, $browseBudget, $refreshHeadroom, $reserved ? null : $reserve);
+    }
 }

@@ -42,10 +42,14 @@ final class TradingClient
      *
      * @return array{0: string, 1: string} the eBay item number and the raw reply
      */
-    public function getPriceXml(string $externalId): array
-    {
+    /** @param callable|null $onReservation Runs once the call is counted, just before it is sent. */
+    public function getPriceXml(
+        string $externalId,
+        string $service = Usage::PRICE_CHECK,
+        ?callable $onReservation = null
+    ): array {
         $itemId = $this->itemId($externalId);
-        $client = $this->send($itemId, Usage::PRICE_CHECK, '');
+        $client = $this->send($itemId, $service, '', $onReservation);
         return [$itemId, $client->getBody()];
     }
 
@@ -75,7 +79,7 @@ final class TradingClient
         return $parts[1];
     }
 
-    private function send(string $itemId, string $service, string $options): Curl
+    private function send(string $itemId, string $service, string $options, ?callable $onReservation = null): Curl
     {
         $token = $this->token();
         if ($token === '') {
@@ -100,7 +104,11 @@ final class TradingClient
             XML;
         $this->quota->refreshIfDue(Usage::TRADING);
         // A timeout can still consume a provider call, so count each attempt before sending it.
-        $this->usage->send($service, static fn () => $client->post('https://api.ebay.com/ws/api.dll', $body));
+        $this->usage->send(
+            $service,
+            static fn () => $client->post('https://api.ebay.com/ws/api.dll', $body),
+            onReservation: $onReservation
+        );
         $status = (int)$client->getStatus();
         if ($status === 429) {
             throw $this->usage->recordThrottle(Usage::TRADING, $client->getHeaders());

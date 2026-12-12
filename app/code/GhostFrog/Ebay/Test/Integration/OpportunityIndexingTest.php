@@ -1237,7 +1237,7 @@ final class OpportunityIndexingTest extends TestCase
         $browse = self::$objects->create(BrowseClient::class, ['curlFactory' => $factory, 'quota' => $quota]);
         // No Trading token is configured here, so every price check goes through this Browse client.
         $items = self::$objects->create(ItemSource::class, ['browse' => $browse]);
-        return self::$objects->create(RefreshWorker::class, ['browse' => $browse, 'items' => $items]);
+        return self::$objects->create(RefreshWorker::class, ['items' => $items]);
     }
 
     private function alertWorker(callable $response): NotificationWorker
