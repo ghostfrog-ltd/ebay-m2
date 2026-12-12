@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Model\Review;
 
+use GhostFrog\EbayShadow\Model\Engine\Pricer;
 use JsonException;
 use RuntimeException;
 
@@ -14,7 +15,7 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v3';
+    public const VERSION = 'v4';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -134,7 +135,9 @@ TXT;
                 'condition_confidence' => $decision['grade_confidence'] === null ? null : (float)$decision['grade_confidence'],
                 'current_price' => (float)$decision['current_price'],
                 'bids' => isset($listing['bids_count']) ? (int)$listing['bids_count'] : null,
-                'seller_postage' => isset($listing['shipping']) ? (float)$listing['shipping'] : null,
+                // Core's shipping is inbound plus outbound together; the seller charges only the inbound part.
+                'seller_postage' => self::sellerPostage($evidence),
+                'our_postage_to_buyer' => self::money($evidence['costs']['outbound_postage'] ?? null),
                 'ends_utc' => $decision['auction_end_at'] ?? null,
                 'text' => $text,
                 'photos_attached' => count($photoUrls),
@@ -244,6 +247,20 @@ TXT;
             'red_flags' => array_values(array_filter(array_map(static fn($flag): string => trim((string)$flag), $flags),
                 static fn(string $flag): bool => $flag !== '')),
         ];
+    }
+
+    /** What the seller charges to post the item to us: shadow's inbound postage, as it costed it. */
+    private static function sellerPostage(array $evidence): ?float
+    {
+        if (isset($evidence['costs']['inbound_postage'])) {
+            return (float)$evidence['costs']['inbound_postage'];
+        }
+        $listing = $evidence['listing'] ?? [];
+        if (!isset($listing['shipping']) && !isset($listing['inbound_postage'])) {
+            return null;
+        }
+        return Pricer::inboundPostage((float)($listing['shipping'] ?? 0),
+            isset($listing['inbound_postage']) ? (float)$listing['inbound_postage'] : null);
     }
 
     private static function decode(mixed $json): array

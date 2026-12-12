@@ -22,10 +22,10 @@ final class PromptTest extends TestCase
             'auction_end_at' => '2026-12-07 21:00:00',
             'settings_snapshot' => json_encode(['sell/statistic' => 'median', 'capital/min_cautious_profit' => 10.0]),
             'evidence' => json_encode([
-                'listing' => ['bids_count' => 3, 'shipping' => 4.5],
+                'listing' => ['bids_count' => 3, 'shipping' => 11.38, 'inbound_postage' => 3.38],
                 'extraction' => ['fields' => ['main_item_included' => true]],
                 'prior_sales' => ['rows' => [[5, 320.0, '2026-11-01 10:00:00'], [6, 340.0, '2026-11-20 10:00:00']]],
-                'days_to_sell' => 6, 'costs' => ['net' => 280.0],
+                'days_to_sell' => 6, 'costs' => ['net' => 280.0, 'inbound_postage' => 3.38, 'outbound_postage' => 8.0],
             ]),
         ];
     }
@@ -46,6 +46,23 @@ final class PromptTest extends TestCase
         self::assertStringContainsString('chosen to bid', Prompt::question($input));
         $withPhotos = Prompt::input(self::decision(), null, [], ['https://i.ebayimg.com/images/g/a/s-l800.jpg']);
         self::assertSame(1, $withPhotos['listing']['photos_attached']);
+    }
+
+    public function testSellerPostageIsTheInboundPartOnly(): void
+    {
+        $input = Prompt::input(self::decision(), null, []);
+        self::assertSame(3.38, $input['listing']['seller_postage']);
+        self::assertSame(8.0, $input['listing']['our_postage_to_buyer']);
+    }
+
+    public function testSellerPostageFallsBackToTheListingWithoutCosts(): void
+    {
+        $decision = self::decision();
+        $evidence = json_decode($decision['evidence'], true);
+        unset($evidence['costs']);
+        $input = Prompt::input(['evidence' => json_encode($evidence)] + $decision, null, []);
+        self::assertSame(3.38, $input['listing']['seller_postage']);
+        self::assertNull($input['listing']['our_postage_to_buyer']);
     }
 
     public function testNearMissAsksWithTheSkipReason(): void
