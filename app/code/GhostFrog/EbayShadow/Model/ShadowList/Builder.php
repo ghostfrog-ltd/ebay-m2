@@ -51,6 +51,7 @@ class Builder
         $now ??= time();
         $nowUtc = gmdate('Y-m-d H:i:s', $now);
         $settings = $this->settings->resolve();
+        $settings['claude/must_agree'] = $this->review->mustAgree();
         $settings['claude/repairs'] = $this->review->repairsEnabled();
         $settings['claude/repair_buffer'] = $this->review->repairBuffer();
         $pot = $this->pots->running($nowUtc)[0] ?? null;

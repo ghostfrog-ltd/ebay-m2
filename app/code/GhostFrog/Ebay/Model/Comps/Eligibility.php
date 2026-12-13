@@ -75,8 +75,7 @@ final class Eligibility
         $fields = array_intersect_key($listing, array_flip(['brand', 'model_name', 'storage_gb', 'colour', 'epid']));
 
         $evidence = $title . ' ' . (string)$listing['raw_attrs'];
-        if ($key === '' || str_starts_with($key, 'unknown') || str_contains($key, 'generic')
-            || str_contains($key, 'gen-unk') || preg_match('/_[a-d](?:-[a-d])?$/', $key)
+        if (self::unknownKey($key)
             || ($listing['review_action'] ?? null) === 'down'
             || preg_match(self::READ_DESCRIPTION, $title)
             || (ConsoleAccessories::isAccessoryKey($key)
@@ -123,6 +122,79 @@ final class Eligibility
         }
 
         return [$key, $grade];
+    }
+
+    /**
+     * The looser grouping Shadow assesses with: every listing with a known model key that the owner has not
+     * marked down, where Claude's photo check stands in for the rules that keep doubtful listings out of the
+     * comparable groups. Anything faulty or severely damaged, by the title, eBay's condition, fault wording in
+     * the description or a D grade, is grade F; the rest take their grade as usual, with B when it is unsettled.
+     * The flags say what would have kept the listing out of group(), for Claude to check.
+     *
+     * @return array{0: string, 1: string, 2: list<string>}|null Model key, grade and flags.
+     */
+    public function assess(array $listing): ?array
+    {
+        $key = strtolower(trim((string)$listing['model_key']));
+        if (self::unknownKey($key) || ($listing['review_action'] ?? null) === 'down') {
+            return null;
+        }
+        $group = $this->group($listing);
+        if ($group !== null) {
+            return [$group[0], $group[1], []];
+        }
+
+        $title = (string)$listing['title'];
+        $attrs = json_decode((string)$listing['raw_attrs'], true);
+        $attrs = is_array($attrs) ? $attrs : [];
+        $evidence = $title . ' ' . (string)$listing['raw_attrs'];
+        $source = (string)(($listing['source_domain'] ?? null) ?: $listing['source']);
+        $fields = array_intersect_key($listing, array_flip(['brand', 'model_name', 'storage_gb', 'colour', 'epid']));
+        $flags = [];
+        if (preg_match(self::READ_DESCRIPTION, $title)) {
+            $flags[] = 'title_says_read_description';
+        }
+        $excluded = ConsoleAccessories::isAccessoryKey($key) ? self::ACCESSORY_EXCLUDED : self::EXCLUDED;
+        if (preg_match($excluded, $evidence, $match)
+            || (strtolower($source) !== RcCars::SOURCE && preg_match(self::REPLACEMENT, $evidence, $match))) {
+            $flags[] = 'mentions: ' . strtolower($match[0]) . (preg_match($excluded, $title)
+                || preg_match(self::REPLACEMENT, $title) ? ' (title)' : ' (item specifics)');
+        }
+        if ($this->classifier->key($source, $title, $attrs + $fields) !== $key) {
+            $flags[] = 'model_key_uncertain';
+        }
+
+        $checks = [];
+        foreach (Stage::cases() as $stage) {
+            if (!empty($listing[$stage->value . '_review'])) {
+                $flags[] = $stage->value . '_condition_check_wants_review';
+            }
+            $value = $listing[$stage->gradeField()] ?? null;
+            if ($value !== null) {
+                $checks[] = ['grade' => strtoupper(trim((string)$value)), 'review_required' => false];
+            }
+        }
+        $stored = strtoupper(trim((string)$listing['condition_grade']));
+        $grade = Assessment::effective(in_array($stored, ['A', 'B', 'C', 'D'], true) ? $stored : 'B', $checks);
+
+        if (preg_match(self::FAULTY, $evidence)) {
+            $flags[] = self::declaredFaulty($title, $attrs, str_starts_with($key, 'game-'))
+                ? 'faulty' : 'fault_wording_in_description';
+            $grade = self::FAULTY_GRADE;
+        } elseif ($grade === 'D' || $stored === self::FAULTY_GRADE) {
+            $flags[] = 'severe_damage_grade';
+            $grade = self::FAULTY_GRADE;
+        } elseif (!in_array($grade, ['A', 'B', 'C'], true)) {
+            $flags[] = 'condition_unsettled';
+            $grade = 'B';
+        }
+        return [$key, $grade, $flags];
+    }
+
+    private static function unknownKey(string $key): bool
+    {
+        return $key === '' || str_starts_with($key, 'unknown') || str_contains($key, 'generic')
+            || str_contains($key, 'gen-unk') || preg_match('/_[a-d](?:-[a-d])?$/', $key);
     }
 
     /** Battery health in percent from the item specifics or the title ("91% BH", "Battery Health 88%"). */

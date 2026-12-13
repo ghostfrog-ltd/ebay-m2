@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\Ebay\Model\Service;
 
 use GhostFrog\Ebay\Api\AuctionCandidatesInterface;
+use GhostFrog\Ebay\Model\Comps\Eligibility;
 use GhostFrog\Ebay\Model\Comps\Listings;
 use GhostFrog\Ebay\Model\Comps\Pricing;
 use GhostFrog\Ebay\Model\Comps\Valuation;
@@ -23,7 +24,8 @@ final class AuctionCandidates implements AuctionCandidatesInterface
         private readonly ResourceConnection $resource,
         private readonly Listings $listings,
         private readonly Valuation $valuation,
-        private readonly Pricing $pricing
+        private readonly Pricing $pricing,
+        private readonly Eligibility $eligibility
     ) {
     }
 
@@ -50,15 +52,17 @@ final class AuctionCandidates implements AuctionCandidatesInterface
             ->where("model_key IS NOT NULL AND model_key <> ''")
             ->where('end_time >= ?', $fromUtc)
             ->where('end_time <= ?', $untilUtc)
-            ->order('end_time ASC')), false);
+            ->order('end_time ASC')), false, true);
     }
 
     /**
      * @param list<int|string> $ids
      * @param bool $requireFresh False keeps auctions search has not seen for a day: the price check in their last
      *     hour confirms they are still live and gives the price.
+     * @param bool $assessAll For Shadow: every listing with a known model key, graded by Eligibility::assess(),
+     *     whether or not core can value it. Shadow values from its own comparables and Claude checks the rest.
      */
-    private function rows(array $ids, bool $requireFresh = true): array
+    private function rows(array $ids, bool $requireFresh = true, bool $assessAll = false): array
     {
         if ($ids === []) {
             return [];
@@ -87,7 +91,21 @@ final class AuctionCandidates implements AuctionCandidatesInterface
             foreach ($batch as $listing) {
                 $id = (int)$listing['id'];
                 $value = $values[$id] ?? null;
-                if ($value === null || ($listing['sale_type'] ?? null) !== 'auction' || !isset($value['expected_profit'])) {
+                $flags = [];
+                if ($assessAll && ($listing['sale_type'] ?? null) === 'auction'
+                    && ($assessed = $this->eligibility->assess($listing)) !== null) {
+                    [$key, $grade, $flags] = $assessed;
+                    $valued = $value !== null && isset($value['expected_profit']) && $value['condition_grade'] === $grade;
+                    $value = ($valued ? $value : [
+                        'sold_median' => 0.0, 'resale_basis' => null, 'comp_count' => 0, 'minimum' => 0,
+                        'computed_at' => null, 'expected_profit' => null, 'max_safe_buy' => null,
+                        'shipping' => $this->pricing->shippingFor($listing),
+                        'item_type' => (string)($listing['item_type'] ?? '') ?: null,
+                    ]);
+                    $value['model_key'] = $key;
+                    $value['condition_grade'] = $grade;
+                } elseif ($assessAll || $value === null || ($listing['sale_type'] ?? null) !== 'auction'
+                    || !isset($value['expected_profit'])) {
                     continue;
                 }
                 $rows[$id] = [
@@ -109,8 +127,8 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                     'comp_count' => (int)$value['comp_count'],
                     'comp_minimum' => (int)$value['minimum'],
                     'comps_computed_at' => $value['computed_at'],
-                    'expected_profit' => (float)$value['expected_profit'],
-                    'max_safe_buy' => (float)$value['max_safe_buy'],
+                    'expected_profit' => isset($value['expected_profit']) ? (float)$value['expected_profit'] : null,
+                    'max_safe_buy' => isset($value['max_safe_buy']) ? (float)$value['max_safe_buy'] : null,
                     'shipping' => (float)$value['shipping'],
                     'inbound_postage' => Pricing::listingPostage($listing),
                     'selling_fee_percent' => $this->pricing->sellingFee($listing),
@@ -120,6 +138,8 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                     'visual_grade' => $listing['visual_grade'] ?? null,
                     'visual_confidence' => self::number($extra[$id]['visual_confidence'] ?? null),
                     'visual_review' => isset($listing['visual_review']) ? (bool)$listing['visual_review'] : null,
+                    // What would have kept the listing out of core's comparable groups, for Claude to check.
+                    'core_flags' => $flags,
                 ];
             }
         }

@@ -15,7 +15,7 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v4';
+    public const VERSION = 'v5';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -39,6 +39,9 @@ Check in particular:
   variant or storage size.
 - Do the comparables match this listing, and is their spread or count enough to trust the resale value?
 - Is the bot's predicted resale realistic for this exact listing?
+- Any warnings listed: they are why the bot's own rules would normally have kept this listing out (a doubtful
+  condition check, fault wording in the description, words such as "screen protector" or "no accessories",
+  an uncertain model). Many are harmless; check each against the photos and text and say if it matters.
 - Anything else a careful reseller would worry about.
 
 Answer "bid" only when you would be happy to buy at up to your max bid. Your max bid is the most you
@@ -143,6 +146,8 @@ TXT;
                 'photos_attached' => count($photoUrls),
                 'photo_urls' => $photoUrls,
             ],
+            // Why core's own rules would have kept this listing out; each needs checking against the photos and text.
+            'warnings' => self::warnings($evidence['core_flags'] ?? []),
             'extracted_facts' => $evidence['extraction']['fields'] ?? null,
             'comparables' => [
                 'grade' => $evidence['repair']['sale_grade'] ?? ($decision['condition_grade'] ?? null),
@@ -270,6 +275,23 @@ TXT;
         }
         $data = is_string($json) ? json_decode($json, true) : null;
         return is_array($data) ? $data : [];
+    }
+
+    /** @param list<string> $flags Eligibility::assess() flags, in plain words. */
+    public static function warnings(array $flags): array
+    {
+        $words = [
+            'title_says_read_description' => 'The title asks buyers to read the description.',
+            'model_key_uncertain' => 'The model was not matched with certainty; check it is the model being valued.',
+            'text_condition_check_wants_review' => 'The text condition check was unsure and asked for a human review.',
+            'visual_condition_check_wants_review' => 'The photo condition check was unsure and asked for a human review.',
+            'faulty' => 'The title or eBay condition says faulty, for parts or untested.',
+            'fault_wording_in_description' => 'The description mentions a fault (may be a "no faults" type phrase).',
+            'severe_damage_grade' => 'A condition check graded it as severely damaged.',
+            'condition_unsettled' => 'The condition could not be graded; it is valued as grade B.',
+        ];
+        return array_values(array_map(static fn(string $flag): string => $words[$flag]
+            ?? (str_starts_with($flag, 'mentions: ') ? 'The listing ' . $flag . '.' : $flag), $flags));
     }
 
     private static function money(mixed $value): ?float

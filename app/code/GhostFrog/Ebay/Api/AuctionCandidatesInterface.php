@@ -28,10 +28,12 @@ interface AuctionCandidatesInterface
     public function endingBetween(string $fromUtc, string $untilUtc): array;
 
     /**
-     * Every live plain auction with a model key whose end time falls in the window, whether or not it is in the
-     * Opportunities index and even if search has not seen it for a day, valued the same way. A listing without
-     * enough sold comps to value is left out.
-     * Rows as endingBetween().
+     * Every live plain auction with a known model key whose end time falls in the window, whether or not it is in
+     * the Opportunities index and even if search has not seen it for a day, for Shadow to assess. Listings core
+     * keeps out of its comparable groups are included with the grade Eligibility::assess() gives them (F for
+     * faulty or severely damaged) and core_flags saying why; sold_median, expected_profit and max_safe_buy are
+     * 0 or null when core cannot value the listing.
+     * Rows as endingBetween(), plus core_flags (empty for endingBetween()).
      *
      * @return array<int, array<string, mixed>> Keyed by listing ID.
      */

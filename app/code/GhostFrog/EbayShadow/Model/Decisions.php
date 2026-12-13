@@ -98,6 +98,7 @@ class Decisions
         $this->cash->ensureCapital($potId, $capital, (string)$pot['start_date']);
         $settings = $this->settings->resolve($pot['overrides'] ?? null);
         $mustAgree = $this->review->mustAgree();
+        $settings['claude/must_agree'] = $mustAgree;
         $settings['claude/repairs'] = $this->review->repairsEnabled();
         $settings['claude/repair_buffer'] = $this->review->repairBuffer();
         $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $capital,
@@ -264,11 +265,14 @@ class Decisions
         if ($evaluation['price_age_hours'] > $settings['evidence/max_price_age_hours']) {
             return $skip('stale_price');
         }
+        // When Claude must agree before any bid, it checks the photos and text, so an unsure or doubtful
+        // condition goes to Claude instead of stopping the listing here.
+        $claudeChecks = (bool)($settings['claude/must_agree'] ?? false);
         $minConfidence = $settings['evidence/min_grade_confidence'];
-        if ($minConfidence > 0 && ($confidence === null || $confidence < $minConfidence)) {
+        if (!$claudeChecks && $minConfidence > 0 && ($confidence === null || $confidence < $minConfidence)) {
             return $skip('low_confidence');
         }
-        if (self::needsReview($listing, $repairing)) {
+        if (!$claudeChecks && self::needsReview($listing, $repairing)) {
             return $skip('review_needed');
         }
         if ($settings['evidence/require_extraction'] && $settings['llm/enabled']) {
@@ -278,7 +282,7 @@ class Decisions
             }
             $fields = $extraction['fields'];
             if ($extraction['status'] !== Extractions::OK || !is_array($fields)
-                || $fields['confidence'] < $settings['llm/min_confidence']) {
+                || (!$claudeChecks && $fields['confidence'] < $settings['llm/min_confidence'])) {
                 return $skip('review_needed');
             }
             $risk = Schema::risk($fields);
@@ -512,6 +516,7 @@ class Decisions
             'evaluation_reason' => $evaluation['reason'],
             'claude' => $evaluation['claude'] ?? null,
             'repair' => $evaluation['repair'] ?? null,
+            'core_flags' => $listing['core_flags'] ?? [],
         ];
         return [
             'pot_id' => $potId,
