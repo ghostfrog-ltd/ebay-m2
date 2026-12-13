@@ -76,7 +76,7 @@ class Collection extends SearchResult
     protected function _renderOrders()
     {
         if ($this->_orders === []) {
-            $this->_orders = [(static::BEST_OFFER ? 'offer_profit' : 'expected_profit') => self::SORT_ORDER_DESC];
+            $this->_orders = ['expected_profit' => self::SORT_ORDER_DESC];
         }
         $this->_orders += ['listing_id' => self::SORT_ORDER_DESC];
         return parent::_renderOrders();

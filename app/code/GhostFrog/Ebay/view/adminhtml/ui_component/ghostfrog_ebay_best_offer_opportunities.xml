@@ -182,30 +182,18 @@
         </column>
         <column name="expected_profit" sortOrder="110">
             <settings>
-                <filter>textRange</filter>
-                <label translate="true">Profit at Price £</label>
-            </settings>
-        </column>
-        <column name="expected_roi_percent" sortOrder="112">
-            <settings>
-                <filter>textRange</filter>
-                <label translate="true">ROI at Price (%)</label>
-            </settings>
-        </column>
-        <column name="offer_profit" sortOrder="115">
-            <settings>
                 <fieldClass>
                     <class name="gf-strong">true</class>
                 </fieldClass>
                 <filter>textRange</filter>
                 <sorting>desc</sorting>
-                <label translate="true">Profit at Max Buy £</label>
+                <label translate="true">Profit £</label>
             </settings>
         </column>
-        <column name="offer_roi_percent" sortOrder="120">
+        <column name="expected_roi_percent" sortOrder="120">
             <settings>
                 <filter>textRange</filter>
-                <label translate="true">ROI at Max Buy (%)</label>
+                <label translate="true">Expected ROI (%)</label>
             </settings>
         </column>
         <column name="end_time" class="Magento\Ui\Component\Listing\Columns\Date"
