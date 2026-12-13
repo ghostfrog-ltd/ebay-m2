@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Model;
 
+use GhostFrog\EbayShadow\Model\Engine\Lifecycle;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Sql\Expression;
 
@@ -59,6 +60,20 @@ class Cash
             $select->where('occurred_at <= ?', $until);
         }
         return round((float)$db->fetchOne($select), 2);
+    }
+
+    /**
+     * What the pot is worth now: its cash plus what it has tied up at cost (bid holds, and items bought but not
+     * yet paid out). It starts at the starting capital and moves only when a sale pays out or an item is written
+     * off, so profits raise the pot's limits and losses lower them.
+     */
+    public function potValue(int $potId): float
+    {
+        $db = $this->resource->getConnection();
+        $tied = (float)$db->fetchOne($db->select()->from($this->resource->getTableName(Decisions::ITEMS),
+            [new Expression("COALESCE(SUM(IF(stage = 'bidding', reserved, buy_cost)), 0)")])
+            ->where('pot_id = ?', $potId)->where('stage IN (?)', Lifecycle::OPEN));
+        return round($this->balance($potId) + $tied, 2);
     }
 
     /** Records the pot's starting capital once. */

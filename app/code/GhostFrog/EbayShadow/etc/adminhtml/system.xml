@@ -58,10 +58,11 @@
                 </field>
                 <field id="max_item_percent" translate="label comment" type="text" sortOrder="20" showInDefault="1">
                     <label>Max % of Pot per Item</label>
-                    <comment>Cash reserved for one item, as a share of the pot's starting capital.</comment>
+                    <comment>Cash reserved for one item, as a share of what the pot is worth now (starting capital plus profits, minus losses).</comment>
                 </field>
-                <field id="max_category_percent" translate="label" type="text" sortOrder="30" showInDefault="1">
+                <field id="max_category_percent" translate="label comment" type="text" sortOrder="30" showInDefault="1">
                     <label>Max % of Pot per Category</label>
+                    <comment>As a share of what the pot is worth now.</comment>
                 </field>
                 <field id="min_cautious_profit" translate="label" type="text" sortOrder="40" showInDefault="1">
                     <label>Min Cautious Profit (GBP)</label>

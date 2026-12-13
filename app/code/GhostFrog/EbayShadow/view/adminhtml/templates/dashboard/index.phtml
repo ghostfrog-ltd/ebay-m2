@@ -30,6 +30,7 @@ $pct = static fn(?float $value): string => $value === null ? '-' : number_format
     <table>
         <thead><tr>
             <th><?= $e(__('Pot')) ?></th><th><?= $e(__('Status')) ?></th><th class="num"><?= $e(__('Capital')) ?></th>
+            <th class="num"><?= $e(__('Worth now')) ?></th>
             <th class="num"><?= $e(__('Cash')) ?></th><th class="num"><?= $e(__('Tied up')) ?></th>
             <th class="num"><?= $e(__('Won / bids')) ?></th><th class="num"><?= $e(__('Sold')) ?></th>
             <th class="num"><?= $e(__('Spend')) ?></th><th class="num"><?= $e(__('Realised')) ?></th>
@@ -43,6 +44,7 @@ $pct = static fn(?float $value): string => $value === null ? '-' : number_format
                 <td><a href="<?= $escaper->escapeUrl($block->potUrl((int)$row['pot_id'])) ?>"><?= $e($row['name']) ?></a></td>
                 <td><?= $e($row['status']) ?></td>
                 <td class="num"><?= $e($block->money($s['starting_capital'])) ?></td>
+                <td class="num"><?= $e($block->money($s['value'])) ?></td>
                 <td class="num"><?= $e($block->money($s['cash'])) ?></td>
                 <td class="num"><?= $e($block->money($s['tied_up'])) ?></td>
                 <td class="num"><?= $e($s['bought'] . ' / ' . $s['bids']) ?></td>

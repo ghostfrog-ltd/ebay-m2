@@ -89,14 +89,16 @@ class Decisions
     private function runPot(array $pot, array $listings, int $now): array
     {
         $potId = (int)$pot['pot_id'];
-        $capital = (float)$pot['starting_capital'];
-        $this->cash->ensureCapital($potId, $capital, (string)$pot['start_date']);
+        $start = (float)$pot['starting_capital'];
+        $this->cash->ensureCapital($potId, $start, (string)$pot['start_date']);
+        // Limits follow what the pot is worth now, so it grows with profits and shrinks with losses.
+        $capital = $this->cash->potValue($potId);
         $settings = $this->settings->resolve($pot['overrides'] ?? null);
         $mustAgree = $this->review->mustAgree();
         $settings['claude/must_agree'] = $mustAgree;
         $settings['claude/repairs'] = $this->review->repairsEnabled();
         $settings['claude/repair_buffer'] = $this->review->repairBuffer();
-        $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $capital,
+        $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $start, 'pot/value' => $capital,
             'pot/name' => (string)$pot['name'], 'claude/must_agree' => $mustAgree,
             'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer(),
             'claude/use_claude_bid' => $mustAgree && $this->review->useClaudeBid()];
@@ -425,7 +427,7 @@ class Decisions
                 return [['outcome' => Selector::SKIPPED, 'reason' => Gate::NOT_FIXABLE], $evaluation, $fresh];
             }
             // Value it again with Claude's part price and repair time in place of the first guess.
-            $evaluation = $this->evaluate($listing, $snapshot, (float)$snapshot['pot/starting_capital'], $now, [
+            $evaluation = $this->evaluate($listing, $snapshot, (float)$snapshot['pot/value'], $now, [
                 'cost' => round((float)$review['part_cost'] + (float)$snapshot['claude/repair_buffer'], 2),
                 'days' => (float)$review['repair_days'],
             ]);

@@ -101,7 +101,7 @@ class DecisionView extends Template
                     $money($decision['expected_price']), $money($decision['cautious_profit']),
                     self::number((float)$decision['roi_percent'])),
             ];
-            $capital = (float)($settings['pot/starting_capital'] ?? 0);
+            $capital = (float)($settings['pot/value'] ?? $settings['pot/starting_capital'] ?? 0);
             $itemCap = $capital * (float)($settings['capital/max_item_percent'] ?? 100) / 100;
             $capped = $itemCap > 0 && (float)($evidence['reserve'] ?? 0) >= $itemCap - 0.01;
             $lines[] = $capped

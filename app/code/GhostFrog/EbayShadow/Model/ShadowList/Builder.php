@@ -7,6 +7,7 @@ namespace GhostFrog\EbayShadow\Model\ShadowList;
 use GhostFrog\Ebay\Api\AuctionCandidatesInterface;
 use GhostFrog\Ebay\Api\PriceWatchInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
+use GhostFrog\EbayShadow\Model\Cash;
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Pots;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
@@ -30,7 +31,8 @@ class Builder
         private readonly Pots $pots,
         private readonly AuctionCandidatesInterface $candidates,
         private readonly Decisions $decisions,
-        private readonly PriceWatchInterface $watch
+        private readonly PriceWatchInterface $watch,
+        private readonly Cash $cash
     ) {
     }
 
@@ -51,7 +53,11 @@ class Builder
         $settings['claude/repairs'] = $this->review->repairsEnabled();
         $settings['claude/repair_buffer'] = $this->review->repairBuffer();
         $pot = $this->pots->running($nowUtc)[0] ?? null;
-        $capital = $pot !== null ? (float)$pot['starting_capital'] : $settings['capital/default_capital'];
+        $capital = $settings['capital/default_capital'];
+        if ($pot !== null) {
+            $this->cash->ensureCapital((int)$pot['pot_id'], (float)$pot['starting_capital'], (string)$pot['start_date']);
+            $capital = $this->cash->potValue((int)$pot['pot_id']);
+        }
         $minProfit = $this->settings->listMinProfit();
         $minRoi = $this->settings->listMinRoiPercent();
 

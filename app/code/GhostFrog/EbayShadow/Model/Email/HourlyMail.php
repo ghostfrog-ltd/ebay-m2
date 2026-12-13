@@ -80,8 +80,9 @@ class HourlyMail
 
     private function potLine(array $s): string
     {
-        return sprintf('%s: cash %s, tied up %s (started with %s). Won %d, sold %d, profit so far %s.',
-            $s['name'], Format::money($s['cash']), Format::money($s['tied_up']), Format::money($s['starting_capital']),
+        return sprintf('%s: worth %s (started with %s), cash %s, tied up %s. Won %d, sold %d, profit so far %s.',
+            $s['name'], Format::money($s['value']), Format::money($s['starting_capital']), Format::money($s['cash']),
+            Format::money($s['tied_up']),
             $s['bought'], $s['sold'], Format::money($s['realised']));
     }
 

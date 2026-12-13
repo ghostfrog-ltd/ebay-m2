@@ -57,6 +57,7 @@ class Report
             'status' => $pot['status'] ?? '',
             'starting_capital' => (float)($pot['starting_capital'] ?? 0),
             'cash' => $this->cash->balance($potId),
+            'value' => $this->cash->potValue($potId),
             'tied_up' => round($tied, 2),
             'bids' => array_sum($auctions),
             'bought' => (int)$won,
