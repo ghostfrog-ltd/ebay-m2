@@ -19,7 +19,7 @@ class SetSourceShipping implements DataPatchInterface
         'ebay-consoles' => 16,
         'ebay-retro-pc' => 22,
         'ebay-actioncams' => 8,
-        'motomine' => 15,
+        'motomine' => 300, // Motomine charges £300 to deliver each purchase.
         'ebay-watches' => 10,
         'ebay-apple' => 12,
         'ebay-tools' => 18,
