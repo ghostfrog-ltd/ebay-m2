@@ -53,6 +53,25 @@ final class SourceSearches
             'listing_limit' => 250,
             'queries' => ['spares repair'],
         ],
+        'ebay-motorcycles' => [
+            // Every complete bike, working or spares/repair, from UK sellers other than MotoMine (its own
+            // source). Keys match MotoMine's without the "motomine-" prefix, so the two line up by model.
+            // Collected for price history only from 2026-12-13; switch collect_only off after three or four
+            // weeks to start valuing it and looking for cheap bikes.
+            'collect_only' => true,
+            // Motorcycles & Scooters (422), without Trikes, ATVs & Quads (18449). On 2026-12-13 it held about
+            // 440 auctions and 900 Buy It Now bikes, roughly 125 new a day. Its 35,000 classified ads are left
+            // out: they never show a sold price.
+            'categories' => [422],
+            'exclude_leaf_categories' => [18449],
+            'filters' => [
+                'bin' => 'itemLocationCountry:GB,excludeSellers:{motomine}',
+                'auction' => 'itemLocationCountry:GB,excludeSellers:{motomine}',
+            ],
+            'page_size' => 200,
+            // No search words: the whole category.
+            'queries' => [''],
+        ],
         'ebay-apple' => [
             'categories' => [9355, 171485, 111422, 179, 15032],
             'queries' => ['apple'],

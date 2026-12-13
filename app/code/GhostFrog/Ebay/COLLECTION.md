@@ -192,6 +192,19 @@ Generic condition grades belong in `condition_grade`. MotoMine keys have their
 own prefix so that parts and complete motorcycles use separate identities.
 Existing assigned keys are preserved.
 
+### Whole bikes
+
+`ebay-motorcycles` collects every complete bike in Motorcycles & Scooters (422)
+from UK sellers, working or spares/repair, auction or Buy It Now. It leaves out
+Trikes, ATVs & Quads (18449), MotoMine's own listings (`excludeSellers`) and
+classified ads, which never show a sold price. On 2026-12-13 that was about 440
+auctions and 900 Buy It Now bikes, roughly 125 new a day. Its search has no
+query, because eBay treats a seed such as `a` as a word and returned only 9 of
+the auctions. Bikes are keyed from item specifics with MotoMine's rule, without
+the `motomine-` prefix, so `yamaha-mt07-690cc` here lines up with
+`motomine-yamaha-mt07-690cc`. The source is collect-only until it has three or
+four weeks of sold prices.
+
 ### RC listings: brand, item type and key
 
 The `ebay-rc` source is deliberately broad, so each RC listing is also given an

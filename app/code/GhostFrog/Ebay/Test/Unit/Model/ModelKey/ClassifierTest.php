@@ -280,10 +280,28 @@ final class ClassifierTest extends TestCase
             ],
             'motomine-yamaha-yzfr125-125cc',
         ];
+        // Whole bikes from other sellers share MotoMine's key without its prefix, so the two line up.
+        yield 'ebay-motorcycles' => [
+            'ebay-motorcycles',
+            '2015 Yamaha YZF-R125 ABS, full service history',
+            [
+                'Manufacturer' => 'YAMAHA',
+                'Model' => 'YZF R125 ABS',
+                'Capacity (cc)' => '124',
+            ],
+            'yamaha-yzfr125-125cc',
+        ];
     }
 
     public static function guardCases(): iterable
     {
+        // Bike keys come only from item specifics, so a bike with none waits for enrichment.
+        yield 'ebay-motorcycles without item specifics' => [
+            'ebay-motorcycles',
+            '2015 Yamaha YZF-R125 ABS, full service history',
+            [],
+            'unknown',
+        ];
         yield 'a title selling Switch accessories is not the console' => [
             'ebay-consoles',
             'Nintendo Switch Accessories',

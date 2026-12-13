@@ -147,6 +147,7 @@ final class Classifier
             'ebay-tools' => Tools::toolsModelKey($attrs, $title),
             'ebay-watches' => Watches::watchModelKey($attrs, $title),
             'motomine' => $this->motomine($attrs, $title),
+            'ebay-motorcycles' => Bikes::bikeModelKey($attrs, $title),
             default => null,
         };
         $key = mb_strtolower(trim((string)$key));

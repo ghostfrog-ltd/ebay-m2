@@ -86,12 +86,13 @@ final class BrowseClient
                             $row['stop'] = SearchPaging::QUOTA;
                             break;
                         }
-                        $payload = $this->get($params + [
+                        // An empty query searches the whole category: eBay matches a seed such as "a" as a word.
+                        $payload = $this->get($params + array_filter([
                             'q' => $query,
                             'category_ids' => $category,
                             'filter' => $categoryFilter,
                             'offset' => $pageSize * $row['pages'],
-                        ], Usage::CATEGORY_SEARCH);
+                        ], static fn ($value): bool => $value !== ''), Usage::CATEGORY_SEARCH);
                         $items = $this->summaries($payload);
                         $row['pages']++;
                         $row['items'] += count($items);
