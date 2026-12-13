@@ -161,6 +161,14 @@ class Reviewer
      * Claude's earlier answer for this pot and listing, so a listing shadow keeps re-evaluating is asked once.
      * Only a real answer counts; after a failure the next run asks again.
      */
+    /** New questions put to Claude since a time, whatever the answer, for the daily limit. */
+    public function askedSince(int $since): int
+    {
+        $db = $this->resource->getConnection();
+        return (int)$db->fetchOne($db->select()->from($this->resource->getTableName(self::TABLE), ['COUNT(*)'])
+            ->where('reviewed_at >= ?', gmdate('Y-m-d H:i:s', $since)));
+    }
+
     public function earlierAnswer(int $potId, int $listingId): ?array
     {
         $db = $this->resource->getConnection();

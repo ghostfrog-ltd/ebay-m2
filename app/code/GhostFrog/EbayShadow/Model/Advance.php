@@ -10,6 +10,7 @@ use GhostFrog\Ebay\Api\PricingRulesInterface;
 use GhostFrog\Ebay\Api\SoldComparablesInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Engine\AuctionOutcome;
+use GhostFrog\EbayShadow\Model\Engine\BuyNowOutcome;
 use GhostFrog\EbayShadow\Model\Engine\ForwardSales;
 use GhostFrog\EbayShadow\Model\Engine\Lifecycle;
 use GhostFrog\EbayShadow\Model\Engine\Pricer;
@@ -20,6 +21,7 @@ use Throwable;
  * Moves shadow items forward in simulated time. Each step reads the decision's own settings snapshot.
  *
  * 1. Bidding items whose auction has ended are settled against core's verified outcome: won, lost or void.
+ *    A Buy It Now buy is settled once core shows whether the listing was still there after the decision.
  *    The reservation is released and, when won, the buy cost is debited. While the outcome is missing,
  *    shadow asks core's final-price check to take the listing next. Core queues it only when its own check
  *    would take it and it is not already queued, so asking on every run adds no eBay calls.
@@ -71,9 +73,9 @@ class Advance
         $rows = $db->fetchAll($db->select()
             ->from(['i' => $this->table(Decisions::ITEMS)], self::ITEM_COLUMNS)
             ->join(['d' => $this->table(Decisions::TABLE)], 'd.decision_id = i.decision_id',
-                ['max_bid', 'auction_end_at', 'settings_snapshot', 'evidence'])
+                ['max_bid', 'auction_end_at', 'settings_snapshot', 'evidence', 'sale_type', 'decided_at'])
             ->where('i.stage = ?', 'bidding')
-            ->where('d.auction_end_at <= ?', gmdate('Y-m-d H:i:s', $now)));
+            ->where("d.sale_type = 'bin' OR d.auction_end_at <= ?", gmdate('Y-m-d H:i:s', $now)));
         if ($rows === []) {
             return;
         }
@@ -82,8 +84,12 @@ class Advance
         foreach ($rows as $item) {
             $settings = json_decode((string)$item['settings_snapshot'], true);
             $evidence = json_decode((string)$item['evidence'], true);
-            $result = AuctionOutcome::resolve((float)$item['max_bid'], $outcomes[(int)$item['listing_id']] ?? null,
-                (string)$item['auction_end_at'], $now, (int)$settings['general/void_after_days']);
+            $outcome = $outcomes[(int)$item['listing_id']] ?? null;
+            $result = $item['sale_type'] === 'bin'
+                ? BuyNowOutcome::resolve((string)$item['decided_at'], (float)$item['max_bid'], $outcome, $now,
+                    (int)$settings['general/void_after_days'])
+                : AuctionOutcome::resolve((float)$item['max_bid'], $outcome, (string)$item['auction_end_at'], $now,
+                    (int)$settings['general/void_after_days']);
             if ($result['result'] === AuctionOutcome::PENDING) {
                 $missing[] = (int)$item['listing_id'];
                 continue;
@@ -103,7 +109,9 @@ class Advance
         $db = $this->resource->getConnection();
         $itemId = (int)$item['item_id'];
         $potId = (int)$item['pot_id'];
-        $endAt = (string)$item['auction_end_at'];
+        $buyNow = $item['sale_type'] === 'bin';
+        // A Buy It Now buy happens when shadow decides; an auction is settled at its end.
+        $endAt = (string)($buyNow ? $item['decided_at'] : $item['auction_end_at']);
         $fields = ['auction_result' => $result['reason'], 'final_price' => $result['final_price']];
         if ($result['result'] === AuctionOutcome::WON) {
             $paid = (float)$result['price'];
@@ -132,10 +140,10 @@ class Advance
             return;
         }
         $this->cash->record($potId, Cash::BID_RELEASE, (float)$item['reserved'], "release:$itemId", $endAt, $itemId,
-            'Max bid reservation released: ' . $result['reason']);
+            ($buyNow ? 'Buy It Now reservation released: ' : 'Max bid reservation released: ') . $result['reason']);
         if ($result['result'] === AuctionOutcome::WON) {
             $this->cash->record($potId, Cash::BUY_DEBIT, -$fields['buy_cost'], "buy:$itemId", $endAt, $itemId,
-                sprintf('Won at £%.2f (%s)', $fields['price_paid'], $result['reason']));
+                sprintf($buyNow ? 'Bought at £%.2f (%s)' : 'Won at £%.2f (%s)', $fields['price_paid'], $result['reason']));
         }
         ++$counts[$result['result']];
     }

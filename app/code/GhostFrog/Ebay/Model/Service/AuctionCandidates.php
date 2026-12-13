@@ -55,6 +55,18 @@ final class AuctionCandidates implements AuctionCandidatesInterface
             ->order('end_time ASC')), false, true);
     }
 
+    public function allBuyNowSeenSince(string $sinceUtc): array
+    {
+        $db = $this->resource->getConnection();
+        return $this->rows($db->fetchCol($db->select()
+            ->from($this->resource->getTableName(Listing::TABLE), ['id'])
+            ->where('sale_type = ?', 'bin')
+            ->where("status = 'live' AND COALESCE(finalized, 0) = 0 AND COALESCE(final_price, 0) <= 0")
+            ->where("model_key IS NOT NULL AND model_key NOT IN ('', 'unknown')")
+            ->where('GREATEST(COALESCE(last_seen_at, first_seen), COALESCE(last_price_checked_at, first_seen)) >= ?',
+                $sinceUtc)), true, true);
+    }
+
     /**
      * @param list<int|string> $ids
      * @param bool $requireFresh False keeps auctions search has not seen for a day: the price check in their last
@@ -92,7 +104,7 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                 $id = (int)$listing['id'];
                 $value = $values[$id] ?? null;
                 $flags = [];
-                if ($assessAll && ($listing['sale_type'] ?? null) === 'auction'
+                if ($assessAll && in_array($listing['sale_type'] ?? null, ['auction', 'bin'], true)
                     && ($assessed = $this->eligibility->assess($listing)) !== null) {
                     [$key, $grade, $flags] = $assessed;
                     $valued = $value !== null && isset($value['expected_profit']) && $value['condition_grade'] === $grade;
@@ -110,6 +122,8 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                 }
                 $rows[$id] = [
                     'listing_id' => $id,
+                    'sale_type' => (string)$listing['sale_type'],
+                    'is_accessory' => (bool)($listing['is_accessory'] ?? false),
                     'external_id' => (string)$listing['external_id'],
                     'title' => (string)$listing['title'],
                     'url' => $listing['url'],

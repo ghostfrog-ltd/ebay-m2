@@ -69,6 +69,13 @@ class ReviewSettings
         return max(0.0, (float)$this->config->getValue(self::PREFIX . 'repair_buffer'));
     }
 
+    /** The most new questions Claude is asked in any 24 hours, across all pots. Earlier answers are reused free. */
+    public function dailyLimit(): int
+    {
+        $value = $this->config->getValue(self::PREFIX . 'daily_limit');
+        return $value === null || $value === '' ? 25 : max(0, (int)$value);
+    }
+
     public function model(): string
     {
         return trim((string)$this->config->getValue(self::PREFIX . 'model')) ?: 'claude-opus-5-5';

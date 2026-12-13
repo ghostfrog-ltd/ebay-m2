@@ -18,10 +18,13 @@ class Alerts
         if (!$this->slack->available()) {
             return;
         }
+        $buyNow = ($buy['sale_type'] ?? 'auction') === 'bin';
         $this->slack->sendText(implode("\n", [
-            sprintf('[SHADOW, simulated, no real bid] %s placed a max bid', $pot),
+            $buyNow ? sprintf('[SHADOW, simulated, no real buy] %s bought it now', $pot)
+                : sprintf('[SHADOW, simulated, no real bid] %s placed a max bid', $pot),
             (string)$buy['title'],
-            sprintf('Max bid £%.2f, current £%.2f, ends %s UTC', $buy['max_bid'], $buy['price_current'], $buy['end_time']),
+            $buyNow ? sprintf('Buy It Now £%.2f', $buy['max_bid'])
+                : sprintf('Max bid £%.2f, current £%.2f, ends %s UTC', $buy['max_bid'], $buy['price_current'], $buy['end_time']),
             sprintf('Predicted resale £%.2f, cautious profit £%.2f, ROI %.1f%%, score %.5f',
                 $buy['predicted_resale'], $buy['cautious_profit'], $buy['roi_percent'], $buy['score']),
         ]));

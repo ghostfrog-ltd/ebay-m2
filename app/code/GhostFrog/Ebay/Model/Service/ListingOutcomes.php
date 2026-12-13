@@ -27,6 +27,7 @@ final class ListingOutcomes implements ListingOutcomesInterface
             $select = $db->select()->from($this->resource->getTableName(Listing::TABLE), [
                 'listing_id' => 'id', 'status', 'finalized', 'final_price', 'bids_count', 'end_time',
                 'price_current', 'outcome_reason' => 'backfill_last_reason', 'last_seen_at',
+                'checked_at' => 'backfill_checked_at',
             ])->where('id IN (?)', $batch);
             foreach ($db->fetchAll($select) as $row) {
                 $rows[(int)$row['listing_id']] = [
@@ -39,6 +40,7 @@ final class ListingOutcomes implements ListingOutcomesInterface
                     'price_current' => $row['price_current'] === null ? null : (float)$row['price_current'],
                     'outcome_reason' => $row['outcome_reason'],
                     'last_seen_at' => $row['last_seen_at'],
+                    'checked_at' => $row['checked_at'],
                 ];
             }
         }

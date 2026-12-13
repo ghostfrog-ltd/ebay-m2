@@ -144,25 +144,33 @@ class EventMail
         $m = static fn (mixed $v): string => Format::money($v);
         $profitLine = sprintf('Expected resale %s, cautious profit %s', $m($i['predicted_resale']),
             $m($i['cautious_profit']));
+        $buyNow = ($i['sale_type'] ?? 'auction') === 'bin';
         return match ($event['type']) {
-            Events::BID => ['bid up to ' . $m($i['max_bid']), array_values(array_filter([
-                sprintf('Bid up to %s. Current price %s, ends %s.', $m($i['max_bid']), $m($i['current_price']),
-                    $this->format->when($i['auction_end_at'], true)),
+            Events::BID => [($buyNow ? 'buying it now at ' : 'bid up to ') . $m($i['max_bid']), array_values(array_filter([
+                $buyNow
+                    ? sprintf('Buy It Now at %s. Settled once core shows nobody bought it first.', $m($i['max_bid']))
+                    : sprintf('Bid up to %s. Current price %s, ends %s.', $m($i['max_bid']), $m($i['current_price']),
+                        $this->format->when($i['auction_end_at'], true)),
                 $profitLine . sprintf(', grade %s, %d sold comps.', $i['condition_grade'] ?: '?', (int)$i['comp_count']),
                 self::claudeLine($i),
                 self::repairLine($i),
             ]))],
-            Events::WON => ['won at ' . $m($i['price_paid']), [
-                sprintf('Won at %s (%s with postage and buyer protection).', $m($i['price_paid']), $m($i['buy_cost'])),
+            Events::WON => [($buyNow ? 'bought at ' : 'won at ') . $m($i['price_paid']), [
+                sprintf(($buyNow ? 'Bought' : 'Won') . ' at %s (%s with postage and buyer protection).',
+                    $m($i['price_paid']), $m($i['buy_cost'])),
                 $profitLine . sprintf(', expected to sell by %s.', $this->format->when($i['planned_sold_at'])),
             ]],
-            Events::LOST => ['outbid', [
+            Events::LOST => $buyNow ? ['someone else bought it first', [
+                sprintf('The listing sold or ended before shadow could buy it at %s.', $m($i['max_bid'])),
+            ]] : ['outbid', [
                 $i['final_price'] !== null
                     ? sprintf('Went for %s; shadow\'s max bid was %s.', $m($i['final_price']), $m($i['max_bid']))
                     : sprintf('Outbid; shadow\'s max bid was %s.', $m($i['max_bid'])),
             ]],
             Events::VOID => ['no result', [
-                'No final price was found for this auction, so it was dropped and the money released.',
+                $buyNow ? 'Core never showed whether this Buy It Now listing was still there, so the buy was dropped '
+                    . 'and the money released.'
+                    : 'No final price was found for this auction, so it was dropped and the money released.',
             ]],
             Events::SOLD => ['sold for ' . $m($i['sell_price']), [
                 sprintf('Sold for %s. Profit %s (cost %s, expected cautious profit %s).', $m($i['sell_price']),

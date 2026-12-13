@@ -36,6 +36,8 @@ class Format
         'claude_price' => 'above Claude\'s max bid',
         'claude_no_answer' => 'no answer from Claude',
         'claude_not_fixable' => 'Claude says not fixable',
+        'claude_limit' => "Claude's daily limit reached",
+        'not_the_item' => 'a part or accessory, not the item',
         'bought' => 'bid placed',
     ];
 

@@ -109,7 +109,7 @@ class Events
                 'bought_at', 'planned_sold_at', 'sold_at', 'closed_at',
             ])
             ->join(['d' => $this->resource->getTableName(Decisions::TABLE)], 'd.decision_id = i.decision_id', [
-                'title', 'url', 'category', 'condition_grade', 'comp_count', 'current_price', 'max_bid',
+                'title', 'url', 'category', 'sale_type', 'condition_grade', 'comp_count', 'current_price', 'max_bid',
                 'predicted_resale', 'cautious_profit', 'roi_percent', 'auction_end_at', 'decided_at',
                 'cautious_net' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(d.evidence, '$.costs.net'))"),
             ])

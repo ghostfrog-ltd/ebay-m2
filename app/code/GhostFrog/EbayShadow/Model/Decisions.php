@@ -21,8 +21,10 @@ use Magento\Framework\App\ResourceConnection;
 use Throwable;
 
 /**
- * One decision run: for every running pot, evaluate the live auctions that end inside the decision window,
- * place shadow max bids greedily by score, and log every candidate with its outcome and reason.
+ * One decision run: for every running pot, evaluate the live auctions that end inside the decision window and
+ * (when Buy It Now is on) the live Buy It Now listings core saw in the last hour, place shadow max bids and buys
+ * greedily by score, and log every candidate with its outcome and reason. A Buy It Now listing is bought at its
+ * asking price.
  *
  * Each pot and listing has one decision row. A skipped candidate is re-evaluated on later runs until its
  * auction ends, and its row keeps the latest evaluation. A bought decision is final. The reservation for a
@@ -38,6 +40,18 @@ class Decisions
     public const PRICE_CHECK_GRACE_SECONDS = 600;
     /** Prices move, so value from the last 90 days when there are enough sales, else from the whole year. */
     public const RECENT_DAYS = 90;
+    /** Buy It Now listings core saw this recently are candidates; each run checks the ones new since. */
+    public const BUY_NOW_SEEN_MINUTES = 60;
+    /**
+     * A Buy It Now price under this share of the resale is almost never the item itself: a part, a box, a cable or
+     * an accessory keyed as the whole thing. Core's own lists use a tenth; a fixed price this low gets no bidders
+     * to push it up, so shadow wants a quarter.
+     */
+    public const BUY_NOW_MIN_PRICE_SHARE = 0.25;
+    /** Reason for a candidate that is a part or accessory, not the item being valued. */
+    public const NOT_THE_ITEM = 'not_the_item';
+    /** Reason for a pick left for a later run because Claude's daily limit was reached. */
+    public const CLAUDE_LIMIT = 'claude_limit';
 
     private array $salesCache = [];
 
@@ -68,6 +82,10 @@ class Decisions
         $global = $this->settings->resolve();
         $listings = $this->listingsBetween($nowUtc,
             gmdate('Y-m-d H:i:s', $now + $global['general/decision_window_minutes'] * 60));
+        if ($global['general/buy_now']) {
+            $listings += $this->candidates->allBuyNowSeenSince(
+                gmdate('Y-m-d H:i:s', $now - self::BUY_NOW_SEEN_MINUTES * 60));
+        }
 
         $summary = [];
         foreach ($this->pots->running($nowUtc, $potId) as $pot) {
@@ -118,6 +136,10 @@ class Decisions
                 $now)) {
                 continue;
             }
+            // Core sees thousands of Buy It Now listings a day, so only those worth buying at their price are logged.
+            if (!isset($existing[$id]) && self::isBuyNow($listing) && $evaluation['reason'] !== null) {
+                continue;
+            }
             $evaluated[$id] = $evaluation;
         }
 
@@ -133,9 +155,18 @@ class Decisions
         // its cash for the next best auction, which is then put to Claude in turn.
         $reviews = [];
         if ($mustAgree) {
+            // Each new question costs API credit, so Claude is asked at most the daily limit in any 24 hours.
+            $questionsLeft = $this->review->dailyLimit() - $this->reviewer->askedSince($now - 86400);
             $selected = Selector::selectAgreed($passing, $free, $capital, $settings['capital/max_item_percent'],
                 $settings['capital/max_category_percent'], $this->committedByCategory($potId),
-                function ($id) use (&$evaluated, &$reviews, $potId, $listings, $snapshot, $now): array {
+                function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
+                    if ($this->reviewer->earlierAnswer($potId, (int)$id) === null) {
+                        if ($questionsLeft <= 0) {
+                            return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
+                                'result' => ['outcome' => Selector::SKIPPED, 'reason' => self::CLAUDE_LIMIT]];
+                        }
+                        --$questionsLeft;
+                    }
                     [$choice, $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
                         ['outcome' => Selector::BOUGHT, 'reason' => 'bought'], $snapshot, $now);
                     if ($fresh !== null) {
@@ -210,8 +241,9 @@ class Decisions
         bool $evidence = true): array
     {
         $grade = (string)$listing['condition_grade'];
-        // A faulty listing, with repairs on, is valued as a working one with the repair as an extra cost.
-        $repairing = $grade === 'F' && ($settings['claude/repairs'] ?? false);
+        // A faulty listing, with repairs on, is valued as a working one with the repair as an extra cost. Buy It
+        // Now takes working items only: Claude turned down every faulty one in its first run.
+        $repairing = $grade === 'F' && ($settings['claude/repairs'] ?? false) && !self::isBuyNow($listing);
         $saleGrade = $repairing ? 'B' : $grade;
         $repairCost = $repairing ? (float)($repair['cost'] ?? ($settings['claude/repair_buffer'] ?? 0)) : 0.0;
         $repairDays = $repairing ? (float)($repair['days'] ?? 0) : 0.0;
@@ -219,6 +251,10 @@ class Decisions
             static fn($value) => $value !== null);
         $confidence = $confidences === [] ? null : min($confidences);
         $priceAt = strtotime(($listing['last_price_checked_at'] ?: $listing['last_seen_at']) . ' UTC') ?: 0;
+        if (self::isBuyNow($listing)) {
+            // A Buy It Now price only changes when the seller revises it, so the latest sighting dates it.
+            $priceAt = max($priceAt, strtotime($listing['last_seen_at'] . ' UTC') ?: 0);
+        }
         $evaluation = [
             'reason' => null,
             'grade_confidence' => $confidence,
@@ -238,6 +274,9 @@ class Decisions
         if (!in_array($grade, ['A', 'B', 'C'], true) && !$repairing) {
             // Faulty listings are valued only against faulty sales; shadow does not trade them in this build.
             return $skip('faulty_excluded');
+        }
+        if (self::isBuyNow($listing) && !empty($listing['is_accessory'])) {
+            return $skip(self::NOT_THE_ITEM);
         }
         // Without evidence: only the value, for the Shadow List, which shows what blocks a listing separately.
         if (!$evidence) {
@@ -334,6 +373,9 @@ class Decisions
         ] + $evaluation;
         $skip = static fn(string $reason): array => ['reason' => $reason] + $evaluation;
 
+        if (self::isBuyNow($listing) && $price < self::BUY_NOW_MIN_PRICE_SHARE * $predicted) {
+            return $skip(self::NOT_THE_ITEM);
+        }
         if ($profit < $settings['capital/min_cautious_profit']) {
             return $skip('below_profit');
         }
@@ -348,11 +390,18 @@ class Decisions
         if ($maxBid === null || $maxBid < $expected) {
             return $skip('below_profit');
         }
-        $evaluation['max_bid'] = $maxBid;
-        $evaluation['reserve'] = $pricer->buyCost($maxBid);
+        // Buy It Now pays the asking price, so that is the "bid" and the cash to hold.
+        $evaluation['max_bid'] = self::isBuyNow($listing) ? $expected : $maxBid;
+        $evaluation['reserve'] = $pricer->buyCost($evaluation['max_bid']);
         // The most that still breaks even on shadow's numbers: the ceiling when bidding Claude's max bid.
         $evaluation['break_even_bid'] = $pricer->maxBid($predicted, $itemCap, 0.0, 0.0) ?? $maxBid;
         return $evaluation;
+    }
+
+    /** Whether a candidate is a Buy It Now listing, bought outright at its asking price. */
+    public static function isBuyNow(array $listing): bool
+    {
+        return ($listing['sale_type'] ?? 'auction') === 'bin';
     }
 
     /** Forgets cached sold comparables, so a new run sees sales verified since the last one. */
@@ -439,7 +488,8 @@ class Decisions
         if (!$gate['bid']) {
             return [['outcome' => Selector::SKIPPED, 'reason' => $gate['reason']], $evaluation, $fresh];
         }
-        if (abs($gate['max_bid'] - (float)$evaluation['max_bid']) >= 0.005) {
+        // A Buy It Now price is fixed: Claude's max bid only has to reach it, which the gate checked.
+        if (!self::isBuyNow($listing) && abs($gate['max_bid'] - (float)$evaluation['max_bid']) >= 0.005) {
             $evaluation['max_bid'] = $gate['max_bid'];
             $evaluation['reserve'] = round($gate['max_bid'] + $this->pricing->buyerProtection($gate['max_bid'])
                 + (float)$evaluation['costs']['inbound_postage'] + (float)($evaluation['costs']['repair_cost'] ?? 0), 2);
@@ -488,7 +538,7 @@ class Decisions
             'title' => $listing['title'],
             'url' => $listing['url'],
             'category' => $listing['source'],
-            'sale_type' => 'auction',
+            'sale_type' => self::isBuyNow($listing) ? 'bin' : 'auction',
             'model_key' => $listing['model_key'],
             'condition_grade' => $listing['condition_grade'],
             'grade_confidence' => $evaluation['grade_confidence'],
@@ -527,7 +577,8 @@ class Decisions
         }
         $itemId = (int)$db->lastInsertId();
         $this->cash->record($potId, Cash::BID_RESERVE, -$evaluation['reserve'], "reserve:$decisionId",
-            gmdate('Y-m-d H:i:s', $now), $itemId, sprintf('Max bid £%.2f', $evaluation['max_bid']));
+            gmdate('Y-m-d H:i:s', $now), $itemId,
+            sprintf(self::isBuyNow($listing) ? 'Buy It Now £%.2f' : 'Max bid £%.2f', $evaluation['max_bid']));
         return true;
     }
 }

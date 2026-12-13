@@ -8,6 +8,7 @@
                 <categories></categories>
                 <decision_window_minutes>60</decision_window_minutes>
                 <void_after_days>7</void_after_days>
+                <buy_now>1</buy_now>
             </general>
             <list>
                 <enabled>1</enabled>
@@ -84,6 +85,7 @@ large:9.00</postage>
                 <model>claude-opus-5-5</model>
                 <effort>medium</effort>
                 <timeout>120</timeout>
+                <daily_limit>25</daily_limit>
             </claude>
         </ghostfrog_ebayshadow>
     </default>

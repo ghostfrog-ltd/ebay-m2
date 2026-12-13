@@ -25,7 +25,12 @@
                 </field>
                 <field id="void_after_days" translate="label comment" type="text" sortOrder="40" showInDefault="1">
                     <label>Void Unresolved Auctions After Days</label>
-                    <comment>An auction with no verified outcome this long after its end is void and its reservation is released.</comment>
+                    <comment>An auction with no verified outcome this long after its end, or a Buy It Now buy this long after the decision, is void and its reservation is released.</comment>
+                </field>
+                <field id="buy_now" translate="label comment" type="select" sortOrder="50" showInDefault="1">
+                    <label>Buy It Now</label>
+                    <comment>Yes: shadow also looks at Buy It Now listings core found in the last hour and, when one is worth buying at its asking price and Claude agrees, buys it at that price. The buy counts only if nobody else bought the listing first, which core's later check of the listing shows.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
             <group id="list" translate="label comment" sortOrder="15" showInDefault="1">
@@ -275,6 +280,10 @@
                 </field>
                 <field id="timeout" translate="label" type="text" sortOrder="70" showInDefault="1">
                     <label>Timeout Seconds</label>
+                </field>
+                <field id="daily_limit" translate="label comment" type="text" sortOrder="80" showInDefault="1">
+                    <label>Questions per Day</label>
+                    <comment>The most new questions Claude is asked in any 24 hours, to keep within your API credit (each costs roughly 5-10p). Once reached, shadow skips new picks (reason: Claude's daily limit) until the oldest question is a day old. Earlier answers are reused without a new question.</comment>
                 </field>
             </group>
         </section>

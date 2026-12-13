@@ -24,6 +24,7 @@ class Settings
         'general/categories' => 'list',
         'general/decision_window_minutes' => 'int',
         'general/void_after_days' => 'int',
+        'general/buy_now' => 'bool',
         'capital/default_capital' => 'float',
         'capital/max_item_percent' => 'float',
         'capital/max_category_percent' => 'float',

@@ -158,6 +158,10 @@ class DecisionView extends Template
                 $money($evidence['claude']['claude_max_bid'] ?? null), $money($decision['expected_price'])),
             'claude_not_fixable' => 'It is faulty, and Claude judged the repair not doable: '
                 . ($evidence['claude']['fault'] ?? '') . ' ' . ($evidence['claude']['reason'] ?? '') ,
+            'claude_limit' => 'It passed every check, but Claude had already been asked its daily limit of new '
+                . 'questions, so it was left for a later run.',
+            'not_the_item' => 'It is priced far below the item it was matched to, or core marks it as an accessory: '
+                . 'almost always a part, a box or an accessory, not the item itself.',
             'claude_no_answer' => 'Claude could not be asked (' . ($evidence['claude']['status'] ?? 'error')
                 . '), and Shadow is set not to bid without Claude\'s answer.',
             default => 'Skipped: ' . $reason . '.',

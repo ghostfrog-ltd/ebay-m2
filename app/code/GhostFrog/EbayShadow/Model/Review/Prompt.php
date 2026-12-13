@@ -15,11 +15,11 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v6';
+    public const VERSION = 'v7';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
-used items at auction and resells them on eBay. It values each item from recent verified sold prices of
+used items at auction or with Buy It Now and resells them on eBay. It values each item from recent verified sold prices of
 the same model and condition grade, then works out a cautious profit after fees, postage, packaging and
 a returns allowance.
 
@@ -45,6 +45,9 @@ Check in particular:
 
 Answer "bid" only when you would be happy to buy at up to your max bid. Your max bid is the most you
 would pay for the item itself (excluding postage and buyer protection); give 0 when you say "skip".
+For a Buy It Now listing (sale_type "buy_it_now") the price is fixed and the bot would buy it now at
+current_price: say "bid" only if it is a good deal at that price. Your max bid is still the most you would
+pay; below current_price means no.
 resale_estimate is what you expect it to sell for. Keep the reason to one or two plain sentences. List
 red flags as short phrases, or none. Confidence is 0 to 1.
 TXT;
@@ -135,6 +138,7 @@ TXT;
                 'model_key' => $decision['model_key'] ?? null,
                 'condition_grade' => $decision['condition_grade'] ?? null,
                 'condition_confidence' => $decision['grade_confidence'] === null ? null : (float)$decision['grade_confidence'],
+                'sale_type' => ($decision['sale_type'] ?? 'auction') === 'bin' ? 'buy_it_now' : 'auction',
                 'current_price' => (float)$decision['current_price'],
                 'bids' => isset($listing['bids_count']) ? (int)$listing['bids_count'] : null,
                 // Core's shipping is inbound plus outbound together; the seller charges only the inbound part.
@@ -185,11 +189,14 @@ TXT;
     /** The question, with the facts as JSON. */
     public static function question(array $input): string
     {
+        $buyNow = ($input['listing']['sale_type'] ?? null) === 'buy_it_now';
         $ask = $input['bot']['decision'] === 'bid'
-            ? 'The bot has chosen to bid on this listing. Would you?'
+            ? ($buyNow ? 'The bot wants to buy this Buy It Now listing now at its asking price. Would you?'
+                : 'The bot has chosen to bid on this listing. Would you?')
             : 'The bot skipped this listing (' . $input['bot']['skip_reason'] . '). Would you bid, and if so up to what?';
         if (isset($input['repair'])) {
-            $ask = 'This listing is faulty. The bot wants to buy it, have the owner repair it, and sell it as working. '
+            $ask = 'This listing is faulty. The bot wants to buy it' . ($buyNow ? ' now at its Buy It Now price' : '')
+                . ', have the owner repair it, and sell it as working. '
                 . 'Can the owner fix it, what part is needed and what does it cost, and would you bid, up to what?';
         }
         return $ask . "\n\n" . json_encode($input, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT
