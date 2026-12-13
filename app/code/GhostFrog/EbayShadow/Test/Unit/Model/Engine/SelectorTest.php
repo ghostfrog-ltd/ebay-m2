@@ -61,4 +61,44 @@ final class SelectorTest extends TestCase
         self::assertSame('bought', $result[4]['reason']);
         self::assertSame('no_cash', $result[9]['reason']);
     }
+
+    public function testARefusedPickFreesItsCashForTheNextBest(): void
+    {
+        // The case from 13 Dec: a PS5 took most of £390, Claude refused it, and the Xbox behind it was left as no_cash.
+        $asked = [];
+        $result = Selector::selectAgreed([self::candidate(1, 0.05, 330), self::candidate(2, 0.04, 260)],
+            390, 500, 80, 100, [], static function (int $key) use (&$asked): array {
+                $asked[] = $key;
+                return $key === 1
+                    ? ['agree' => false, 'reserve' => 330, 'result' => ['outcome' => 'skipped', 'reason' => 'claude_skip']]
+                    : ['agree' => true, 'reserve' => 260, 'result' => ['outcome' => 'bought', 'reason' => 'bought']];
+            });
+        self::assertSame([1, 2], $asked);
+        self::assertSame('claude_skip', $result[1]['reason']);
+        self::assertSame('bought', $result[2]['reason']);
+    }
+
+    public function testEachPickIsAskedOnceAndOnlyWhenItFits(): void
+    {
+        $asked = [];
+        $result = Selector::selectAgreed([self::candidate(1, 0.05, 300), self::candidate(2, 0.04, 200)],
+            390, 500, 80, 100, [], static function (int $key) use (&$asked): array {
+                $asked[] = $key;
+                return ['agree' => true, 'reserve' => 300, 'result' => ['outcome' => 'bought', 'reason' => 'bought']];
+            });
+        self::assertSame([1], $asked);
+        self::assertSame('bought', $result[1]['reason']);
+        self::assertSame('no_cash', $result[2]['reason']);
+    }
+
+    public function testAHigherClaudeBidCanPushTheNextPickOut(): void
+    {
+        $result = Selector::selectAgreed([self::candidate(1, 0.05, 150), self::candidate(2, 0.04, 200)],
+            390, 500, 80, 100, [], static fn(int $key): array => [
+                'agree' => true, 'reserve' => $key === 1 ? 250 : 200,
+                'result' => ['outcome' => 'bought', 'reason' => 'bought'],
+            ]);
+        self::assertSame('bought', $result[1]['reason']);
+        self::assertSame('no_cash', $result[2]['reason']);
+    }
 }

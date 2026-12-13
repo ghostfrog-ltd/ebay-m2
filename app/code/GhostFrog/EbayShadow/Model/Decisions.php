@@ -129,31 +129,24 @@ class Decisions
                     'reserve' => $evaluation['reserve']];
             }
         }
-        $selected = Selector::select($passing, $free, $capital, $settings['capital/max_item_percent'],
-            $settings['capital/max_category_percent'], $this->committedByCategory($potId));
-
-        // Claude is asked before anything is saved, so a bid it rejects is never placed.
+        // Claude is asked before anything is saved, so a bid it rejects is never placed. A bid it rejects frees
+        // its cash for the next best auction, which is then put to Claude in turn.
         $reviews = [];
         if ($mustAgree) {
-            foreach ($selected as $id => $choice) {
-                if ($choice['outcome'] !== Selector::BOUGHT) {
-                    continue;
-                }
-                [$selected[$id], $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
-                    $choice, $snapshot, $now);
-                if ($fresh !== null) {
-                    $reviews[$id] = $fresh;
-                }
-            }
-            // Claude's max bid can raise a reserve, so check cash and limits again for the bids still on.
-            $again = [];
-            foreach ($passing as $candidate) {
-                if (($selected[$candidate['key']]['outcome'] ?? null) === Selector::BOUGHT) {
-                    $again[] = ['reserve' => $evaluated[$candidate['key']]['reserve']] + $candidate;
-                }
-            }
-            $selected = Selector::select($again, $free, $capital, $settings['capital/max_item_percent'],
-                $settings['capital/max_category_percent'], $this->committedByCategory($potId)) + $selected;
+            $selected = Selector::selectAgreed($passing, $free, $capital, $settings['capital/max_item_percent'],
+                $settings['capital/max_category_percent'], $this->committedByCategory($potId),
+                function ($id) use (&$evaluated, &$reviews, $potId, $listings, $snapshot, $now): array {
+                    [$choice, $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
+                        ['outcome' => Selector::BOUGHT, 'reason' => 'bought'], $snapshot, $now);
+                    if ($fresh !== null) {
+                        $reviews[$id] = $fresh;
+                    }
+                    return ['agree' => $choice['outcome'] === Selector::BOUGHT,
+                        'reserve' => (float)$evaluated[$id]['reserve'], 'result' => $choice];
+                });
+        } else {
+            $selected = Selector::select($passing, $free, $capital, $settings['capital/max_item_percent'],
+                $settings['capital/max_category_percent'], $this->committedByCategory($potId));
         }
 
         $counts = ['candidates' => count($evaluated), 'bought' => 0, 'no_cash' => 0, 'free_cash' => $free];

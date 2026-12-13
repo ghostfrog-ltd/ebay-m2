@@ -51,4 +51,55 @@ final class Selector
         }
         return $results;
     }
+
+    /**
+     * Like select(), but a reviewer must agree to each pick. Picks are put to it one at a time, best score first,
+     * and each is asked once. A refusal frees the pick's cash, so the next candidate gets its turn; an agreement
+     * may change the cash the pick holds.
+     *
+     * @param list<array{key: int|string, category: string, score: float, reserve: float}> $candidates
+     * @param array<string, float> $categoryCommitted
+     * @param callable(int|string): array{agree: bool, reserve: float, result: array{outcome: string, reason: string}} $review
+     * @return array<int|string, array{outcome: string, reason: string}>
+     */
+    public static function selectAgreed(
+        array $candidates,
+        float $freeCash,
+        float $capital,
+        float $maxItemPercent,
+        float $maxCategoryPercent,
+        array $categoryCommitted,
+        callable $review
+    ): array {
+        $answers = [];
+        while (true) {
+            $pool = [];
+            foreach ($candidates as $candidate) {
+                $answer = $answers[$candidate['key']] ?? null;
+                if ($answer === null) {
+                    $pool[] = $candidate;
+                } elseif ($answer['agree']) {
+                    $pool[] = ['reserve' => $answer['reserve']] + $candidate;
+                }
+            }
+            $results = self::select($pool, $freeCash, $capital, $maxItemPercent, $maxCategoryPercent,
+                $categoryCommitted);
+            $next = null;
+            foreach ($results as $key => $result) {
+                if ($result['outcome'] === self::BOUGHT && !isset($answers[$key])) {
+                    $next = $key;
+                    break;
+                }
+            }
+            if ($next === null) {
+                foreach ($answers as $key => $answer) {
+                    if (!$answer['agree']) {
+                        $results[$key] = $answer['result'];
+                    }
+                }
+                return $results;
+            }
+            $answers[$next] = $review($next);
+        }
+    }
 }
