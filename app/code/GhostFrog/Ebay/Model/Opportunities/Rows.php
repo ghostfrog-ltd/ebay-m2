@@ -105,12 +105,12 @@ final class Rows
                     continue;
                 }
                 // A Best Offer listing priced above the max safe buy is kept, as offer only, when an offer at the
-                // max safe buy is within the discount setting. Its profit and ROI are for that offer.
+                // max safe buy is within the discount setting. Profit and ROI stay at the asking price; the offer's
+                // own profit and ROI go in offer_profit and offer_roi_percent.
                 $offer = empty($value['meets_target']) ? ($value['offer'] ?? null) : null;
                 if (empty($value['meets_target']) && $offer === null) {
                     continue;
                 }
-                $paid = $offer ?? $value;
                 $rows[] = [
                     'listing_id' => $listing['id'],
                     'title' => $listing['title'],
@@ -131,8 +131,10 @@ final class Rows
                     'comp_count' => $value['comp_count'],
                     'max_safe_buy' => $value['max_safe_buy'],
                     'shipping' => $value['shipping'],
-                    'expected_profit' => $paid['expected_profit'],
-                    'expected_roi_percent' => $paid['expected_roi_percent'],
+                    'expected_profit' => $value['expected_profit'],
+                    'expected_roi_percent' => $value['expected_roi_percent'],
+                    'offer_profit' => $offer['expected_profit'] ?? null,
+                    'offer_roi_percent' => $offer['expected_roi_percent'] ?? null,
                     'end_time' => $listing['end_time'],
                     'eligible_until' => $listing['eligible_until'],
                     'external_id' => $listing['external_id'],

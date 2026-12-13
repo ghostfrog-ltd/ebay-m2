@@ -605,7 +605,9 @@
             "last_price_checked_at": true,
             "best_offer": true,
             "offer_only": true,
-            "is_accessory": true
+            "is_accessory": true,
+            "offer_profit": true,
+            "offer_roi_percent": true
         },
         "index": {
             "GHOSTFROG_EBAY_OPPORTUNITIES_EXPECTED_PROFIT_LISTING_ID": true,

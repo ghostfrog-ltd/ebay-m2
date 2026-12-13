@@ -289,6 +289,8 @@
         <column xsi:type="decimal" name="shipping" nullable="false" precision="12" scale="2" default="0" comment="Inbound plus outbound shipping in GBP"/>
         <column xsi:type="decimal" name="expected_profit" nullable="false" precision="21" scale="2" comment="Expected profit in GBP"/>
         <column xsi:type="decimal" name="expected_roi_percent" nullable="false" precision="24" scale="2" comment="Expected ROI percent"/>
+        <column xsi:type="decimal" name="offer_profit" nullable="true" precision="21" scale="2" comment="Expected profit in GBP for a Best Offer at the max safe buy, offer-only rows"/>
+        <column xsi:type="decimal" name="offer_roi_percent" nullable="true" precision="24" scale="2" comment="Expected ROI percent for a Best Offer at the max safe buy, offer-only rows"/>
         <column xsi:type="datetime" name="end_time" nullable="true" on_update="false" comment="Listing end time in UTC"/>
         <column xsi:type="datetime" name="eligible_until" nullable="false" on_update="false" comment="Listing eligibility deadline in UTC"/>
         <column xsi:type="varchar" name="external_id" nullable="false" length="255" comment="eBay item ID"/>

@@ -94,8 +94,8 @@ final class Picker
                 'best_offer', 'max_safe_buy', 'comp_count',
                 'price' => 'o.current_price',
                 'offer_only',
-                'profit' => 'o.expected_profit',
-                'roi' => 'o.expected_roi_percent',
+                'profit' => new \Zend_Db_Expr('COALESCE(o.offer_profit, o.expected_profit)'),
+                'roi' => new \Zend_Db_Expr('COALESCE(o.offer_roi_percent, o.expected_roi_percent)'),
             ])
             ->join(['l' => $this->resource->getTableName(Listing::TABLE)], 'l.id = o.listing_id', [])
             ->where('o.eligible_until > UTC_TIMESTAMP()')
