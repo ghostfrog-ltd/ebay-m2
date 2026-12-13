@@ -13,9 +13,6 @@ use GhostFrog\EbayShadow\Model\Engine\Lifecycle;
 use GhostFrog\EbayShadow\Model\Engine\Pricer;
 use GhostFrog\EbayShadow\Model\Engine\Selector;
 use GhostFrog\EbayShadow\Model\Engine\Statistics;
-use GhostFrog\EbayShadow\Model\Extraction\Extractor;
-use GhostFrog\EbayShadow\Model\Extraction\Schema;
-use GhostFrog\EbayShadow\Model\Extraction\Store as Extractions;
 use GhostFrog\EbayShadow\Model\Review\Gate;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
@@ -52,8 +49,6 @@ class Decisions
         private readonly AuctionCandidatesInterface $candidates,
         private readonly SoldComparablesInterface $comparables,
         private readonly PricingRulesInterface $pricing,
-        private readonly Extractions $extractions,
-        private readonly Extractor $extractor,
         private readonly Alerts $alerts,
         private readonly Reviewer $reviewer,
         private readonly ReviewSettings $review,
@@ -110,16 +105,13 @@ class Decisions
         $existing = $listings === [] ? [] : $db->fetchAssoc($db->select()
             ->from($this->resource->getTableName(self::TABLE), ['listing_id', 'decision_id', 'outcome', 'evaluations'])
             ->where('pot_id = ?', $potId)->where('listing_id IN (?)', array_keys($listings)));
-        $model = $this->extractor->model($settings);
-        $extractions = $this->extractions->forListings(array_keys($listings), $model,
-            $settings['llm/prompt_version'] ?: 'v1');
 
         $evaluated = [];
         foreach ($listings as $id => $listing) {
             if (($existing[$id]['outcome'] ?? null) === Selector::BOUGHT) {
                 continue;
             }
-            $evaluation = $this->evaluate($listing, $settings, $capital, $now, $extractions[$id] ?? null);
+            $evaluation = $this->evaluate($listing, $settings, $capital, $now);
             if (!isset($existing[$id]) && self::awaitsPriceCheck($evaluation['reason'], (string)$listing['end_time'],
                 $now)) {
                 continue;
@@ -146,7 +138,7 @@ class Decisions
                     continue;
                 }
                 [$selected[$id], $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
-                    $choice, $snapshot, $now, $extractions[$id] ?? null);
+                    $choice, $snapshot, $now);
                 if ($fresh !== null) {
                     $reviews[$id] = $fresh;
                 }
@@ -219,8 +211,8 @@ class Decisions
      * @param array{cost: float, days: float}|null $repair For a faulty listing with repairs on: the repair cost
      *     and days from Claude. Null uses the repair buffer as a first guess until Claude has answered.
      */
-    public function evaluate(array $listing, array $settings, float $capital, int $now, ?array $extraction,
-        ?array $repair = null, bool $evidence = true): array
+    public function evaluate(array $listing, array $settings, float $capital, int $now, ?array $repair = null,
+        bool $evidence = true): array
     {
         $grade = (string)$listing['condition_grade'];
         // A faulty listing, with repairs on, is valued as a working one with the repair as an extra cost.
@@ -236,11 +228,6 @@ class Decisions
             'reason' => null,
             'grade_confidence' => $confidence,
             'price_age_hours' => round(($now - $priceAt) / 3600, 2),
-            'extraction' => $extraction === null ? null : [
-                'status' => $extraction['status'], 'fields' => $extraction['fields'],
-                'model' => $extraction['model'], 'prompt_version' => $extraction['prompt_version'],
-                'extracted_at' => $extraction['extracted_at'],
-            ],
             'comp_count' => 0, 'prior_sales' => [], 'predicted_resale' => null, 'expected_price' => null,
             'max_bid' => null, 'cautious_profit' => null, 'roi_percent' => null, 'cycle_days' => null,
             'score' => null, 'reserve' => null, 'days_to_sell' => null, 'costs' => null,
@@ -275,23 +262,6 @@ class Decisions
         if (!$claudeChecks && self::needsReview($listing, $repairing)) {
             return $skip('review_needed');
         }
-        if ($settings['evidence/require_extraction'] && $settings['llm/enabled']) {
-            if ($extraction === null || ($extraction['status'] === Extractions::ERROR
-                && (int)$extraction['attempts'] < Extractions::MAX_ATTEMPTS)) {
-                return $skip('extraction_pending');
-            }
-            $fields = $extraction['fields'];
-            if ($extraction['status'] !== Extractions::OK || !is_array($fields)
-                || (!$claudeChecks && $fields['confidence'] < $settings['llm/min_confidence'])) {
-                return $skip('review_needed');
-            }
-            $risk = Schema::risk($fields);
-            // Faults are expected in a listing bought to repair; a missing main item or a lock never is.
-            if ($risk !== null && !($repairing && in_array($risk, ['spares_or_repairs', 'untested', 'faults'], true))) {
-                return $skip('extracted_risk');
-            }
-        }
-
         return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
             $repairDays);
     }
@@ -439,7 +409,7 @@ class Decisions
      *     store once the decision has its ID (null when an earlier answer was reused).
      */
     private function askClaude(int $potId, array $listing, array $evaluation, array $choice, array $snapshot,
-        int $now, ?array $extraction): array
+        int $now): array
     {
         $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id']);
         $fresh = null;
@@ -455,11 +425,10 @@ class Decisions
                 return [['outcome' => Selector::SKIPPED, 'reason' => Gate::NOT_FIXABLE], $evaluation, $fresh];
             }
             // Value it again with Claude's part price and repair time in place of the first guess.
-            $evaluation = $this->evaluate($listing, $snapshot, (float)$snapshot['pot/starting_capital'], $now,
-                $extraction, [
-                    'cost' => round((float)$review['part_cost'] + (float)$snapshot['claude/repair_buffer'], 2),
-                    'days' => (float)$review['repair_days'],
-                ]);
+            $evaluation = $this->evaluate($listing, $snapshot, (float)$snapshot['pot/starting_capital'], $now, [
+                'cost' => round((float)$review['part_cost'] + (float)$snapshot['claude/repair_buffer'], 2),
+                'days' => (float)$review['repair_days'],
+            ]);
             if ($evaluation['reason'] !== null) {
                 return [['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']], $evaluation, $fresh];
             }
@@ -508,7 +477,6 @@ class Decisions
             'listing' => $listing,
             'grade_confidence' => $evaluation['grade_confidence'],
             'price_age_hours' => $evaluation['price_age_hours'],
-            'extraction' => $evaluation['extraction'],
             'prior_sales' => ['columns' => ['listing_id', 'final_price', 'end_time'], 'rows' => $evaluation['prior_sales']],
             'days_to_sell' => $evaluation['days_to_sell'],
             'costs' => $evaluation['costs'],

@@ -8,8 +8,6 @@ use GhostFrog\Ebay\Api\AuctionCandidatesInterface;
 use GhostFrog\Ebay\Api\PriceWatchInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Decisions;
-use GhostFrog\EbayShadow\Model\Extraction\Extractor;
-use GhostFrog\EbayShadow\Model\Extraction\Store as Extractions;
 use GhostFrog\EbayShadow\Model\Pots;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
 use Magento\Framework\App\ResourceConnection;
@@ -32,8 +30,6 @@ class Builder
         private readonly Pots $pots,
         private readonly AuctionCandidatesInterface $candidates,
         private readonly Decisions $decisions,
-        private readonly Extractor $extractor,
-        private readonly Extractions $extractions,
         private readonly PriceWatchInterface $watch
     ) {
     }
@@ -61,20 +57,17 @@ class Builder
 
         $listings = $this->candidates->allEndingBetween($nowUtc,
             gmdate('Y-m-d H:i:s', $now + $this->settings->listWindowMinutes() * 60));
-        $extractions = $this->extractions->forListings(array_keys($listings), $this->extractor->model($settings),
-            $settings['llm/prompt_version'] ?: 'v1');
         $this->decisions->clearCache();
 
         $priceCheckFrom = $now + max(3600, $settings['general/decision_window_minutes'] * 60);
         $rows = [];
         foreach ($listings as $id => $listing) {
-            $extraction = $extractions[$id] ?? null;
-            $value = $this->decisions->evaluate($listing, $settings, $capital, $now, $extraction, null, false);
+            $value = $this->decisions->evaluate($listing, $settings, $capital, $now, null, false);
             if ($value['cautious_profit'] === null || $value['cautious_profit'] < $minProfit
                 || (float)$value['roi_percent'] < $minRoi) {
                 continue;
             }
-            $full = $this->decisions->evaluate($listing, $settings, $capital, $now, $extraction);
+            $full = $this->decisions->evaluate($listing, $settings, $capital, $now);
             $blocker = $full['reason'];
             // Prices are checked in the last hour, so an old price before then is expected, not a problem.
             if ($blocker === 'stale_price' && strtotime($listing['end_time'] . ' UTC') > $priceCheckFrom) {

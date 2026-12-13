@@ -4,7 +4,6 @@
     <preference for="GhostFrog\EbayShadow\Api\RealFlipReaderInterface" type="GhostFrog\EbayShadow\Model\Ledger\NoRealFlips"/>
     <type name="GhostFrog\EbayShadow\Console\Command\Run">
         <arguments>
-            <argument name="extractor" xsi:type="object">GhostFrog\EbayShadow\Model\Extraction\Extractor\Proxy</argument>
             <argument name="decisions" xsi:type="object">GhostFrog\EbayShadow\Model\Decisions\Proxy</argument>
             <argument name="advance" xsi:type="object">GhostFrog\EbayShadow\Model\Advance\Proxy</argument>
             <argument name="list" xsi:type="object">GhostFrog\EbayShadow\Model\ShadowList\Builder\Proxy</argument>

@@ -90,11 +90,6 @@
                     <label>Grade-Risk Discount % by Grade</label>
                     <comment>Expected loss from an item arriving worse than graded, as grade:percent pairs.</comment>
                 </field>
-                <field id="require_extraction" translate="label comment" type="select" sortOrder="60" showInDefault="1">
-                    <label>Require LLM Extraction</label>
-                    <comment>Candidates without a valid extraction are skipped as extraction_pending or review_needed.</comment>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
             </group>
             <group id="inbound" translate="label" sortOrder="40" showInDefault="1">
                 <label>Inbound</label>
@@ -175,31 +170,6 @@
                 <field id="stale_markdown_percent" translate="label comment" type="text" sortOrder="70" showInDefault="1">
                     <label>Stale Markdown %</label>
                     <comment>Taken off the predicted resale.</comment>
-                </field>
-            </group>
-            <group id="llm" translate="label" sortOrder="80" showInDefault="1">
-                <label>LLM Extraction</label>
-                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
-                    <label>Enable Extraction</label>
-                    <comment>Uses core's Ollama endpoint (Local LLM Condition Checks).</comment>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
-                <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1">
-                    <label>Model</label>
-                    <comment>Blank uses core's text condition model.</comment>
-                </field>
-                <field id="prompt_version" translate="label comment" type="text" sortOrder="30" showInDefault="1">
-                    <label>Prompt Version</label>
-                    <comment>Change to re-extract listings with a revised prompt.</comment>
-                </field>
-                <field id="timeout" translate="label" type="text" sortOrder="40" showInDefault="1">
-                    <label>Timeout Seconds</label>
-                </field>
-                <field id="min_confidence" translate="label" type="text" sortOrder="50" showInDefault="1">
-                    <label>Min Extraction Confidence (0-1)</label>
-                </field>
-                <field id="batch" translate="label" type="text" sortOrder="60" showInDefault="1">
-                    <label>Listings per Run</label>
                 </field>
             </group>
             <group id="alerts" translate="label" sortOrder="90" showInDefault="1">

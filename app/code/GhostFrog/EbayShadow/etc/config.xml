@@ -28,7 +28,6 @@
                 <max_price_age_hours>1</max_price_age_hours>
                 <cautious_discount_percent>10</cautious_discount_percent>
                 <grade_risk>A:3,B:5,C:10</grade_risk>
-                <require_extraction>1</require_extraction>
             </evidence>
             <inbound>
                 <seller_dispatch_days>2</seller_dispatch_days>
@@ -62,14 +61,6 @@ large:9.00</postage>
                 <stale_action>markdown</stale_action>
                 <stale_markdown_percent>25</stale_markdown_percent>
             </sell>
-            <llm>
-                <enabled>1</enabled>
-                <model>qwen3.6:35b-a3b-coding-nvfp4</model>
-                <prompt_version>v2</prompt_version>
-                <timeout>90</timeout>
-                <min_confidence>0.6</min_confidence>
-                <batch>5</batch>
-            </llm>
             <alerts>
                 <slack_on_buy>0</slack_on_buy>
                 <daily_summary>0</daily_summary>

@@ -15,7 +15,7 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v5';
+    public const VERSION = 'v6';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -23,9 +23,8 @@ used items at auction and resells them on eBay. It values each item from recent 
 the same model and condition grade, then works out a cautious profit after fees, postage, packaging and
 a returns allowance.
 
-For each listing you get the seller's photos (when they could be loaded), the listing text, the bot's
-extracted facts, the sold comparables it used (with their titles), its valuation, its costs and its
-decision. Judge whether buying this listing, at a price up to the max bid you give, is a good deal for a
+For each listing you get the seller's photos (when they could be loaded), the listing text, the sold
+comparables it used (with their titles), its valuation, its costs and its decision. Judge whether buying this listing, at a price up to the max bid you give, is a good deal for a
 reseller.
 
 Check in particular:
@@ -148,7 +147,6 @@ TXT;
             ],
             // Why core's own rules would have kept this listing out; each needs checking against the photos and text.
             'warnings' => self::warnings($evidence['core_flags'] ?? []),
-            'extracted_facts' => $evidence['extraction']['fields'] ?? null,
             'comparables' => [
                 'grade' => $evidence['repair']['sale_grade'] ?? ($decision['condition_grade'] ?? null),
                 'count' => count($rows),

@@ -34,7 +34,6 @@ class Settings
         'evidence/max_price_age_hours' => 'float',
         'evidence/cautious_discount_percent' => 'float',
         'evidence/grade_risk' => 'map',
-        'evidence/require_extraction' => 'bool',
         'inbound/seller_dispatch_days' => 'float',
         'inbound/delivery_days' => 'map',
         'outbound/listing_days' => 'float',
@@ -54,12 +53,6 @@ class Settings
         'sell/max_hold_days' => 'float',
         'sell/stale_action' => 'string',
         'sell/stale_markdown_percent' => 'float',
-        'llm/enabled' => 'bool',
-        'llm/model' => 'string',
-        'llm/prompt_version' => 'string',
-        'llm/timeout' => 'int',
-        'llm/min_confidence' => 'float',
-        'llm/batch' => 'int',
         'alerts/slack_on_buy' => 'bool',
         'alerts/daily_summary' => 'bool',
     ];
@@ -69,7 +62,6 @@ class Settings
         'capital/max_item_percent', 'capital/max_category_percent', 'capital/min_cautious_profit',
         'capital/min_roi_percent', 'evidence/min_grade_confidence', 'evidence/min_comparables',
         'evidence/max_price_age_hours', 'evidence/cautious_discount_percent', 'evidence/grade_risk',
-        'evidence/require_extraction',
     ];
 
     public function __construct(private readonly ScopeConfigInterface $config)

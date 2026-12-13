@@ -24,7 +24,6 @@ final class SettingsFixture
             'evidence/max_price_age_hours' => 1.0,
             'evidence/cautious_discount_percent' => 10.0,
             'evidence/grade_risk' => ['A' => 3.0, 'B' => 5.0, 'C' => 10.0],
-            'evidence/require_extraction' => true,
             'inbound/seller_dispatch_days' => 2.0,
             'inbound/delivery_days' => ['default' => 2.0],
             'outbound/listing_days' => 2.0,

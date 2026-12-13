@@ -2,9 +2,6 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="ghostfrog_ebayshadow">
-        <job name="ghostfrog_ebayshadow_extract" instance="GhostFrog\EbayShadow\Cron\Extract" method="execute">
-            <schedule>*/5 * * * *</schedule>
-        </job>
         <job name="ghostfrog_ebayshadow_decide" instance="GhostFrog\EbayShadow\Cron\Decide" method="execute">
             <schedule>*/5 * * * *</schedule>
         </job>

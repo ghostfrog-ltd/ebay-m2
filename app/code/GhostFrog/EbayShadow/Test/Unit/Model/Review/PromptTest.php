@@ -23,7 +23,6 @@ final class PromptTest extends TestCase
             'settings_snapshot' => json_encode(['sell/statistic' => 'median', 'capital/min_cautious_profit' => 10.0]),
             'evidence' => json_encode([
                 'listing' => ['bids_count' => 3, 'shipping' => 11.38, 'inbound_postage' => 3.38],
-                'extraction' => ['fields' => ['main_item_included' => true]],
                 'prior_sales' => ['rows' => [[5, 320.0, '2026-11-01 10:00:00'], [6, 340.0, '2026-11-20 10:00:00']]],
                 'days_to_sell' => 6, 'costs' => ['net' => 280.0, 'inbound_postage' => 3.38, 'outbound_postage' => 8.0],
             ]),

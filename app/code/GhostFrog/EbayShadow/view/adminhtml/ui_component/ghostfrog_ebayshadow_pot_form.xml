@@ -169,13 +169,5 @@
                 <notice translate="true">Blank uses the Shadow Trading config default.</notice>
             </settings>
         </field>
-        <field name="evidence__require_extraction" formElement="input" sortOrder="100">
-            <settings>
-                <dataType>text</dataType>
-                <label translate="true">Require LLM Extraction (1 or 0)</label>
-                <dataScope>overrides.evidence__require_extraction</dataScope>
-                <notice translate="true">Blank uses the Shadow Trading config default.</notice>
-            </settings>
-        </field>
     </fieldset>
 </form>

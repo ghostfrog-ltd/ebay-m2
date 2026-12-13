@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/cron_groups.xsd">
-    <!-- Own process: Extract waits on Ollama and can take several minutes. -->
+    <!-- Own process: Decide waits on Claude and can take several minutes. -->
     <group id="ghostfrog_ebayshadow">
         <schedule_generate_every>5</schedule_generate_every>
         <schedule_ahead_for>20</schedule_ahead_for>
