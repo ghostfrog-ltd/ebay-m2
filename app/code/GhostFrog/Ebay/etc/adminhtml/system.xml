@@ -9,6 +9,58 @@
             <label>Ebay</label>
             <tab>ghostfrog</tab>
             <resource>GhostFrog_Ebay::config</resource>
+            <group id="menu" translate="label comment" sortOrder="5" showInDefault="1">
+                <label>Menu</label>
+                <comment>Show or hide each page in the GhostFrog → Live Trading menu. Hiding a page only removes its menu link; the page and its data stay. Ebay Configuration is always shown. Flush the cache after saving to see the change.</comment>
+                <field id="dashboard" translate="label" type="select" sortOrder="10" showInDefault="1">
+                    <label>Dashboard</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="listings" translate="label" type="select" sortOrder="20" showInDefault="1">
+                    <label>Listings</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="hot_picks" translate="label" type="select" sortOrder="30" showInDefault="1">
+                    <label>Hot Picks</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="bid_list" translate="label" type="select" sortOrder="40" showInDefault="1">
+                    <label>Bid List</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="opportunities" translate="label" type="select" sortOrder="50" showInDefault="1">
+                    <label>Opportunities</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="faulty_opportunities" translate="label" type="select" sortOrder="60" showInDefault="1">
+                    <label>Faulty Opportunities</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="best_offer_opportunities" translate="label" type="select" sortOrder="70" showInDefault="1">
+                    <label>Best Offer Opportunities</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="accessories" translate="label" type="select" sortOrder="80" showInDefault="1">
+                    <label>Accessories</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="csv_export" translate="label" type="select" sortOrder="90" showInDefault="1">
+                    <label>CSV Export</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sources" translate="label" type="select" sortOrder="100" showInDefault="1">
+                    <label>Sources</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="api_usage" translate="label" type="select" sortOrder="110" showInDefault="1">
+                    <label>API Usage</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="tasks" translate="label" type="select" sortOrder="120" showInDefault="1">
+                    <label>Tasks</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
             <group id="general" translate="label" sortOrder="10" showInDefault="1">
                 <label>General</label>
                 <field id="enabled" translate="label" type="checkbox" sortOrder="10" showInDefault="1">

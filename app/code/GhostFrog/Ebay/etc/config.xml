@@ -3,6 +3,20 @@
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <ghostfrog_ebay>
+            <menu>
+                <dashboard>1</dashboard>
+                <listings>1</listings>
+                <hot_picks>1</hot_picks>
+                <bid_list>1</bid_list>
+                <opportunities>1</opportunities>
+                <faulty_opportunities>1</faulty_opportunities>
+                <best_offer_opportunities>1</best_offer_opportunities>
+                <accessories>1</accessories>
+                <csv_export>1</csv_export>
+                <sources>1</sources>
+                <api_usage>1</api_usage>
+                <tasks>1</tasks>
+            </menu>
             <general>
                 <enabled>0</enabled>
             </general>

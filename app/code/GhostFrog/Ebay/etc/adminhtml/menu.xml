@@ -16,6 +16,7 @@
              parent="GhostFrog_Ebay::ghostfrog"
              resource="GhostFrog_Ebay::config"/>
         <add id="GhostFrog_Ebay::ghostfrog_dashboard"
+             dependsOnConfig="ghostfrog_ebay/menu/dashboard"
              title="Dashboard"
              translate="title"
              module="GhostFrog_Ebay"
@@ -32,6 +33,7 @@
              action="adminhtml/system_config/edit/section/ghostfrog_ebay"
              resource="GhostFrog_Ebay::config"/>
         <add id="GhostFrog_Ebay::listings"
+             dependsOnConfig="ghostfrog_ebay/menu/listings"
              title="Listings"
              translate="title"
              module="GhostFrog_Ebay"
@@ -40,6 +42,7 @@
              action="ghostfrog_ebay/listing/index"
              resource="GhostFrog_Ebay::listings"/>
         <add id="GhostFrog_Ebay::hot_picks"
+             dependsOnConfig="ghostfrog_ebay/menu/hot_picks"
              title="Hot Picks"
              translate="title"
              module="GhostFrog_Ebay"
@@ -48,6 +51,7 @@
              action="ghostfrog_ebay/hotpicks/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::bid_list"
+             dependsOnConfig="ghostfrog_ebay/menu/bid_list"
              title="Bid List"
              translate="title"
              module="GhostFrog_Ebay"
@@ -56,6 +60,7 @@
              action="ghostfrog_ebay/bidlist/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::opportunities"
+             dependsOnConfig="ghostfrog_ebay/menu/opportunities"
              title="Opportunities"
              translate="title"
              module="GhostFrog_Ebay"
@@ -64,6 +69,7 @@
              action="ghostfrog_ebay/opportunities/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::faulty_opportunities"
+             dependsOnConfig="ghostfrog_ebay/menu/faulty_opportunities"
              title="Faulty Opportunities"
              translate="title"
              module="GhostFrog_Ebay"
@@ -72,6 +78,7 @@
              action="ghostfrog_ebay/faulty/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::best_offer_opportunities"
+             dependsOnConfig="ghostfrog_ebay/menu/best_offer_opportunities"
              title="Best Offer Opportunities"
              translate="title"
              module="GhostFrog_Ebay"
@@ -80,6 +87,7 @@
              action="ghostfrog_ebay/bestoffer/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::accessories"
+             dependsOnConfig="ghostfrog_ebay/menu/accessories"
              title="Accessories"
              translate="title"
              module="GhostFrog_Ebay"
@@ -88,6 +96,7 @@
              action="ghostfrog_ebay/accessories/index"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::export_all"
+             dependsOnConfig="ghostfrog_ebay/menu/csv_export"
              title="CSV Export"
              translate="title"
              module="GhostFrog_Ebay"
@@ -96,6 +105,7 @@
              action="ghostfrog_ebay/export/all"
              resource="GhostFrog_Ebay::opportunities"/>
         <add id="GhostFrog_Ebay::sources"
+             dependsOnConfig="ghostfrog_ebay/menu/sources"
              title="Sources"
              translate="title"
              module="GhostFrog_Ebay"
@@ -104,6 +114,7 @@
              action="ghostfrog_ebay/source/index"
              resource="GhostFrog_Ebay::sources"/>
         <add id="GhostFrog_Ebay::tasks"
+             dependsOnConfig="ghostfrog_ebay/menu/tasks"
              title="Tasks"
              translate="title"
              module="GhostFrog_Ebay"
@@ -112,6 +123,7 @@
              action="ghostfrog_ebay/task/index"
              resource="GhostFrog_Ebay::tasks"/>
         <add id="GhostFrog_Ebay::api_usage"
+             dependsOnConfig="ghostfrog_ebay/menu/api_usage"
              title="API Usage"
              translate="title"
              module="GhostFrog_Ebay"
