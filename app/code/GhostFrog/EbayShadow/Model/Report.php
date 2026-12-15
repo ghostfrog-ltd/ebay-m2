@@ -123,42 +123,6 @@ class Report
         return $filled;
     }
 
-    public function byCategory(int $potId): array
-    {
-        $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from(['d' => $this->table(Decisions::TABLE)], [
-            'category',
-            'candidates' => new Expression('COUNT(*)'),
-            'bids' => new Expression("SUM(d.outcome = 'bought')"),
-        ])->joinLeft(['i' => $this->table(Decisions::ITEMS)], 'i.decision_id = d.decision_id', [
-            'won' => new Expression("SUM(i.stage NOT IN ('bidding', 'lost', 'void'))"),
-            'spend' => new Expression('COALESCE(SUM(i.buy_cost), 0)'),
-        ])->joinLeft(['s' => $this->table(Sales::TABLE)], 's.item_id = i.item_id', [
-            'sold' => new Expression('COUNT(s.sale_id)'),
-            'profit' => new Expression('COALESCE(SUM(s.realised_profit), 0)'),
-        ])->where('d.pot_id = ?', $potId)->group('d.category')->order('candidates DESC'));
-    }
-
-    public function reasons(int $potId): array
-    {
-        $db = $this->resource->getConnection();
-        return $db->fetchPairs($db->select()->from($this->table(Decisions::TABLE),
-            ['reason', new Expression('COUNT(*)')])->where('pot_id = ?', $potId)->group('reason')
-            ->order(new Expression('COUNT(*) DESC')));
-    }
-
-    /** Worst ten settled buys by realised profit, then the worst ten skips that would have lost most. */
-    public function worst(int $potId): array
-    {
-        $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from(['s' => $this->table(Sales::TABLE)],
-            ['realised_profit', 'cautious_profit', 'error_percent', 'method', 'days_to_sell'])
-            ->join(['i' => $this->table(Decisions::ITEMS)], 'i.item_id = s.item_id', ['stage', 'auction_result', 'buy_cost'])
-            ->join(['d' => $this->table(Decisions::TABLE)], 'd.decision_id = i.decision_id',
-                ['decision_id', 'title', 'category', 'condition_grade', 'predicted_resale', 'comp_count'])
-            ->where('s.pot_id = ?', $potId)->order('s.realised_profit ASC')->limit(10));
-    }
-
     private function table(string $name): string
     {
         return $this->resource->getTableName($name);

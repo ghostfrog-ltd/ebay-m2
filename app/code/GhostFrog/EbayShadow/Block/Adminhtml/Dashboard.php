@@ -80,23 +80,4 @@ class Dashboard extends Template
             . $label($keys[0], $pad, $height - 4) . $label(end($keys), $width - $pad, $height - 4, 'end')
             . '</svg>';
     }
-
-    /** Horizontal bar chart of label => value. */
-    public function barChart(array $bars, int $width = 720): string
-    {
-        $max = max([1.0, ...array_values($bars)]);
-        $row = 26;
-        $svg = sprintf('<svg viewBox="0 0 %d %d" width="100%%" height="%d" role="img" aria-label="Cash tied up by stage">',
-            $width, $row * count($bars) + 6, $row * count($bars) + 6);
-        $i = 0;
-        foreach ($bars as $label => $value) {
-            $y = $i++ * $row + 4;
-            $w = ($width - 260) * $value / $max;
-            $svg .= sprintf('<text x="0" y="%d" font-size="12" fill="#333">%s</text>', $y + 15, htmlspecialchars((string)$label, ENT_QUOTES))
-                . sprintf('<rect x="110" y="%d" width="%s" height="18" fill="#eb5202" opacity=".8"/>', $y, round(max(0, $w), 1))
-                . sprintf('<text x="%s" y="%d" font-size="12" fill="#333">%s</text>', round(116 + max(0, $w), 1), $y + 14,
-                    htmlspecialchars($this->money($value), ENT_QUOTES));
-        }
-        return $svg . '</svg>';
-    }
 }
