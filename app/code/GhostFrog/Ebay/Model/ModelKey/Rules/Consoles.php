@@ -669,8 +669,8 @@ final class Consoles extends Rule
             return self::UNKNOWN_KEY;
         }
         $included = self::switchIncluded($titleText);
-        // The OLED and Switch 2 split off only what the title says is missing: "with Joy-Con" alone is how
-        // many full OLED kits are titled, so it is not read as no dock for them.
+        // The OLED and Switch 2 split off only what the title says is missing, or a tablet named with just its
+        // Joy-Cons: "with Joy-Con" alone is how many full OLED kits are titled, so it is not read as no dock.
         $tabletOnly = match ($included) {
             'tablet-only' => '-tablet-only',
             'no-dock' => '-with-joycons',
@@ -717,7 +717,8 @@ final class Consoles extends Rule
 
     /**
      * What comes with a Switch: "tablet-only", "no-dock" (the title says the dock is missing, so the Joy-Cons
-     * are taken to be there), "with-joycons" (Joy-Cons named and no dock), or "full".
+     * are taken to be there, or names only the tablet and its Joy-Cons), "with-joycons" (Joy-Cons named and
+     * no dock), or "full".
      */
     private static function switchIncluded(string $titleText): string
     {
@@ -734,6 +735,11 @@ final class Consoles extends Rule
         $joyCons = (bool)self::search('\\bjoy-?\\s?cons?\\b|\\bcontrollers?\\b', $titleText);
         $kit = (bool)self::search('\\bdock(?:ing)?\\b|\\bcomplete\\b|\\bboxed\\b|\\bin\\s+box\\b|\\bbundle\\b|\\bfull\\s+(?:kit|set)\\b'
             . '|\\ball\\s+accessories\\b|\\bcharger\\b', $titleText);
+        // "OLED Console Tablet ... with Joy-Con": the tablet and its Joy-Cons named with nothing else is a
+        // console without its dock. Such an OLED sold for £67 and £100 against a £155 median for the rest.
+        if ($joyCons && !$kit && self::search('\\btablet\\b', $titleText)) {
+            return 'no-dock';
+        }
         if ($joyCons && !$kit) {
             return 'with-joycons';
         }

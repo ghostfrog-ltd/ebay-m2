@@ -458,6 +458,30 @@ final class ClassifierTest extends TestCase
             [],
             'nintendo-switch-with-joycons',
         ];
+        yield 'Switch OLED tablet with its Joy-Cons and nothing else has no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Console Tablet Black with Neon Green/Red Joy-Con . working',
+            [],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED tablet, Joy-Cons and a case has no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED 64GB Black Tablet + Joy-Con Controllers & Carry Case TESTED',
+            [],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch 2 tablet with its Joy-Cons has no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch 2 Console Tablet with Joy-Con 2 Controllers',
+            [],
+            'nintendo-switch-2-with-joycons',
+        ];
+        yield 'Switch OLED tablet with dock and Joy-Cons is the full console' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Tablet, Dock and Joy-Cons White',
+            [],
+            'nintendo-switch-oled',
+        ];
         yield 'Switch OLED with Joy-Cons named is still the full console' => [
             'ebay-consoles',
             'Nintendo Switch OLED Model Handheld Console White Joy-Con',
