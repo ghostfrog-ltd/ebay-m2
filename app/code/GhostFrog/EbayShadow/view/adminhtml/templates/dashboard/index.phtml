@@ -90,4 +90,6 @@ $pct = static fn(?float $value): string => $value === null ? '-' : number_format
 
     <h2><?= $e(__('Cash balance over time')) ?></h2>
     <?= /* @noEscape */ $block->lineChart($report->cashSeries($potId)) ?>
+
+    <div class="gfs-hourly"><?= /* @noEscape */ $block->hourlySections($potId) ?></div>
 </div>

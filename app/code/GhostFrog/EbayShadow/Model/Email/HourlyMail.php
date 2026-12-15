@@ -35,10 +35,11 @@ class HourlyMail
             $this->text($data));
     }
 
-    public function collect(): array
+    /** Every running pot, or only $potId whatever its status (the dashboard shows one pot). */
+    public function collect(?int $potId = null): array
     {
-        $pots = array_values(array_filter($this->report->pots(),
-            static fn (array $pot): bool => $pot['status'] === PotStatus::RUNNING));
+        $pots = array_values(array_filter($this->report->pots(), static fn (array $pot): bool => $potId === null
+            ? $pot['status'] === PotStatus::RUNNING : (int)$pot['pot_id'] === $potId));
         $potIds = array_map('intval', array_column($pots, 'pot_id'));
         $inPots = static fn (array $rows): array => array_values(array_filter($rows,
             static fn (array $r): bool => in_array((int)$r['pot_id'], $potIds, true)));
@@ -101,6 +102,12 @@ class HourlyMail
 
     private function html(array $data): string
     {
+        return $this->format->page($this->sections($data));
+    }
+
+    /** The email's body without its page wrapper, so the Shadow dashboard can show the same sections. */
+    public function sections(array $data): string
+    {
         $f = $this->format;
         $m = static fn (mixed $v): string => $f->e(Format::money($v));
         $h = static fn (string $text): string => '<h3 style="margin:18px 0 4px;font-size:16px">' . $f->e($text) . '</h3>';
@@ -135,7 +142,7 @@ class HourlyMail
         $out .= $h('What shadow looked at');
         $out .= '<p style="margin:2px 0">' . $f->e($this->activityLine('Last hour', $data['hour'])) . '</p>';
         $out .= '<p style="margin:2px 0">' . $f->e($this->activityLine('Last 24 hours', $data['day'])) . '</p>';
-        return $f->page($out);
+        return $out;
     }
 
     private function text(array $data): string

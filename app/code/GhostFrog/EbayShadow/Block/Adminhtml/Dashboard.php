@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Block\Adminhtml;
 
+use GhostFrog\EbayShadow\Model\Email\HourlyMail;
 use GhostFrog\EbayShadow\Model\Report;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
@@ -13,8 +14,12 @@ class Dashboard extends Template
 {
     private ?array $pots = null;
 
-    public function __construct(Context $context, private readonly Report $report, array $data = [])
-    {
+    public function __construct(
+        Context $context,
+        private readonly Report $report,
+        private readonly HourlyMail $hourlyMail,
+        array $data = []
+    ) {
         parent::__construct($context, $data);
     }
 
@@ -37,6 +42,12 @@ class Dashboard extends Template
             }
         }
         return $this->pots()[0] ?? null;
+    }
+
+    /** The hourly email's sections for one pot: its money, bids, holdings, sales and what Shadow looked at. */
+    public function hourlySections(int $potId): string
+    {
+        return $this->hourlyMail->sections($this->hourlyMail->collect($potId));
     }
 
     public function potUrl(int $potId): string
