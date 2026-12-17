@@ -24,7 +24,8 @@ use Throwable;
  *    A Buy It Now buy is settled once core shows whether the listing was still there after the decision.
  *    The reservation is released and, when won, the buy cost is debited. While the outcome is missing,
  *    shadow asks core's final-price check to take the listing next. Core queues it only when its own check
- *    would take it and it is not already queued, so asking on every run adds no eBay calls.
+ *    would take it and it is not already queued, so asking on every run adds no eBay calls. A Buy It Now
+ *    listing is asked about once the time a real purchase takes has passed, as an earlier check proves nothing.
  * 2. Won items move inbound > received > listed as their dates pass.
  * 3. A listed item's sale is resolved by the forward-sales check, which fixes its sold, delivered, payout
  *    and banked times. A stale item waits for its hold period and is then marked down or written off.
@@ -91,7 +92,10 @@ class Advance
                 : AuctionOutcome::resolve((float)$item['max_bid'], $outcome, (string)$item['auction_end_at'], $now,
                     (int)$settings['general/void_after_days']);
             if ($result['result'] === AuctionOutcome::PENDING) {
-                $missing[] = (int)$item['listing_id'];
+                if ($item['sale_type'] !== 'bin'
+                    || $now > strtotime($item['decided_at'] . ' UTC') + BuyNowOutcome::BUY_SECONDS) {
+                    $missing[] = (int)$item['listing_id'];
+                }
                 continue;
             }
             $this->transaction(function () use ($item, $settings, $evidence, $result, $now, &$counts): void {

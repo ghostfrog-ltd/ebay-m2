@@ -264,7 +264,8 @@
         "column": {
             "listing_id": true,
             "available_at": true,
-            "needs_comp": true
+            "needs_comp": true,
+            "requested": true
         },
         "index": {
             "GHOSTFROG_EBAY_FINAL_PRICE_QUEUE_AVAILABLE_AT": true

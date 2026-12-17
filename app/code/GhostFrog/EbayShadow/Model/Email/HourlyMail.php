@@ -111,6 +111,7 @@ class HourlyMail
         $f = $this->format;
         $m = static fn (mixed $v): string => $f->e(Format::money($v));
         $h = static fn (string $text): string => '<h3 style="margin:18px 0 4px;font-size:16px">' . $f->e($text) . '</h3>';
+        $ends = fn (array $i): string => $this->ends($i);
         $out = '';
         foreach ($data['pots'] as $pot) {
             $out .= '<p style="font-size:15px;margin:0 0 6px"><strong>' . $f->e($this->potLine($pot)) . '</strong></p>';
@@ -123,7 +124,7 @@ class HourlyMail
         $out .= $data['bidding'] === [] ? '<p style="color:#52514e">Nothing.</p>' : $f->table(
             ['Listing', 'Max bid', 'Current', 'Ends', 'Cautious profit'],
             array_map(static fn (array $i): array => [$f->link($i), '<strong>' . $m($i['max_bid']) . '</strong>',
-                $m($i['current_price']), $f->e($f->when($i['auction_end_at'], true)), $m($i['cautious_profit'])],
+                $m($i['current_price']), $f->e($ends($i)), $m($i['cautious_profit'])],
                 $data['bidding']));
 
         $out .= $h('Bought, waiting to sell (' . count($data['holding']) . ')');
@@ -145,6 +146,13 @@ class HourlyMail
         return $out;
     }
 
+    /** A Buy It Now buy has no end: it waits for core to check eBay that the listing was still for sale. */
+    private function ends(array $item): string
+    {
+        return $item['sale_type'] === 'bin' ? 'Buy It Now, checking eBay'
+            : $this->format->when($item['auction_end_at'], true);
+    }
+
     private function text(array $data): string
     {
         $m = static fn (mixed $v): string => Format::money($v);
@@ -152,8 +160,10 @@ class HourlyMail
         $lines[] = '';
         $lines[] = 'BIDDING NOW (' . count($data['bidding']) . ')';
         foreach ($data['bidding'] as $i) {
-            $lines[] = sprintf('- %s: bid up to %s, current %s, ends %s', $i['title'], $m($i['max_bid']),
-                $m($i['current_price']), $this->format->when($i['auction_end_at'], true));
+            $lines[] = $i['sale_type'] === 'bin'
+                ? sprintf('- %s: buying it now at %s, checking eBay', $i['title'], $m($i['max_bid']))
+                : sprintf('- %s: bid up to %s, current %s, ends %s', $i['title'], $m($i['max_bid']),
+                    $m($i['current_price']), $this->ends($i));
         }
         $lines[] = '';
         $lines[] = 'BOUGHT, WAITING TO SELL (' . count($data['holding']) . ')';

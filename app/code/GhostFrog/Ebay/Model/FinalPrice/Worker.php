@@ -61,7 +61,7 @@ final class Worker
                     $refresh[] = $id;
                 } elseif ($canCheck) {
                     try {
-                        if ($this->check($id)) {
+                        if ($this->check($id, (bool)$job['requested'])) {
                             $refresh[] = $id;
                         }
                     } catch (QuotaUnavailable $exception) {
@@ -92,9 +92,9 @@ final class Worker
             && $this->config->isSetFlag('ghostfrog_ebay/heartbeat/gf_heartbeat_enable_close');
     }
 
-    private function check(string $id): bool
+    private function check(string $id, bool $requested): bool
     {
-        $listing = $this->queue->listing($id);
+        $listing = $this->queue->listing($id, $requested);
         if ($listing === null) {
             $this->queue->finish([$id]);
             return false;
@@ -112,6 +112,6 @@ final class Worker
             $result = ['status' => 'retry', 'reason' => 'trading_check_failed'];
         }
 
-        return $this->queue->record($id, $listing, $result);
+        return $this->queue->record($id, $listing, $result, $requested);
     }
 }

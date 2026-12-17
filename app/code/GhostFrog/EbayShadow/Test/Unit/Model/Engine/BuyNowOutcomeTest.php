@@ -51,11 +51,21 @@ final class BuyNowOutcomeTest extends TestCase
         self::assertSame('won', $result['result']);
     }
 
-    public function testLiveButNotSeenSinceWaits(): void
+    public function testLiveButNotCheckedSinceWaits(): void
     {
         $result = BuyNowOutcome::resolve(self::DECIDED, 50.0,
-            self::outcome('live', null, ['last_seen_at' => '2026-12-13 14:50:00']), self::now(), 7);
+            self::outcome('live', null, ['checked_at' => '2026-12-13 15:01:00']), self::now(), 7);
         self::assertSame('pending', $result['result']);
+    }
+
+    public function testSeenInSearchAfterTheDecisionIsNotEnough(): void
+    {
+        // Search lags eBay: listing 733942 sold at 10:07 and was still in search results at 10:08.
+        foreach (['live', 'unknown'] as $status) {
+            $result = BuyNowOutcome::resolve(self::DECIDED, 50.0,
+                self::outcome($status, null, ['last_seen_at' => '2026-12-13 15:03:00']), self::now(), 7);
+            self::assertSame('pending', $result['result'], $status);
+        }
     }
 
     public function testNoOutcomeAfterTheVoidPeriodIsVoid(): void

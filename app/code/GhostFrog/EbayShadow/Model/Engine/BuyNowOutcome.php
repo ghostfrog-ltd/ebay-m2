@@ -9,8 +9,11 @@ namespace GhostFrog\EbayShadow\Model\Engine;
  *
  * Shadow buys at the asking price the moment it decides. It got the item unless someone else bought it first, so
  * the purchase stands once core shows the listing was still there after the decision (plus a margin for the
- * time a real purchase takes): it ended later, or core saw it live later. A listing that sold or ended before
- * then went to someone else.
+ * time a real purchase takes): it ended later, or core's check found it live on eBay later. A listing that sold
+ * or ended before then went to someone else.
+ *
+ * Being seen in search later proves nothing: search lags eBay by minutes. Listing 733942 sold at 10:07 on
+ * 15 Dec 2026 and was still in search results at 10:08.
  */
 final class BuyNowOutcome
 {
@@ -41,13 +44,9 @@ final class BuyNowOutcome
                 ? $result(AuctionOutcome::LOST, 'sold_first', null, $final)
                 : $result(AuctionOutcome::WON, 'bought_now', round($price, 2), $final);
         }
-        if ($status === 'live') {
-            foreach (['checked_at', 'last_seen_at'] as $field) {
-                $at = ($outcome[$field] ?? null) === null ? false : strtotime($outcome[$field] . ' UTC');
-                if ($at !== false && $at > $bought) {
-                    return $result(AuctionOutcome::WON, 'bought_now', round($price, 2));
-                }
-            }
+        $checked = ($outcome['checked_at'] ?? null) === null ? false : strtotime($outcome['checked_at'] . ' UTC');
+        if ($status === 'live' && $checked !== false && $checked > $bought) {
+            return $result(AuctionOutcome::WON, 'bought_now', round($price, 2));
         }
         if ($now > $decided + $voidAfterDays * 86400) {
             return $result(AuctionOutcome::VOID, 'no_outcome');

@@ -442,6 +442,8 @@
                 default="CURRENT_TIMESTAMP" comment="Next attempt UTC"/>
         <column xsi:type="boolean" name="needs_comp" nullable="false" default="false"
                 comment="Sale saved and comp refresh pending"/>
+        <column xsi:type="boolean" name="requested" nullable="false" default="false"
+                comment="Queued by another module's request"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="listing_id"/>
         </constraint>

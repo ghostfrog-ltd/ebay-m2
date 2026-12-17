@@ -63,7 +63,9 @@ final class Queue
 
     /**
      * Queues eligible listings that are not already queued, ahead of the routine backlog. A listing already in
-     * the queue keeps its place and retry delay, so repeated requests never bypass the backoff.
+     * the queue keeps its place and retry delay, so repeated requests never bypass the backoff. A requested
+     * listing need not have left search first (see eligible()), so a caller can learn at once whether it is
+     * still for sale.
      *
      * @param int[] $ids
      * @return int Listings newly queued.
@@ -77,8 +79,9 @@ final class Queue
         $db = $this->resource->getConnection();
         $table = $this->table();
         // Due from the listing's end time, so it sorts ahead of listings queued later for routine checks.
-        $select = $this->eligible()->reset(Select::COLUMNS)->columns(['listing_id' => 'id'], 'a')
-            ->columns(['available_at' => new Expression('LEAST(COALESCE(a.end_time, UTC_TIMESTAMP()), UTC_TIMESTAMP())')])
+        $select = $this->eligible(true)->reset(Select::COLUMNS)->columns(['listing_id' => 'id'], 'a')
+            ->columns(['available_at' => new Expression('LEAST(COALESCE(a.end_time, UTC_TIMESTAMP()), UTC_TIMESTAMP())'),
+                'requested' => new Expression('1')])
             ->joinLeft(['q' => $table], 'q.listing_id = a.id', [])
             ->where('q.listing_id IS NULL')
             ->where('a.id IN (?)', $ids);
@@ -86,17 +89,18 @@ final class Queue
         return $rows === [] ? 0 : $db->insertOnDuplicate($table, $rows, ['listing_id']);
     }
 
+    /** Requested checks go first, so another module waiting on an answer is not held up by the routine backlog. */
     public function due(int $limit): array
     {
         $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from($this->table(), ['listing_id', 'needs_comp'])
+        return $db->fetchAll($db->select()->from($this->table(), ['listing_id', 'needs_comp', 'requested'])
             ->where('available_at <= UTC_TIMESTAMP()')
-            ->order(['needs_comp DESC', 'available_at ASC', 'listing_id ASC'])->limit($limit));
+            ->order(['needs_comp DESC', 'requested DESC', 'available_at ASC', 'listing_id ASC'])->limit($limit));
     }
 
-    public function listing(string $id): ?array
+    public function listing(string $id, bool $requested = false): ?array
     {
-        $row = $this->resource->getConnection()->fetchRow($this->eligible()->where('a.id = ?', $id));
+        $row = $this->resource->getConnection()->fetchRow($this->eligible($requested)->where('a.id = ?', $id));
         return $row ?: null;
     }
 
@@ -109,11 +113,11 @@ final class Queue
      * Saves an outcome, retrying when the save deadlocks with collection, so an eBay call already
      * spent is not thrown away.
      */
-    public function record(string $id, array $checked, array $result): bool
+    public function record(string $id, array $checked, array $result, bool $requested = false): bool
     {
         for ($attempt = 1; ; ++$attempt) {
             try {
-                return $this->recordOnce($id, $checked, $result);
+                return $this->recordOnce($id, $checked, $result, $requested);
             } catch (DeadlockException|LockWaitException $exception) {
                 if ($attempt >= self::DEADLOCK_ATTEMPTS) {
                     throw $exception;
@@ -123,12 +127,12 @@ final class Queue
         }
     }
 
-    private function recordOnce(string $id, array $checked, array $result): bool
+    private function recordOnce(string $id, array $checked, array $result, bool $requested): bool
     {
         $db = $this->resource->getConnection();
         $db->beginTransaction();
         try {
-            $current = $db->fetchRow($this->eligible()->where('a.id = ?', $id)->forUpdate());
+            $current = $db->fetchRow($this->eligible($requested)->where('a.id = ?', $id)->forUpdate());
             if (!$current || $current['external_id'] !== $checked['external_id']
                 || $current['end_time'] !== $checked['end_time'] || $current['last_seen_at'] !== $checked['last_seen_at']
             ) {
@@ -178,19 +182,29 @@ final class Queue
         }
     }
 
-    private function eligible(): Select
+    /**
+     * @param bool $requested For a listing another module asked about: one with no end time, or an end time
+     *     still to come, is checked at once instead of after two days out of search. Shadow uses this to learn
+     *     whether a Buy It Now listing it bought was still for sale.
+     */
+    private function eligible(bool $requested = false): Select
     {
         $db = $this->resource->getConnection();
+        // Search results carry no end time for Good 'Til Cancelled listings, so one that has dropped
+        // out of search for two days is checked as if it ended when it was last seen. eBay keeps
+        // ended items for about 90 days, which bounds both cases.
+        $when = $requested
+            ? '(a.end_time BETWEEN UTC_TIMESTAMP() - INTERVAL 90 DAY AND UTC_TIMESTAMP() - INTERVAL 30 MINUTE
+                OR a.end_time > UTC_TIMESTAMP()
+                OR a.end_time IS NULL AND a.last_seen_at >= UTC_TIMESTAMP() - INTERVAL 90 DAY)'
+            : '(a.end_time BETWEEN UTC_TIMESTAMP() - INTERVAL 90 DAY AND UTC_TIMESTAMP() - INTERVAL 30 MINUTE
+                OR a.end_time IS NULL
+                    AND a.last_seen_at BETWEEN UTC_TIMESTAMP() - INTERVAL 90 DAY AND UTC_TIMESTAMP() - INTERVAL 2 DAY)';
         return $db->select()
             ->from(['a' => $this->resource->getTableName(Listing::TABLE)], [
                 'id', 'external_id', 'status', 'end_time', 'last_seen_at', 'backfill_check_count',
             ])
-            // Search results carry no end time for Good 'Til Cancelled listings, so one that has dropped
-            // out of search for two days is checked as if it ended when it was last seen. eBay keeps
-            // ended items for about 90 days, which bounds both cases.
-            ->where('(a.end_time BETWEEN UTC_TIMESTAMP() - INTERVAL 90 DAY AND UTC_TIMESTAMP() - INTERVAL 30 MINUTE
-                OR a.end_time IS NULL
-                    AND a.last_seen_at BETWEEN UTC_TIMESTAMP() - INTERVAL 90 DAY AND UTC_TIMESTAMP() - INTERVAL 2 DAY)')
+            ->where($when)
             ->where('(a.final_price IS NULL OR a.final_price <= 0)')
             ->where("(a.status IN ('live', 'active', 'open', 'ending', 'ending_soon', 'unknown') AND COALESCE(a.finalized, 0) = 0
                 OR a.status = 'parse_failed' OR (a.status = 'ended' AND a.backfill_checked_at IS NULL))")
