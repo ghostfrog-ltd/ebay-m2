@@ -160,7 +160,7 @@ class Decisions
             $selected = Selector::selectAgreed($passing, $free, $capital, $settings['capital/max_item_percent'],
                 $settings['capital/max_category_percent'], $this->committedByCategory($potId),
                 function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
-                    if ($this->reviewer->earlierAnswer($potId, (int)$id) === null) {
+                    if ($this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']) === null) {
                         if ($questionsLeft <= 0) {
                             return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
                                 'result' => ['outcome' => Selector::SKIPPED, 'reason' => self::CLAUDE_LIMIT]];
@@ -455,7 +455,8 @@ class Decisions
     private function askClaude(int $potId, array $listing, array $evaluation, array $choice, array $snapshot,
         int $now): array
     {
-        $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id']);
+        $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id'],
+            (string)$listing['model_key']);
         $fresh = null;
         if ($review === null) {
             $review = $fresh = $this->reviewer->ask(

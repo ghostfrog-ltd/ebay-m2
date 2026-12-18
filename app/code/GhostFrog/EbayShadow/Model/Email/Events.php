@@ -119,7 +119,10 @@ class Events
             ->join(['p' => $this->resource->getTableName('ghostfrog_ebayshadow_pot')], 'p.pot_id = i.pot_id',
                 ['pot_name' => 'name'])
             ->joinLeft(['r' => $this->resource->getTableName(Reviewer::TABLE)],
-                $db->quoteInto('r.decision_id = i.decision_id AND r.prompt_version = ?', Prompt::VERSION), [
+                // One answer per item: a decision asked again about the dock has an older answer as well.
+                $db->quoteInto('r.review_id = (SELECT MAX(x.review_id) FROM '
+                    . $db->quoteIdentifier($this->resource->getTableName(Reviewer::TABLE))
+                    . ' x WHERE x.decision_id = i.decision_id AND x.prompt_version IN (?))', Prompt::versions()), [
                     'claude_status' => 'status', 'claude_verdict' => 'verdict', 'claude_max_bid' => 'claude_max_bid',
                     'claude_reason' => 'reason', 'claude_flags' => 'red_flags', 'claude_repair' => 'repair',
                     'claude_fault' => 'fault', 'claude_part' => 'part', 'claude_part_cost' => 'part_cost',

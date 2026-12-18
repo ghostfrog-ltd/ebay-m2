@@ -47,14 +47,15 @@ class ReviewView extends Template
 
     public function systemPrompt(array $review): ?string
     {
-        return $review['prompt_version'] === Prompt::VERSION ? Prompt::system((bool)$review['repair']) : null;
+        return in_array($review['prompt_version'], Prompt::versions(), true)
+            ? Prompt::system((bool)$review['repair'], $review['prompt_version'] === Prompt::version(true)) : null;
     }
 
     /** The question exactly as sent, rebuilt from the stored input with the same prompt version. */
     public function question(array $review): string
     {
         $input = json_decode((string)$review['input'], true);
-        if ($review['prompt_version'] === Prompt::VERSION && is_array($input)) {
+        if (in_array($review['prompt_version'], Prompt::versions(), true) && is_array($input)) {
             return Prompt::question($input);
         }
         return (string)$review['input'];

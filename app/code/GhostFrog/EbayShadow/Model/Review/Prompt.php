@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Model\Review;
 
+use GhostFrog\Ebay\Model\ModelKey\Rules\SwitchContents;
 use GhostFrog\EbayShadow\Model\Engine\Pricer;
 use JsonException;
 use RuntimeException;
@@ -16,6 +17,8 @@ use RuntimeException;
 final class Prompt
 {
     public const VERSION = 'v7';
+    /** Added to the version when the dock is asked about, so only those listings are asked again. */
+    private const DOCK_VERSION = '-dock1';
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -68,16 +71,34 @@ parts. Your max bid must still leave a real profit after the part, buyer costs, 
 that the repair fails. part_cost is the part price plus its postage, in GBP.
 TXT;
 
+    /** Added to the instructions when a Nintendo Switch is valued as a full kit with its dock. */
+    public const DOCK = <<<'TXT'
+
+This Nintendo Switch is valued as a full kit WITH ITS TV DOCK. One without a dock sells for much less, and
+many sellers do not mention that it is missing. Before anything else, look through every photo and the text
+for the dock: the stand the console slots into to play on a TV.
+
+Set dock_included to true only when one of this seller's photos shows the TV dock, or the title or description
+says it comes with one. A Joy-Con charging dock or grip, a charger, a case, a stock picture, a picture of the
+box, or "complete" or "boxed" on its own is not a dock. If the text says the dock is missing, or you cannot
+see one and nothing says it is included, set it to false and say skip. In dock_evidence say in a few words
+where you saw it (such as "photo 3" or "description lists it"), or why you think there is none.
+TXT;
+
     /** The instructions for one question. */
-    public static function system(bool $repair): string
+    public static function system(bool $repair, bool $dock = false): string
     {
-        return self::SYSTEM . ($repair ? "\n" . self::REPAIR : '');
+        return self::SYSTEM . ($repair ? "\n" . self::REPAIR : '') . ($dock ? "\n" . self::DOCK : '');
     }
 
     /** @return array<string, mixed> JSON schema for Claude's answer. */
-    public static function schema(bool $repair = false): array
+    public static function schema(bool $repair = false, bool $dock = false): array
     {
-        $properties = [
+        // The dock is settled first, so the verdict and prices are written knowing the answer.
+        $properties = ($dock ? [
+            'dock_evidence' => ['type' => 'string'],
+            'dock_included' => ['type' => 'boolean'],
+        ] : []) + [
             'verdict' => ['type' => 'string', 'enum' => ['bid', 'skip']],
             'max_bid' => ['type' => 'number'],
             'resale_estimate' => ['type' => 'number'],
@@ -107,6 +128,24 @@ TXT;
     public static function isRepair(array $decision): bool
     {
         return !empty(self::decode($decision['evidence'] ?? null)['repair']);
+    }
+
+    /** Whether a decision row was valued as a Switch with its dock, so Claude must find the dock. */
+    public static function needsDock(array $decision): bool
+    {
+        return SwitchContents::keyHasDock((string)($decision['model_key'] ?? ''));
+    }
+
+    /** @return list<string> The versions asked now, with and without the dock. */
+    public static function versions(): array
+    {
+        return [self::version(false), self::version(true)];
+    }
+
+    /** The version of the question, by whether the dock is asked about. */
+    public static function version(bool $dock): string
+    {
+        return self::VERSION . ($dock ? self::DOCK_VERSION : '');
     }
 
     /**
@@ -204,13 +243,14 @@ TXT;
     }
 
     /**
-     * Checks Claude's JSON answer.
+     * Checks Claude's JSON answer. A full-kit Switch whose dock Claude cannot find is always a skip, whatever
+     * its verdict: shadow would value and later sell it against consoles that have one.
      *
      * @return array{verdict: string, max_bid: float, resale_estimate: float, confidence: float, reason: string,
      *     red_flags: list<string>}
      * @throws RuntimeException When the answer is not valid.
      */
-    public static function parse(string $text, bool $repair = false): array
+    public static function parse(string $text, bool $repair = false, bool $dock = false): array
     {
         try {
             $data = json_decode($text, true, 16, JSON_THROW_ON_ERROR);
@@ -226,6 +266,18 @@ TXT;
             }
         }
         $flags = is_array($data['red_flags'] ?? null) ? $data['red_flags'] : [];
+        $reason = trim((string)($data['reason'] ?? ''));
+        if ($dock) {
+            if (!is_bool($data['dock_included'] ?? null)) {
+                throw new RuntimeException('Answer does not say whether a dock is included.');
+            }
+            if (!$data['dock_included']) {
+                $data['verdict'] = 'skip';
+                $why = rtrim(trim((string)($data['dock_evidence'] ?? '')), '.');
+                $reason = trim('No dock found' . ($why === '' ? '' : " ($why)") . '. ' . $reason);
+                array_unshift($flags, 'no dock');
+            }
+        }
         $repairFields = [];
         if ($repair) {
             if (!is_bool($data['fixable'] ?? null)) {
@@ -253,7 +305,7 @@ TXT;
             'max_bid' => $data['verdict'] === 'skip' ? 0.0 : max(0.0, round((float)$data['max_bid'], 2)),
             'resale_estimate' => max(0.0, round((float)$data['resale_estimate'], 2)),
             'confidence' => min(1.0, max(0.0, (float)$data['confidence'])),
-            'reason' => trim((string)($data['reason'] ?? '')),
+            'reason' => $reason,
             'red_flags' => array_values(array_filter(array_map(static fn($flag): string => trim((string)$flag), $flags),
                 static fn(string $flag): bool => $flag !== '')),
         ];

@@ -122,6 +122,45 @@ final class PromptTest extends TestCase
         Prompt::parse(json_encode($base), true);
     }
 
+    public function testDockIsAskedOnlyForASwitchValuedAsAFullKit(): void
+    {
+        foreach (['nintendo-switch-oled', 'nintendo-switch-2', 'nintendo-switch-base', 'nintendo-switch-v1',
+            'nintendo-switch-v1-unpatched', 'nintendo-switch-v2'] as $key) {
+            self::assertTrue(Prompt::needsDock(['model_key' => $key]), $key);
+        }
+        foreach (['nintendo-switch-oled-with-joycons', 'nintendo-switch-2-tablet-only', 'nintendo-switch-tablet-only',
+            'nintendo-switch-with-joycons', 'nintendo-switch-lite', 'microsoft-xbox-one-x-1tb', ''] as $key) {
+            self::assertFalse(Prompt::needsDock(['model_key' => $key]), $key);
+        }
+        self::assertSame(Prompt::VERSION, Prompt::version(false), 'other listings keep their earlier answers');
+        self::assertNotSame(Prompt::VERSION, Prompt::version(true));
+        self::assertStringContainsString('WITH ITS TV DOCK', Prompt::system(false, true));
+        self::assertStringNotContainsString('WITH ITS TV DOCK', Prompt::system(false));
+        self::assertContains('dock_included', Prompt::schema(false, true)['required']);
+        self::assertContains('dock_included', Prompt::schema(true, true)['required']);
+        self::assertContains('fixable', Prompt::schema(true, true)['required']);
+        self::assertNotContains('dock_included', Prompt::schema()['required']);
+    }
+
+    public function testNoDockIsAlwaysASkip(): void
+    {
+        $base = ['dock_evidence' => 'six photos, none shows a dock.', 'verdict' => 'bid', 'max_bid' => 110,
+            'resale_estimate' => 120, 'confidence' => 0.8, 'reason' => 'Clean console.', 'red_flags' => ['light wear']];
+        $answer = Prompt::parse(json_encode($base + ['dock_included' => false]), false, true);
+        self::assertSame('skip', $answer['verdict']);
+        self::assertSame(0.0, $answer['max_bid']);
+        self::assertSame('No dock found (six photos, none shows a dock). Clean console.', $answer['reason']);
+        self::assertSame(['no dock', 'light wear'], $answer['red_flags']);
+
+        $answer = Prompt::parse(json_encode(['dock_included' => true, 'dock_evidence' => 'photo 3'] + $base), false, true);
+        self::assertSame('bid', $answer['verdict']);
+        self::assertSame(110.0, $answer['max_bid']);
+        self::assertSame('Clean console.', $answer['reason']);
+
+        $this->expectException(RuntimeException::class);
+        Prompt::parse(json_encode($base), false, true);
+    }
+
     public function testNoCreditDetection(): void
     {
         self::assertTrue(ClaudeClient::isNoCredit(400, 'Your credit balance is too low to access the Anthropic API.'));

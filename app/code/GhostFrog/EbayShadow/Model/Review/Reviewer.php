@@ -92,10 +92,11 @@ class Reviewer
     public function ask(array $decision, int $now): array
     {
         $repair = Prompt::isRepair($decision);
+        $dock = Prompt::needsDock($decision);
         $row = [
             'pot_id' => (int)$decision['pot_id'],
             'listing_id' => (int)$decision['listing_id'],
-            'prompt_version' => Prompt::VERSION,
+            'prompt_version' => Prompt::version($dock),
             'kind' => self::BOUGHT,
             'shadow_reason' => (string)$decision['reason'],
             'price_at_review' => $decision['current_price'],
@@ -117,7 +118,8 @@ class Reviewer
             $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
                 $this->compTitles($decision), array_column($photos, 'url'), $this->settings->repairer());
             $row['input'] = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-            $answer = $this->claude->ask(Prompt::system($repair), Prompt::question($input), Prompt::schema($repair),
+            $answer = $this->claude->ask(Prompt::system($repair, $dock), Prompt::question($input),
+                Prompt::schema($repair, $dock),
                 array_map(static fn (array $photo): array => array_diff_key($photo, ['url' => true]), $photos),
                 $repair);
         } catch (KeyRejectedException $error) {
@@ -132,7 +134,7 @@ class Reviewer
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
             'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens']] + $row;
         try {
-            $parsed = Prompt::parse($answer['text'], $repair);
+            $parsed = Prompt::parse($answer['text'], $repair, $dock);
         } catch (RuntimeException $error) {
             return ['status' => self::ERROR, 'error' => mb_substr($error->getMessage(), 0, 255)] + $row;
         }
@@ -157,10 +159,6 @@ class Reviewer
         $this->save(['decision_id' => $decisionId] + $row);
     }
 
-    /**
-     * Claude's earlier answer for this pot and listing, so a listing shadow keeps re-evaluating is asked once.
-     * Only a real answer counts; after a failure the next run asks again.
-     */
     /** New questions put to Claude since a time, whatever the answer, for the daily limit. */
     public function askedSince(int $since): int
     {
@@ -169,12 +167,16 @@ class Reviewer
             ->where('reviewed_at >= ?', gmdate('Y-m-d H:i:s', $since)));
     }
 
-    public function earlierAnswer(int $potId, int $listingId): ?array
+    /**
+     * Claude's earlier answer for this pot and listing, so a listing shadow keeps re-evaluating is asked once.
+     * Only a real answer to the same question counts; after a failure the next run asks again.
+     */
+    public function earlierAnswer(int $potId, int $listingId, string $modelKey): ?array
     {
         $db = $this->resource->getConnection();
         $row = $db->fetchRow($db->select()->from($this->resource->getTableName(self::TABLE))
             ->where('pot_id = ?', $potId)->where('listing_id = ?', $listingId)
-            ->where('prompt_version = ?', Prompt::VERSION)->where('status = ?', self::OK)
+            ->where('prompt_version = ?', Prompt::version(Prompt::needsDock(['model_key' => $modelKey])))->where('status = ?', self::OK)
             ->order('review_id DESC')->limit(1));
         return $row ?: null;
     }
