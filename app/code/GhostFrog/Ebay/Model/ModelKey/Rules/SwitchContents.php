@@ -46,6 +46,12 @@ final class SwitchContents extends Rule
         . '(?:currently\\s+|actually\\s+|be\\s+)?(?:includ(?:e|es|ed|ing)|come\\s+with|coming\\s+with|supplied\\s+with|have|got|find|sold\\s+with|contain)'
         . '(?:\\s+(?:any\\s+)?(?:accessories|extras|items)\\s+(?:such\\s+as|like))?\\s*:?';
 
+    /** Whether a model key is valued as a Switch with its dock. The Lite never had one. */
+    public static function keyHasDock(string $modelKey): bool
+    {
+        return preg_match('~^nintendo-switch-(?:base|oled|2|v[12](?:-unpatched)?)$~', strtolower(trim($modelKey))) === 1;
+    }
+
     public static function read(string $titleText, array $attrs): string
     {
         $title = self::plain($titleText);
@@ -58,13 +64,16 @@ final class SwitchContents extends Rule
             . '|\\b(?:console|tablet)\\b[^,(]{0,25}\\bonly\\b|\\bjust\\s+the\\s+(?:console|tablet)\\b', $title);
         $titleDock = (bool)self::search('\\bdock(?:ing)?\\b', $title);
         $titleNoDock = self::isMissing(self::DOCK, $title);
-        $noDock = $titleNoDock || self::isMissing(self::DOCK, $seller) || self::justJoyCons($seller);
+        $noDock = $titleNoDock || self::isMissing(self::DOCK, $seller) || self::justJoyCons($seller)
+            || (!$titleDock && self::justConsole($seller));
 
         if ($noJoyCons || ($alone && !$namesJoyCons)) {
             return self::TABLET_ONLY;
         }
         if ($noDock) {
-            return !$joyCons && self::isMissing(self::JOYCON, $seller) ? self::TABLET_ONLY : self::NO_DOCK;
+            $justTablet = self::isMissing(self::JOYCON, $seller)
+                || self::search('\\btablet\\s+(?:part\\s+of\\s+the\\s+console\\s+)?only\\b|\\bjust\\s+the\\s+tablet\\b(?!\\s*(?:and|&|\\+|with))', $seller);
+            return !$joyCons && $justTablet ? self::TABLET_ONLY : self::NO_DOCK;
         }
         // "Tablet and Joy-Cons only, with 3rd party dock".
         if ($alone) {
@@ -136,6 +145,18 @@ final class SwitchContents extends Rule
     {
         return (bool)self::search('\\b(?:console|tablet|switch|unit)\\s*(?:and|&|\\+|with|/|,)\\s*(?:the\\s+|both\\s+|2\\s+|two\\s+)?'
             . '(?:[a-z\\-]+\\s+){0,2}(?:joy-cons|controllers?)\\s+only\\b(?!\\s*(?:and|with|&|\\+|,)|[^.]{0,20}\\bdock)', $text);
+    }
+
+    /**
+     * "Console only, no charger or box", with no dock named anywhere. "Console only" by itself is not enough: on a
+     * new boxed Switch 2 it means there is no game.
+     */
+    private static function justConsole(string $text): bool
+    {
+        return !str_contains($text, 'dock')
+            && self::search('\\b(?:console|tablet|unit)(?:\\s+itself)?\\s+only\\b|\\b(?:only|just)\\s+the\\s+(?:console|tablet)\\b', $text)
+            && self::search('\\b(?:no|without|nothing|not\\s+include(?:\\s+the|\\s+a|\\s+any)?)\\b[^.]{0,40}\\b(?:chargers?|accessories|cables?|power|psu|else|'
+                . 'joy-cons\\b(?!\\s*(?:stick|drift)))', $text);
     }
 
     /** Whether the title names Joy-Cons as part of the sale, not a fault with them or the slot they fit. */

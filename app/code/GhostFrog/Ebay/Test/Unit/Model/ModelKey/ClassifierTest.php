@@ -548,6 +548,24 @@ final class ClassifierTest extends TestCase
             ['Trading Description' => 'Includes Nintendo Switch OLED console with official Nintendo branded premium protective case and joycons. Docking station, charger or cables included). Tested. The system connected to a docking station and TV display.'],
             'nintendo-switch-oled-with-joycons',
         ];
+        yield 'Switch OLED described as console only with no charger has no dock' => [
+            'ebay-consoles',
+            'nintendo switch oled white With 64gb Memory Card',
+            ['Trading Description' => 'Console only with a 64gb memory card. No charger or box. See photos Wiped ready for new user.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch described as console only with no Joy-Cons is the tablet only' => [
+            'ebay-consoles',
+            'Nintendo Switch Console XAJ700 V1 - 32GB - UNPATCHED',
+            ['Trading Description' => 'Fully working.Note : This is for the console ONLY. No Joy Cons included.Any questions just ask.'],
+            'nintendo-switch-v1-unpatched-tablet-only',
+        ];
+        yield 'Switch 2 described as console only because there is no game is a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch 2 Console',
+            ['Trading Description' => 'Brand new, mint condition. Mario kart already claimed. Console only.'],
+            'nintendo-switch-2',
+        ];
         yield 'Switch OLED dock with its cover missing is still a full kit' => [
             'ebay-consoles',
             'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
