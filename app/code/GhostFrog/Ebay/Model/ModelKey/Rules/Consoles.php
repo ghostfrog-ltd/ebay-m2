@@ -662,18 +662,18 @@ final class Consoles extends Rule
      * less than one with Joy-Cons and the dock, and an unpatched v1 for more. Keys without a version
      * ("nintendo-switch-base", "-tablet-only", "-with-joycons") are kept for titles that do not say which.
      */
-    private static function switchKey(array $attrs, string $titleText, string $text): string
+    private static function switchKey(array $attrs, string $title, string $titleText, string $text): string
     {
         // "Toggle switch", "transfer switch" and "switchless" are not Nintendo hardware.
         if (!self::search('\\bswitch\\b', $text) || !str_contains($text, 'nintendo')) {
             return self::UNKNOWN_KEY;
         }
-        $included = self::switchIncluded($titleText);
-        // The OLED and Switch 2 split off only what the title says is missing, or a tablet named with just its
+        $included = SwitchContents::read($title, $attrs);
+        // The OLED and Switch 2 split off only what the seller says is missing, or a tablet named with just its
         // Joy-Cons: "with Joy-Con" alone is how many full OLED kits are titled, so it is not read as no dock.
         $tabletOnly = match ($included) {
-            'tablet-only' => '-tablet-only',
-            'no-dock' => '-with-joycons',
+            SwitchContents::TABLET_ONLY => '-tablet-only',
+            SwitchContents::NO_DOCK => '-with-joycons',
             default => '',
         };
         // A model number in the title beats the words around it.
@@ -709,44 +709,10 @@ final class Consoles extends Rule
 
         $key = 'nintendo-switch' . ($version !== '' ? '-' . $version : '') . ($unpatched ? '-unpatched' : '');
         return match ($included) {
-            'tablet-only' => $key . '-tablet-only',
-            'with-joycons', 'no-dock' => $key . '-with-joycons',
+            SwitchContents::TABLET_ONLY => $key . '-tablet-only',
+            SwitchContents::WITH_JOYCONS, SwitchContents::NO_DOCK => $key . '-with-joycons',
             default => $version === '' ? $key . '-base' : $key,
         };
-    }
-
-    /**
-     * What comes with a Switch: "tablet-only", "no-dock" (the title says the dock is missing, so the Joy-Cons
-     * are taken to be there, or names only the tablet and its Joy-Cons), "with-joycons" (Joy-Cons named and
-     * no dock), or "full".
-     */
-    private static function switchIncluded(string $titleText): string
-    {
-        if (self::search('\\b(?:console|tablet|unit|screen|handheld|system)\\s*(?:/\\s*tablet\\s*)?(?:only|alone)\\b'
-            . '|\\b(?:console|tablet)\\b[^,(]{0,25}\\bonly\\b|\\b(?:no|without)\\s+(?:joy-?\\s?cons?|controllers?)\\b'
-            . '|\\bjust\\s+the\\s+(?:console|tablet)\\b', $titleText)
-        ) {
-            return 'tablet-only';
-        }
-        // "No Dock, Charger, cables", "no docking station": a dock-less console still sells with its Joy-Cons.
-        if (self::search('\\b(?:no|without)\\s+(?:the\\s+|a\\s+)?dock(?:ing)?(?:\\s+station)?\\b', $titleText)) {
-            return 'no-dock';
-        }
-        $joyCons = (bool)self::search('\\bjoy-?\\s?cons?\\b|\\bcontrollers?\\b', $titleText);
-        $kit = (bool)self::search('\\bdock(?:ing)?\\b|\\bcomplete\\b|\\bboxed\\b|\\bin\\s+box\\b|\\bbundle\\b|\\bfull\\s+(?:kit|set)\\b'
-            . '|\\ball\\s+accessories\\b|\\bcharger\\b', $titleText);
-        // "OLED Console Tablet ... with Joy-Con": the tablet and its Joy-Cons named with nothing else is a
-        // console without its dock. Such an OLED sold for £67 and £100 against a £155 median for the rest.
-        if ($joyCons && !$kit && self::search('\\btablet\\b', $titleText)) {
-            return 'no-dock';
-        }
-        if ($joyCons && !$kit) {
-            return 'with-joycons';
-        }
-        if (!$joyCons && !$kit && self::search('\\btablet\\b', $titleText)) {
-            return 'tablet-only';
-        }
-        return 'full';
     }
 
     /** eBay's Video Game Consoles category. */
@@ -799,7 +765,7 @@ final class Consoles extends Rule
             $key = self::xboxKey($titleText, $text, $storage);
         }
         if ($key === self::UNKNOWN_KEY) {
-            $key = self::switchKey($attrs, $titleText, $text);
+            $key = self::switchKey($attrs, $title, $titleText, $text);
         }
         $titleNamesConsole = self::hasConsoleHardwareSignal($titleText, $titleText);
         // "Xbox One Controllers" names no console and none of the phrases above: it may still be an accessory.

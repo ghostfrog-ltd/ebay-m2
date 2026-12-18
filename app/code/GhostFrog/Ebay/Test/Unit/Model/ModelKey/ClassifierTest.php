@@ -482,6 +482,126 @@ final class ClassifierTest extends TestCase
             [],
             'nintendo-switch-oled',
         ];
+        yield 'Switch OLED whose description says no dock is a console without its dock' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Switch only in sale, no charger or case.No dock to connect to the TV, can be purchased separately.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED with the dock in a list of missing things' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Tested and working.*NO BOX, CHARGER OR DOCK*Fast post.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED whose description says the dock is not included' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model Console - Neon Blue/Neon Red',
+            ['Trading Description' => 'Please note: Joy-Con grip, dock and HDMI cable not included.This item is refurbished.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED that does not come with the dock' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Does not include the dock, hdmi, charging cord'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED with the dock and cable missing' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Please note: The original OLED dock and HDMI cable are missing.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch 2 whose description says no TV docking station' => [
+            'ebay-consoles',
+            'Nintendo Switch 2 256GB Black Games Console Grade B Condition',
+            ['Trading Description' => 'Console and controller included, no tv docking station, no charger.'],
+            'nintendo-switch-2-with-joycons',
+        ];
+        yield 'Switch 2 sold as tablet and Joy-Cons only' => [
+            'ebay-consoles',
+            'Nintendo Switch 2 Console 256GB with Joycons',
+            ['Trading Description' => 'Tablet and joycons only as shown in the photos, no charger or other accessories included.'],
+            'nintendo-switch-2-with-joycons',
+        ];
+        yield 'Switch bundle titled with a dock the description says is not included' => [
+            'ebay-consoles',
+            'Nintendo Switch System Bundle w/ Dock, Red/Blue Joy-Con, HDMI Cable, Box & Case',
+            ['Trading Description' => 'Supplied with everything listed abovePlease Note:* TV dock is NOT included.* HDMI cable is NOT included.'],
+            'nintendo-switch-with-joycons',
+        ];
+        yield 'Switch V2 with everything except the dock' => [
+            'ebay-consoles',
+            'Ex Display Nintendo Switch HAC-001(-01) Handheld Console - 32GB',
+            ['Trading Description' => 'Complete with all official Accessories except Docking station. BOX AVAILABLE.'],
+            'nintendo-switch-v2-with-joycons',
+        ];
+        yield 'Switch V1 with no Joy-Cons or dock in the description is the tablet only' => [
+            'ebay-consoles',
+            'Broken Original Nintendo Switch Console V1 (MOD. HAC-001)',
+            ['Trading Description' => 'Included: Console tablet only — no Joy-Cons, dock, charger, or games included'],
+            'nintendo-switch-v1-tablet-only',
+        ];
+        yield 'Switch OLED whose description says dock, charger or cables included means none of them' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED 64GB Black Tablet + Joy-Con Controllers & Carry Case TESTED',
+            ['Trading Description' => 'Includes Nintendo Switch OLED console with official Nintendo branded premium protective case and joycons. Docking station, charger or cables included). Tested. The system connected to a docking station and TV display.'],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED dock with its cover missing is still a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Joy-Cons, charger and HDMI. Back door missing on dock. The back cover of the dock is missing.'],
+            'nintendo-switch-oled',
+        ];
+        yield 'Switch OLED only ever used in the dock is still a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Never used handheld, only ever used in the TV docking station. No scratches.'],
+            'nintendo-switch-oled',
+        ];
+        yield 'Switch OLED with a dock but no HDMI cable is still a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'Comes with dock and charger. No HDMI cable for the dock is included.'],
+            'nintendo-switch-oled',
+        ];
+        yield 'Switch OLED without a box but with its dock is still a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Model HEG-001 Handheld Console 64GB White',
+            ['Trading Description' => 'No box. Comes with dock, charger and cables.Does not come with any games, but does come with dock.'],
+            'nintendo-switch-oled',
+        ];
+        yield 'Switch V1 titled with Joy-Cons whose description lists the dock is a full kit' => [
+            'ebay-consoles',
+            'Nintendo Switch Console HAC-001 Neon Red/Blue Joy-Con with 256GB card',
+            ['Trading Description' => 'Reset back to factory settings.Comes with Dock, charger, huge 256GB micro card'],
+            'nintendo-switch-v1',
+        ];
+        yield 'Switch titled with Joy-Cons whose dock is run into the next word' => [
+            'ebay-consoles',
+            'Nintendo Switch Console with Joy-Con Controllers - Grey',
+            ['Trading Description' => 'Light Grey Joy-Con controllersNintendo Switch DockOfficial power adapterHDMI cable'],
+            'nintendo-switch-base',
+        ];
+        yield 'Switch with no Joy-Con drift is not a tablet only' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED White Boxed + 128GB SD Card, No Joy-Con Drift, Dock & Grip',
+            [],
+            'nintendo-switch-oled',
+        ];
+        yield 'Switch OLED console only with its Joy-Cons named has no dock' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Console Only with Red Blue Joy cons – Tested & Working',
+            [],
+            'nintendo-switch-oled-with-joycons',
+        ];
+        yield 'Switch OLED tablet only with a faulty Joy-Con slot is still the tablet' => [
+            'ebay-consoles',
+            'Nintendo Switch OLED Tablet Only - Faulty Left Side Doesn\'t Connect To Joycon',
+            [],
+            'nintendo-switch-oled-tablet-only',
+        ];
         yield 'Switch OLED with Joy-Cons named is still the full console' => [
             'ebay-consoles',
             'Nintendo Switch OLED Model Handheld Console White Joy-Con',
