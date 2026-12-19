@@ -173,8 +173,8 @@ class Reviewer
         ] : []) + $row;
     }
 
-    /** Stores a review row from ask() against its decision. */
-    public function store(int $decisionId, array $row): void
+    /** Stores a review row from ask() against its decision, or against none when Live Trading asked. */
+    public function store(?int $decisionId, array $row): void
     {
         $this->save(['decision_id' => $decisionId] + $row);
     }

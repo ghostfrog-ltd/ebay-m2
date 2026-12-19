@@ -167,7 +167,6 @@ class Decisions
         // Limits follow what the pot is worth now, so it grows with profits and shrinks with losses.
         $capital = $this->cash->potValue($potId);
         $settings = $this->review->apply($this->settings->resolve($shadow['settings']));
-        $mustAgree = $settings['claude/must_agree'];
         $listings = $this->listings($shadowId, $settings, $now);
         $snapshot = $settings + ['shadow/shadow_id' => $shadowId, 'shadow/name' => $shadow['name'],
             'pot/pot_id' => $potId, 'pot/starting_capital' => $start, 'pot/value' => $capital,
@@ -196,41 +195,9 @@ class Decisions
         }
 
         $free = $this->cash->balance($potId);
-        $passing = [];
-        foreach ($evaluated as $id => $evaluation) {
-            if ($evaluation['reason'] === null) {
-                $passing[] = ['key' => $id, 'category' => $listings[$id]['source'], 'score' => $evaluation['score'],
-                    'reserve' => $evaluation['reserve']];
-            }
-        }
-        // Claude is asked before anything is saved, so a bid it rejects is never placed. A bid it rejects frees
-        // its cash for the next best auction, which is then put to Claude in turn.
-        $reviews = [];
         $questionsLeft = $this->questionsLeft($shadowId, $questionShare, $now);
-        if ($mustAgree) {
-            $selected = Selector::selectAgreed($passing, $free, $capital, $settings['capital/max_item_percent'],
-                $settings['capital/max_category_percent'], $this->committedByCategory($potId),
-                function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
-                    $earlier = $this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']);
-                    if ($earlier === null) {
-                        if ($questionsLeft <= 0) {
-                            return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
-                                'result' => ['outcome' => Selector::SKIPPED, 'reason' => self::CLAUDE_LIMIT]];
-                        }
-                        --$questionsLeft;
-                    }
-                    [$choice, $evaluated[$id], $fresh] = $this->askClaude($earlier, $listings[$id], $evaluated[$id],
-                        ['outcome' => Selector::BOUGHT, 'reason' => 'bought'], $snapshot, $now);
-                    if ($fresh !== null) {
-                        $reviews[$id] = $fresh;
-                    }
-                    return ['agree' => $choice['outcome'] === Selector::BOUGHT,
-                        'reserve' => (float)$evaluated[$id]['reserve'], 'result' => $choice];
-                });
-        } else {
-            $selected = Selector::select($passing, $free, $capital, $settings['capital/max_item_percent'],
-                $settings['capital/max_category_percent'], $this->committedByCategory($potId));
-        }
+        ['selected' => $selected, 'evaluated' => $evaluated, 'reviews' => $reviews] = $this->choose($listings,
+            $evaluated, $snapshot, $free, $this->committedByCategory($potId), $questionsLeft, $now);
 
         $counts = ['candidates' => count($evaluated), 'bought' => 0, 'no_cash' => 0, 'free_cash' => $free];
         $bought = [];
@@ -267,7 +234,7 @@ class Decisions
             throw $error;
         }
 
-        if (!$mustAgree) {
+        if (!$settings['claude/must_agree']) {
             // The bids are committed, so Claude's second opinion is recorded only; it cannot change them.
             $this->reviewer->reviewBids($boughtIds, $questionsLeft, $now);
         }
@@ -278,6 +245,61 @@ class Decisions
             }
         }
         return $counts;
+    }
+
+    /**
+     * Picks which evaluated listings to buy: best score first, within the cash and limits, and only those Claude
+     * agrees to when it must. Saves nothing, so Live Trading chooses real buys with the same code.
+     *
+     * @param array<int, array> $evaluated Listing ID => evaluate()'s result.
+     * @param array $snapshot The trader's settings, with pot/pot_id, pot/value and shadow/shadow_id.
+     * @param array<string, float> $committed Cash already committed per category.
+     * @param int $questionsLeft New questions that may be put to Claude.
+     * @param int|null $maxPicks The most to buy now; null is no limit.
+     * @return array{selected: array<int, array{outcome: string, reason: string}>, evaluated: array<int, array>,
+     *     reviews: array<int, array>} The choices, the evaluations with Claude's view in them, and the review rows
+     *     not stored yet.
+     */
+    public function choose(array $listings, array $evaluated, array $snapshot, float $free, array $committed,
+        int $questionsLeft, int $now, ?int $maxPicks = null): array
+    {
+        $potId = (int)$snapshot['pot/pot_id'];
+        $capital = (float)$snapshot['pot/value'];
+        $passing = [];
+        foreach ($evaluated as $id => $evaluation) {
+            if ($evaluation['reason'] === null) {
+                $passing[] = ['key' => $id, 'category' => $listings[$id]['source'], 'score' => $evaluation['score'],
+                    'reserve' => $evaluation['reserve']];
+            }
+        }
+        $reviews = [];
+        if (!$snapshot['claude/must_agree']) {
+            $selected = Selector::select($passing, $free, $capital, $snapshot['capital/max_item_percent'],
+                $snapshot['capital/max_category_percent'], $committed, $maxPicks);
+            return ['selected' => $selected, 'evaluated' => $evaluated, 'reviews' => $reviews];
+        }
+        // Claude is asked before anything is saved, so a bid it rejects is never placed. A bid it rejects frees
+        // its cash for the next best auction, which is then put to Claude in turn.
+        $selected = Selector::selectAgreed($passing, $free, $capital, $snapshot['capital/max_item_percent'],
+            $snapshot['capital/max_category_percent'], $committed,
+            function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
+                $earlier = $this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']);
+                if ($earlier === null) {
+                    if ($questionsLeft <= 0) {
+                        return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
+                            'result' => ['outcome' => Selector::SKIPPED, 'reason' => self::CLAUDE_LIMIT]];
+                    }
+                    --$questionsLeft;
+                }
+                [$choice, $evaluated[$id], $fresh] = $this->askClaude($earlier, $listings[$id], $evaluated[$id],
+                    ['outcome' => Selector::BOUGHT, 'reason' => 'bought'], $snapshot, $now);
+                if ($fresh !== null) {
+                    $reviews[$id] = $fresh;
+                }
+                return ['agree' => $choice['outcome'] === Selector::BOUGHT,
+                    'reserve' => (float)$evaluated[$id]['reserve'], 'result' => $choice];
+            }, $maxPicks);
+        return ['selected' => $selected, 'evaluated' => $evaluated, 'reviews' => $reviews];
     }
 
     /**
@@ -570,8 +592,8 @@ class Decisions
         return (int)$existing['decision_id'];
     }
 
-    /** The decision row as stored, also used to ask Claude before it is saved. */
-    private function decisionRow(?int $runId, array $listing, array $evaluation, array $choice,
+    /** The decision row as stored, also used to ask Claude before it is saved, and by Live Trading for its picks. */
+    public function decisionRow(?int $runId, array $listing, array $evaluation, array $choice,
         array $snapshot, int $now): array
     {
         $evidence = [

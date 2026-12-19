@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <ghostfrog_ebaylive>
+            <general>
+                <enabled>0</enabled>
+                <follow_shadow>1</follow_shadow>
+                <from_hour>7</from_hour>
+                <until_hour>23</until_hour>
+            </general>
+            <money>
+                <starting_money>500</starting_money>
+                <max_cost>100</max_cost>
+                <max_open>1</max_open>
+            </money>
+            <messages>
+                <events_enabled>1</events_enabled>
+                <slack_enabled>1</slack_enabled>
+                <hourly_enabled>1</hourly_enabled>
+                <recipients></recipients>
+            </messages>
+        </ghostfrog_ebaylive>
+    </default>
+</config>

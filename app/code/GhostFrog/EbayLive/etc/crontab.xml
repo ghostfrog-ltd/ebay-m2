@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <!-- Shadow's group, so its jobs and these run one after another and share Claude's answers. -->
+    <group id="ghostfrog_ebayshadow">
+        <job name="ghostfrog_ebaylive_decide" instance="GhostFrog\EbayLive\Cron\Decide" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="ghostfrog_ebaylive_messages" instance="GhostFrog\EbayLive\Cron\Messages" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="ghostfrog_ebaylive_hourly_email" instance="GhostFrog\EbayLive\Cron\HourlyEmail" method="execute">
+            <schedule>0 * * * *</schedule>
+        </job>
+    </group>
+</config>

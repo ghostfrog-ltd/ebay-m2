@@ -22,7 +22,8 @@ class Store
 
     /** Statuses whose costs still follow eBay. Later statuses are yours. */
     private const OPEN = [Status::PURCHASED, Status::IN_TRANSIT];
-    private const CANCELLED = ['Cancelled', 'CancelPending', 'Inactive'];
+    /** eBay order statuses that mean the purchase never went through. */
+    public const CANCELLED = ['Cancelled', 'CancelPending', 'Inactive'];
 
     public function __construct(
         private readonly ResourceConnection $resource,

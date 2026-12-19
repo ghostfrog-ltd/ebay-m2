@@ -1,0 +1,25 @@
+<?php
+use GhostFrog\EbayShadow\Block\Adminhtml\Dashboard\ChangeChart;
+
+/** One change chart, shared by the Shadow and Live dashboards. Give the block lines and height. */
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$lines = $block->getData('lines');
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$svg = ChangeChart::svg($lines, (int)$block->getData('height'));
+if ($svg === '') {
+    return;
+}
+?>
+<figure class="gfs-chart" data-chart="<?= $escaper->escapeHtmlAttr(json_encode(ChangeChart::readout($lines))) ?>">
+    <?php if (count($lines) > 1): ?>
+        <figcaption>
+            <?php foreach ($lines as $line): [$colour, $dash] = ChangeChart::style($line['place']); ?>
+                <span><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke-width="2"
+                    stroke="<?= $escaper->escapeHtmlAttr($colour) ?>" stroke-dasharray="<?= $escaper->escapeHtmlAttr($dash) ?>"/></svg>
+                    <?= $e($line['name']) ?></span>
+            <?php endforeach; ?>
+        </figcaption>
+    <?php endif; ?>
+    <div class="gfs-plot"><?= /* @noEscape */ $svg ?><div class="gfs-tip" hidden></div></div>
+</figure>

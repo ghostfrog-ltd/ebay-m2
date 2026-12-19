@@ -101,4 +101,24 @@ final class SelectorTest extends TestCase
         self::assertSame('bought', $result[1]['reason']);
         self::assertSame('no_cash', $result[2]['reason']);
     }
+
+    public function testTakesNoMoreThanTheMostAllowed(): void
+    {
+        $candidates = [self::candidate(1, 0.3, 10), self::candidate(2, 0.2, 10), self::candidate(3, 0.1, 10)];
+        $result = Selector::select($candidates, 150, 150, 60, 100, [], 1);
+        self::assertSame(['bought', 'no_slot', 'no_slot'], array_column($result, 'reason'));
+        self::assertSame(['no_slot'], array_unique(array_column(Selector::select($candidates, 150, 150, 60, 100, [], 0), 'reason')));
+    }
+
+    public function testARefusedPickGivesItsPlaceToTheNext(): void
+    {
+        $asked = [];
+        $result = Selector::selectAgreed([self::candidate(1, 0.3, 10), self::candidate(2, 0.2, 10),
+            self::candidate(3, 0.1, 10)], 150, 150, 60, 100, [], static function ($key) use (&$asked): array {
+                $asked[] = $key;
+                return ['agree' => $key !== 1, 'reserve' => 10.0, 'result' => ['outcome' => 'skipped', 'reason' => 'claude_skip']];
+            }, 1);
+        self::assertSame([1, 2], $asked);
+        self::assertSame(['claude_skip', 'bought', 'no_slot'], [$result[1]['reason'], $result[2]['reason'], $result[3]['reason']]);
+    }
 }

@@ -13,9 +13,13 @@ final class Selector
     public const BOUGHT = 'bought';
     public const SKIPPED = 'skipped';
 
+    /** Reason for a candidate left because the most allowed at once are already bought. */
+    public const NO_SLOT = 'no_slot';
+
     /**
      * @param list<array{key: int|string, category: string, score: float, reserve: float}> $candidates
      * @param array<string, float> $categoryCommitted Cash already committed per category.
+     * @param int|null $maxPicks The most to buy; null is no limit.
      * @return array<int|string, array{outcome: string, reason: string}>
      */
     public static function select(
@@ -24,12 +28,14 @@ final class Selector
         float $capital,
         float $maxItemPercent,
         float $maxCategoryPercent,
-        array $categoryCommitted = []
+        array $categoryCommitted = [],
+        ?int $maxPicks = null
     ): array {
         usort($candidates, static fn(array $a, array $b): int => [$b['score'], $a['key']] <=> [$a['score'], $b['key']]);
         $itemCap = $capital * $maxItemPercent / 100;
         $categoryCap = $capital * $maxCategoryPercent / 100;
         $results = [];
+        $picks = 0;
         foreach ($candidates as $candidate) {
             $reserve = $candidate['reserve'];
             $category = $candidate['category'];
@@ -41,7 +47,10 @@ final class Selector
                 $reason = 'no_cash';
             } elseif ($committed + $reserve > $categoryCap + 0.005) {
                 $reason = 'category_cap';
+            } elseif ($maxPicks !== null && $picks >= $maxPicks) {
+                $reason = self::NO_SLOT;
             } else {
+                ++$picks;
                 $freeCash -= $reserve;
                 $categoryCommitted[$category] = $committed + $reserve;
                 $results[$candidate['key']] = ['outcome' => self::BOUGHT, 'reason' => 'bought'];
@@ -69,7 +78,8 @@ final class Selector
         float $maxItemPercent,
         float $maxCategoryPercent,
         array $categoryCommitted,
-        callable $review
+        callable $review,
+        ?int $maxPicks = null
     ): array {
         $answers = [];
         while (true) {
@@ -83,7 +93,7 @@ final class Selector
                 }
             }
             $results = self::select($pool, $freeCash, $capital, $maxItemPercent, $maxCategoryPercent,
-                $categoryCommitted);
+                $categoryCommitted, $maxPicks);
             $next = null;
             foreach ($results as $key => $result) {
                 if ($result['outcome'] === self::BOUGHT && !isset($answers[$key])) {

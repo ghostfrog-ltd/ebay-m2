@@ -1,0 +1,41 @@
+<?php
+/** Shared by the Shadow and Live dashboards. */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+
+// Pointing at the chart, or the arrow keys once it has focus, reads out every Shadow's figure for that day.
+$script = <<<'JS'
+document.querySelectorAll('.gfs-chart').forEach(function (chart) {
+    var data = JSON.parse(chart.dataset.chart), svg = chart.querySelector('.gfs-plot svg'),
+        tip = chart.querySelector('.gfs-tip'), cross = svg.querySelector('.gfs-cross'), last = data.days.length - 1, at = last;
+    function hide() { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); }
+    function show(index) {
+        at = Math.max(0, Math.min(last, index));
+        var x = data.left + (data.right - data.left) * at / Math.max(1, last), share = x / data.width;
+        cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+        tip.textContent = data.days[at];
+        data.lines.forEach(function (line) {
+            if (line.values[at] === null) { return; }
+            var row = document.createElement('div'), key = document.createElement('i'), value = document.createElement('strong');
+            key.style.background = line.colour;
+            value.textContent = line.values[at];
+            row.append(key, value, line.name);
+            tip.append(row);
+        });
+        tip.hidden = false;
+        tip.style.left = share > .5 ? 'auto' : 'calc(' + share * 100 + '% + 10px)';
+        tip.style.right = share > .5 ? 'calc(' + (1 - share) * 100 + '% + 10px)' : 'auto';
+    }
+    svg.addEventListener('pointermove', function (event) {
+        var box = svg.getBoundingClientRect(), x = (event.clientX - box.left) / box.width * data.width;
+        show(Math.round((x - data.left) / (data.right - data.left) * last));
+    });
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('focus', function () { show(at); });
+    svg.addEventListener('keydown', function (event) {
+        var step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+        if (step) { event.preventDefault(); show(at + step); }
+    });
+});
+JS;
+echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);

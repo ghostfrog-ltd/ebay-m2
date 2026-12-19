@@ -125,6 +125,13 @@ class Dashboard extends Template
         return ['count' => count($holding), 'profit' => array_sum(array_column($holding, 'cautious_profit'))];
     }
 
+    /** A piece of the page that Live's dashboard shows too: style, chart or chart_script. */
+    public function part(string $name, array $data = []): string
+    {
+        return $this->getLayout()->createBlock(Template::class, '', ['data' => $data])
+            ->setTemplate("GhostFrog_EbayShadow::dashboard/$name.phtml")->toHtml();
+    }
+
     /** @param list<array> $tabs From shadows() or oldPots(). */
     public function chartLines(array $tabs): array
     {

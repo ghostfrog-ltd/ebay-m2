@@ -266,7 +266,7 @@
            comment="Claude's second opinion on a shadow buy or near miss, stored for grading later">
         <column xsi:type="bigint" name="review_id" unsigned="true" nullable="false" identity="true" comment="Review ID"/>
         <column xsi:type="int" name="shadow_id" unsigned="true" nullable="true" comment="The Shadow the answer was for"/>
-        <column xsi:type="bigint" name="decision_id" unsigned="true" nullable="false" comment="Decision ID"/>
+        <column xsi:type="bigint" name="decision_id" unsigned="true" nullable="true" comment="Decision ID; null when Live Trading asked"/>
         <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
         <column xsi:type="varchar" name="prompt_version" nullable="false" length="32" comment="Prompt version"/>

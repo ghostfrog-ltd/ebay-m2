@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="GhostFrog_EbayLive::live" title="Live Trading" translate="title" module="GhostFrog_EbayLive"
+             sortOrder="55" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_EbayLive::live"/>
+        <add id="GhostFrog_EbayLive::live_dashboard" title="Dashboard" translate="title" module="GhostFrog_EbayLive"
+             sortOrder="10" parent="GhostFrog_EbayLive::live" action="ghostfrog_live/dashboard/index"
+             resource="GhostFrog_EbayLive::dashboard"/>
+        <add id="GhostFrog_EbayLive::live_settings" title="Pot and Settings" translate="title" module="GhostFrog_EbayLive"
+             sortOrder="20" parent="GhostFrog_EbayLive::live" action="adminhtml/system_config/edit/section/ghostfrog_ebaylive"
+             resource="GhostFrog_EbayLive::config"/>
+    </menu>
+</config>

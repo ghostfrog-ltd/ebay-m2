@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="ghostfrog_ebaylive" translate="label" sortOrder="25" showInDefault="1">
+            <label>Live Trading</label>
+            <tab>ghostfrog</tab>
+            <resource>GhostFrog_EbayLive::config</resource>
+            <group id="general" translate="label comment" sortOrder="10" showInDefault="1">
+                <label>General</label>
+                <comment>Live picks what to buy with real money and tells you. You place each bid on eBay yourself. What you buy and sell is read from the Ledger.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Live Is On</label>
+                    <comment>No stops new picks. What you have already bought is still followed until it sells.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="follow_shadow" translate="label comment" type="select" sortOrder="20" showInDefault="1">
+                    <label>Choose Like</label>
+                    <comment>Live uses this Shadow's settings: categories, Buy It Now, minimum profit and the rest. The dashboard draws the two side by side.</comment>
+                    <source_model>GhostFrog\EbayLive\Model\Source\Follow</source_model>
+                </field>
+                <field id="from_hour" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Pick From Hour (0–23)</label>
+                    <comment>Local time, for picks and the hourly email. The same start and end hour means all day.</comment>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-0-23</validate>
+                </field>
+                <field id="until_hour" translate="label" type="text" sortOrder="40" showInDefault="1">
+                    <label>Pick Until Hour (0–23)</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-0-23</validate>
+                </field>
+            </group>
+            <group id="money" translate="label" sortOrder="20" showInDefault="1">
+                <label>The Pot</label>
+                <field id="starting_money" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Starting Money (GBP)</label>
+                    <comment>The real money Live may use. Change it when you add or take out money. Everything else in the pot comes from the Ledger.</comment>
+                    <validate>required-entry validate-zero-or-greater</validate>
+                </field>
+                <field id="max_cost" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Most One Item May Cost (GBP)</label>
+                    <comment>In all: the bid, buyer protection, postage and any repair. 0 leaves only the Shadow's limit, a share of the pot.</comment>
+                    <validate>required-entry validate-zero-or-greater</validate>
+                </field>
+                <field id="max_open" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Bids at Once</label>
+                    <comment>Live picks nothing more while this many are waiting on a result.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+            </group>
+            <group id="messages" translate="label" sortOrder="30" showInDefault="1">
+                <label>Messages</label>
+                <field id="events_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Email When Something Happens</label>
+                    <comment>An email as soon as there is something to bid on, and when the Ledger shows you bought it, did not, or sold it.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="slack_enabled" translate="label comment" type="select" sortOrder="20" showInDefault="1">
+                    <label>Slack Message for Each Pick</label>
+                    <comment>Sent as well as the email, when Slack is set up under Ebay.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="hourly_enabled" translate="label" type="select" sortOrder="30" showInDefault="1">
+                    <label>Hourly Summary Email</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="recipients" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Recipients</label>
+                    <comment>Comma-separated. Empty uses the same people as Shadow's emails.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

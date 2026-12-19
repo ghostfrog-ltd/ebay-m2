@@ -8,7 +8,8 @@ use Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult;
 
 /**
  * Claude Reviews: Claude's answer for each bid a Shadow wanted to place, and how the buy went. An answer two
- * Shadows used has a row for each; only the one that asked has tokens.
+ * Shadows used has a row for each; only the one that asked has tokens. A question Live Trading asked first has no
+ * Shadow decision, so it is not listed here.
  */
 class ReviewCollection extends SearchResult
 {

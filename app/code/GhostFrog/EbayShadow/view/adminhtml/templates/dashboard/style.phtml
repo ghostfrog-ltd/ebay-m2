@@ -1,0 +1,35 @@
+<?php /* Shared by the Shadow and Live dashboards. */ ?>
+<style>
+    .gfs-dash h2 { margin: 2rem 0 .8rem; }
+    .gfs-dash .gfs-note { background: #fffbe5; border: 1px solid #e8d48b; padding: .6rem 1rem; }
+    .gfs-dash .gfs-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.5rem 0 2rem; border-bottom: 1px solid #adadad; }
+    .gfs-dash .gfs-tabs a { padding: .9rem 1.6rem; margin-bottom: -1px; border: 1px solid #d6d6d6; border-bottom-color: #adadad; background: #f5f5f5; color: #41362f; font-weight: 600; text-decoration: none; }
+    .gfs-dash .gfs-tabs a:hover { background: #ebebeb; }
+    .gfs-dash .gfs-tabs a[aria-current] { background: #fff; border-color: #adadad; border-bottom-color: #fff; border-top: 3px solid #eb5202; padding-top: calc(.9rem - 2px); }
+    .gfs-dash .gfs-tabs small { font-weight: 400; color: #666; }
+    .gfs-dash .gfs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 1.2rem; }
+    .gfs-dash .gfs-card { display: block; border: 1px solid #d6d6d6; background: #fff; padding: 1.4rem 1.6rem; color: #303030; text-decoration: none; }
+    .gfs-dash .gfs-card:hover { border-color: #007bdb; }
+    .gfs-dash .gfs-card h3 { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: 1.8rem; }
+    .gfs-dash .gfs-card p { margin: .3rem 0 0; color: #666; }
+    .gfs-dash .gfs-worth { display: block; margin-top: 1.2rem; font-size: 2.6rem; font-weight: 600; }
+    .gfs-dash .gfs-card .gfs-up, .gfs-dash .gfs-head .gfs-up { color: #185b00; }
+    .gfs-dash .gfs-card .gfs-down, .gfs-dash .gfs-head .gfs-down { color: #b30000; }
+    .gfs-dash dl { margin: 1.2rem 0 0; }
+    .gfs-dash dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid #e3e3e3; }
+    .gfs-dash dt { color: #666; font-weight: 400; } .gfs-dash dd { margin: 0; text-align: right; }
+    .gfs-dash .gfs-badge { font-size: 1.2rem; font-weight: 400; padding: .2rem .8rem; background: #f1f1f1; color: #41362f; align-self: flex-start; white-space: nowrap; }
+    .gfs-dash .gfs-badge.gfs-on { background: #d0e5a9; color: #185b00; }
+    .gfs-dash .gfs-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-bottom: 1rem; }
+    .gfs-dash .gfs-head h2 { margin: 0; }
+    .gfs-dash .gfs-chart { margin: 1rem 0 2rem; max-width: 90rem; }
+    .gfs-dash .gfs-chart figcaption { display: flex; flex-wrap: wrap; gap: .4rem 2rem; margin-bottom: .6rem; color: #41362f; }
+    .gfs-dash .gfs-chart figcaption svg { margin-right: .4rem; vertical-align: middle; }
+    .gfs-dash .gfs-plot { position: relative; } .gfs-dash .gfs-plot svg { display: block; width: 100%; height: auto; }
+    .gfs-dash .gfs-tip { position: absolute; top: 0; pointer-events: none; background: #fff; border: 1px solid #adadad; padding: .6rem 1rem; white-space: nowrap; }
+    .gfs-dash .gfs-tip div { display: flex; align-items: center; gap: .6rem; } .gfs-dash .gfs-tip i { width: 1.4rem; height: 2px; }
+    .gfs-dash details { margin: 2.5rem 0 0; } .gfs-dash summary { cursor: pointer; font-weight: 600; }
+    .gfs-dash .gfs-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .8rem; margin-top: 1rem; }
+    .gfs-dash .gfs-tile { border: 1px solid #e3e3e3; padding: .7rem .9rem; background: #fff; }
+    .gfs-dash .gfs-tile b { display: block; font-size: 1.8rem; margin-top: .2rem; }
+</style>

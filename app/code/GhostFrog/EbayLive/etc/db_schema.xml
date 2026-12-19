@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!--
+    Live Trading stores only what it told you to buy, and why. Whether you bought it, what it cost and what it sold
+    for come from GhostFrog_EbayLedger every time, so the two can never disagree.
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="ghostfrog_ebaylive_pick" resource="default" engine="innodb"
+           comment="Listings Live Trading looked at, and those it told you to buy">
+        <column xsi:type="bigint" name="pick_id" unsigned="true" nullable="false" identity="true" comment="Pick ID"/>
+        <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
+        <column xsi:type="varchar" name="ebay_item_id" nullable="false" length="32" comment="eBay item number as Ledger has it"/>
+        <column xsi:type="text" name="title" nullable="true" comment="Listing title"/>
+        <column xsi:type="text" name="url" nullable="true" comment="Listing URL"/>
+        <column xsi:type="varchar" name="category" nullable="false" length="64" comment="GhostFrog source domain"/>
+        <column xsi:type="varchar" name="sale_type" nullable="false" length="16" default="auction" comment="auction or bin"/>
+        <column xsi:type="varchar" name="model_key" nullable="false" length="255" comment="Model key"/>
+        <column xsi:type="varchar" name="condition_grade" nullable="false" length="16" comment="Effective grade"/>
+        <column xsi:type="int" name="comp_count" nullable="false" default="0" comment="Past sales used"/>
+        <column xsi:type="decimal" name="current_price" nullable="false" precision="12" scale="2" comment="Price at decision"/>
+        <column xsi:type="decimal" name="expected_price" nullable="true" precision="12" scale="2" comment="Expected winning price"/>
+        <column xsi:type="decimal" name="max_bid" nullable="true" precision="12" scale="2" comment="The most to bid, or the Buy It Now price"/>
+        <column xsi:type="decimal" name="reserve" nullable="true" precision="12" scale="2" comment="Cash held: max bid with fees, postage and repair"/>
+        <column xsi:type="decimal" name="predicted_resale" nullable="true" precision="12" scale="2" comment="Predicted resale"/>
+        <column xsi:type="decimal" name="cautious_profit" nullable="true" precision="12" scale="2" comment="Cautious profit at expected price"/>
+        <column xsi:type="decimal" name="cautious_net" nullable="true" precision="12" scale="2" comment="Cautious sale price after selling costs"/>
+        <column xsi:type="decimal" name="roi_percent" nullable="true" precision="10" scale="2" comment="Cautious ROI percent"/>
+        <column xsi:type="varchar" name="outcome" nullable="false" length="16" comment="picked or skipped"/>
+        <column xsi:type="varchar" name="reason" nullable="false" length="32" comment="Reason code"/>
+        <column xsi:type="int" name="evaluations" nullable="false" default="1" comment="Times looked at before the final outcome"/>
+        <column xsi:type="datetime" name="act_by" nullable="true" on_update="false" comment="Auction end, or when a Buy It Now pick lapses, in UTC"/>
+        <column xsi:type="datetime" name="decided_at" nullable="false" on_update="false" comment="Decision time in UTC"/>
+        <column xsi:type="json" name="settings_snapshot" nullable="false" comment="Effective settings at decision"/>
+        <column xsi:type="json" name="evidence" nullable="false" comment="Evidence at decision"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="pick_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_EBAYLIVE_PICK_LISTING_ID">
+            <column name="listing_id"/>
+        </constraint>
+        <index referenceId="GHOSTFROG_EBAYLIVE_PICK_OUTCOME" indexType="btree">
+            <column name="outcome"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAYLIVE_PICK_DECIDED_AT" indexType="btree">
+            <column name="decided_at"/>
+        </index>
+    </table>
+    <table name="ghostfrog_ebaylive_message_sent" resource="default" engine="innodb"
+           comment="Live Trading messages already sent, so each goes once">
+        <column xsi:type="varchar" name="message_key" nullable="false" length="64" comment="Channel, event and pick, such as email:won:12"/>
+        <column xsi:type="datetime" name="sent_at" nullable="false" on_update="false" comment="Sent at UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="message_key"/>
+        </constraint>
+    </table>
+</schema>

@@ -11,7 +11,7 @@
                 <comment>These are the main settings. Every Shadow follows them except where it sets its own, under Shadow Trading > Shadows.</comment>
                 <field id="mode" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Mode</label>
-                    <comment>The main switch: Off stops every Shadow. Each also has its own mode. Shadow simulates buying and selling and never bids, offers or buys on eBay. There is no live mode in this build.</comment>
+                    <comment>The main switch: Off stops every Shadow. Each also has its own mode. Shadow simulates buying and selling and never bids, offers or buys on eBay. Picking what to buy with real money is under Live Trading.</comment>
                     <source_model>GhostFrog\EbayShadow\Model\Config\Source\Mode</source_model>
                 </field>
                 <field id="categories" translate="label comment" type="multiselect" sortOrder="20" showInDefault="1">

@@ -1,0 +1,25 @@
+<?php
+/** @var \GhostFrog\EbayLive\Block\Adminhtml\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$money = $block->money();
+$stopped = $block->stoppedBy();
+$change = $money['value'] - $money['start'];
+$lines = $block->chartLines();
+?>
+<?= /* @noEscape */ $block->part('style') ?>
+<div class="gfs-dash">
+    <p class="gfs-note"><?= $e(__('This is real money. Live tells you what to buy; you place each bid on eBay yourself. What you bought, paid and sold comes from the Ledger.')) ?></p>
+    <div class="gfs-head">
+        <h2><?= $e(__('Live')) ?></h2>
+        <span class="gfs-badge<?= $stopped === null ? ' gfs-on' : '' ?>"><?= $e($stopped === null ? __('Picking') : __($stopped)) ?></span>
+        <span class="<?= $change > 0.004 ? 'gfs-up' : ($change < -0.004 ? 'gfs-down' : '') ?>"><?= $e($block->change()) ?></span>
+        <span><?= $e($block->limits()) ?> <a href="<?= $escaper->escapeUrl($block->settingsUrl()) ?>"><?= $e(__('Edit')) ?></a></span>
+    </div>
+    <div class="gfs-hourly"><?= /* @noEscape */ $block->sections() ?></div>
+    <?php if ($lines !== []): ?>
+        <h2><?= $e(__('Change since each started')) ?></h2>
+        <?= /* @noEscape */ $block->part('chart', ['lines' => $lines, 'height' => 240]) ?>
+    <?php endif; ?>
+</div>
+<?= /* @noEscape */ $block->part('chart_script') ?>

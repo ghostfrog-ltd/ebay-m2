@@ -1,0 +1,48 @@
+{
+    "ghostfrog_ebaylive_pick": {
+        "column": {
+            "pick_id": true,
+            "listing_id": true,
+            "ebay_item_id": true,
+            "title": true,
+            "url": true,
+            "category": true,
+            "sale_type": true,
+            "model_key": true,
+            "condition_grade": true,
+            "comp_count": true,
+            "current_price": true,
+            "expected_price": true,
+            "max_bid": true,
+            "reserve": true,
+            "predicted_resale": true,
+            "cautious_profit": true,
+            "cautious_net": true,
+            "roi_percent": true,
+            "outcome": true,
+            "reason": true,
+            "evaluations": true,
+            "act_by": true,
+            "decided_at": true,
+            "settings_snapshot": true,
+            "evidence": true
+        },
+        "index": {
+            "GHOSTFROG_EBAYLIVE_PICK_OUTCOME": true,
+            "GHOSTFROG_EBAYLIVE_PICK_DECIDED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_EBAYLIVE_PICK_LISTING_ID": true
+        }
+    },
+    "ghostfrog_ebaylive_message_sent": {
+        "column": {
+            "message_key": true,
+            "sent_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}
