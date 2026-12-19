@@ -1,96 +1,191 @@
 <?php
+use GhostFrog\EbayShadow\Block\Adminhtml\Dashboard\ChangeChart;
+
 /** @var \GhostFrog\EbayShadow\Block\Adminhtml\Dashboard $block */
 /** @var \Magento\Framework\Escaper $escaper */
-$report = $block->report();
-$pots = $block->pots();
-$pot = $block->selectedPot();
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$shadows = $block->shadows();
+$oldPots = $block->oldPots();
+$open = $block->selected();
 $e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$u = static fn(string $url): string => $escaper->escapeUrl($url);
 $pct = static fn(?float $value): string => $value === null ? '-' : number_format($value, 1) . '%';
+$badge = static fn(array $tab): string => sprintf('<span class="gfs-badge%s">%s</span>', $tab['trading'] ? ' gfs-on' : '',
+    $e($tab['state']));
+$trend = static fn(array $summary): string => $summary['value'] > $summary['starting_capital'] + 0.004 ? 'gfs-up'
+    : ($summary['value'] < $summary['starting_capital'] - 0.004 ? 'gfs-down' : '');
+$chart = static function (array $lines, int $height) use ($e, $escaper): void {
+    $svg = ChangeChart::svg($lines, $height);
+    if ($svg === '') {
+        return;
+    }
+    ?>
+    <figure class="gfs-chart" data-chart="<?= $escaper->escapeHtmlAttr(json_encode(ChangeChart::readout($lines))) ?>">
+        <?php if (count($lines) > 1): ?>
+            <figcaption>
+                <?php foreach ($lines as $line): [$colour, $dash] = ChangeChart::style($line['place']); ?>
+                    <span><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke-width="2"
+                        stroke="<?= $escaper->escapeHtmlAttr($colour) ?>" stroke-dasharray="<?= $escaper->escapeHtmlAttr($dash) ?>"/></svg>
+                        <?= $e($line['name']) ?></span>
+                <?php endforeach; ?>
+            </figcaption>
+        <?php endif; ?>
+        <div class="gfs-plot"><?= /* @noEscape */ $svg ?><div class="gfs-tip" hidden></div></div>
+    </figure>
+    <?php
+};
 ?>
 <style>
     .gfs-dash h2 { margin: 2rem 0 .8rem; }
-    .gfs-dash table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
-    .gfs-dash th, .gfs-dash td { border-bottom: 1px solid #e3e3e3; padding: .4rem .6rem; text-align: left; }
-    .gfs-dash td.num, .gfs-dash th.num { text-align: right; }
-    .gfs-dash .gfs-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; }
-    .gfs-dash .gfs-tile { border: 1px solid #e3e3e3; padding: .7rem .9rem; background: #fff; }
-    .gfs-dash .gfs-tile b { display: block; font-size: 1.5rem; margin-top: .2rem; }
     .gfs-dash .gfs-note { background: #fffbe5; border: 1px solid #e8d48b; padding: .6rem 1rem; }
-    .gfs-dash .gfs-pots a { margin-right: 1rem; }
-    .gfs-dash .gfs-pots a.current { font-weight: 700; text-decoration: none; color: #333; }
+    .gfs-dash .gfs-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.5rem 0 2rem; border-bottom: 1px solid #adadad; }
+    .gfs-dash .gfs-tabs a { padding: .9rem 1.6rem; margin-bottom: -1px; border: 1px solid #d6d6d6; border-bottom-color: #adadad; background: #f5f5f5; color: #41362f; font-weight: 600; text-decoration: none; }
+    .gfs-dash .gfs-tabs a:hover { background: #ebebeb; }
+    .gfs-dash .gfs-tabs a[aria-current] { background: #fff; border-color: #adadad; border-bottom-color: #fff; border-top: 3px solid #eb5202; padding-top: calc(.9rem - 2px); }
+    .gfs-dash .gfs-tabs small { font-weight: 400; color: #666; }
+    .gfs-dash .gfs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: 1.2rem; }
+    .gfs-dash .gfs-card { display: block; border: 1px solid #d6d6d6; background: #fff; padding: 1.4rem 1.6rem; color: #303030; text-decoration: none; }
+    .gfs-dash .gfs-card:hover { border-color: #007bdb; }
+    .gfs-dash .gfs-card h3 { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: 1.8rem; }
+    .gfs-dash .gfs-card p { margin: .3rem 0 0; color: #666; }
+    .gfs-dash .gfs-worth { display: block; margin-top: 1.2rem; font-size: 2.6rem; font-weight: 600; }
+    .gfs-dash .gfs-card .gfs-up, .gfs-dash .gfs-head .gfs-up { color: #185b00; }
+    .gfs-dash .gfs-card .gfs-down, .gfs-dash .gfs-head .gfs-down { color: #b30000; }
+    .gfs-dash dl { margin: 1.2rem 0 0; }
+    .gfs-dash dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid #e3e3e3; }
+    .gfs-dash dt { color: #666; font-weight: 400; } .gfs-dash dd { margin: 0; text-align: right; }
+    .gfs-dash .gfs-badge { font-size: 1.2rem; font-weight: 400; padding: .2rem .8rem; background: #f1f1f1; color: #41362f; align-self: flex-start; white-space: nowrap; }
+    .gfs-dash .gfs-badge.gfs-on { background: #d0e5a9; color: #185b00; }
+    .gfs-dash .gfs-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-bottom: 1rem; }
+    .gfs-dash .gfs-head h2 { margin: 0; }
+    .gfs-dash .gfs-chart { margin: 1rem 0 2rem; max-width: 90rem; }
+    .gfs-dash .gfs-chart figcaption { display: flex; flex-wrap: wrap; gap: .4rem 2rem; margin-bottom: .6rem; color: #41362f; }
+    .gfs-dash .gfs-chart figcaption svg { margin-right: .4rem; vertical-align: middle; }
+    .gfs-dash .gfs-plot { position: relative; } .gfs-dash .gfs-plot svg { display: block; width: 100%; height: auto; }
+    .gfs-dash .gfs-tip { position: absolute; top: 0; pointer-events: none; background: #fff; border: 1px solid #adadad; padding: .6rem 1rem; white-space: nowrap; }
+    .gfs-dash .gfs-tip div { display: flex; align-items: center; gap: .6rem; } .gfs-dash .gfs-tip i { width: 1.4rem; height: 2px; }
+    .gfs-dash details { margin: 2.5rem 0 0; } .gfs-dash summary { cursor: pointer; font-weight: 600; }
+    .gfs-dash .gfs-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .8rem; margin-top: 1rem; }
+    .gfs-dash .gfs-tile { border: 1px solid #e3e3e3; padding: .7rem .9rem; background: #fff; }
+    .gfs-dash .gfs-tile b { display: block; font-size: 1.8rem; margin-top: .2rem; }
 </style>
 <div class="gfs-dash">
     <p class="gfs-note"><?= $e(__('All figures are simulated. Shadow trading never places a real bid, offer or purchase.')) ?></p>
-    <?php if ($pot === null): ?>
-        <p><?= $e(__('No pots yet. Create one under Shadow Trading > Pots.')) ?></p>
-        <?php return; ?>
+    <?php if ($shadows === [] && $oldPots === []): ?>
+        <p><?= $e(__('No Shadows yet. Add a pot under Shadow Trading > Pots, then a Shadow to trade it under Shadows.')) ?></p>
+    <?php else: ?>
+
+    <nav class="gfs-tabs" aria-label="<?= $escaper->escapeHtmlAttr(__('Shadows')) ?>">
+        <a href="<?= $u($block->compareUrl()) ?>"<?= $open === null ? ' aria-current="page"' : '' ?>><?= $e(__('Compare')) ?></a>
+        <?php foreach ($shadows as $tab): ?>
+            <a href="<?= $u($tab['url']) ?>"<?= $open !== null && $open['url'] === $tab['url'] ? ' aria-current="page"' : '' ?>>
+                <?= $e($tab['name']) ?><?php if (!$tab['trading']): ?> <small>(<?= $e($tab['state']) ?>)</small><?php endif; ?></a>
+        <?php endforeach; ?>
+    </nav>
+
+    <?php if ($open === null): ?>
+        <div class="gfs-cards">
+            <?php foreach ($shadows as $tab): $s = $tab['summary']; ?>
+                <a class="gfs-card" href="<?= $u($tab['url']) ?>">
+                    <h3><?= $e($tab['name']) ?> <?= /* @noEscape */ $badge($tab) ?></h3>
+                    <p><?= $e($tab['settings']) ?></p>
+                    <?php if ($s !== null): $waiting = $block->waiting($tab['pot_id']); ?>
+                        <span class="gfs-worth"><?= $e($block->money($s['value'])) ?></span>
+                        <span class="<?= $e($trend($s)) ?>"><?= $e($block->change($s)) ?></span>
+                        <dl>
+                            <div><dt><?= $e(__('Bids, won, sold')) ?></dt><dd><?= $e(sprintf('%d, %d, %d', $s['bids'], $s['bought'], $s['sold'])) ?></dd></div>
+                            <div><dt><?= $e(__('Waiting to sell')) ?></dt><dd><?= $e($waiting['count'] === 0 ? __('Nothing')
+                                : __('%1, expected profit %2', $waiting['count'], $block->money($waiting['profit']))) ?></dd></div>
+                            <div><dt><?= $e(__('Cash free')) ?></dt><dd><?= $e($block->money($s['cash'])) ?></dd></div>
+                            <div><dt><?= $e(__('Skipped, cash was short')) ?></dt><dd><?= $e($s['no_cash']) ?></dd></div>
+                        </dl>
+                    <?php else: ?>
+                        <p><?= $e(__('It has no pot, so it has no money to trade with.')) ?></p>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <h2><?= $e(__('Change since each started')) ?></h2>
+        <?php $chart($block->chartLines($shadows), 240); ?>
+        <?php if (count($shadows) > 1): ?>
+            <p><?= $e(__('Compare the Shadows but do not add their profits together: two can win the same simulated auction.')) ?></p>
+        <?php endif; ?>
+        <?php if ($oldPots !== []): ?>
+            <p><?= $e(__('Pots no Shadow uses now:')) ?>
+                <?php foreach ($oldPots as $tab): ?> <a href="<?= $u($tab['url']) ?>"><?= $e($tab['name']) ?></a><?php endforeach; ?></p>
+        <?php endif; ?>
+    <?php else: $s = $open['summary']; ?>
+        <div class="gfs-head">
+            <h2><?= $e($open['name']) ?></h2> <?= /* @noEscape */ $badge($open) ?>
+            <?php if ($s !== null): ?><span class="<?= $e($trend($s)) ?>"><?= $e($block->change($s)) ?></span><?php endif; ?>
+            <?php if ($open['edit'] !== null): ?>
+                <span><?= $e(__('Settings: %1', $open['settings'])) ?> <a href="<?= $u($open['edit']) ?>"><?= $e(__('Edit')) ?></a></span>
+            <?php endif; ?>
+        </div>
+        <?php if ($s === null): ?>
+            <p><?= $e(__('It has no pot, so it is not trading. Choose one with Edit.')) ?></p>
+        <?php else: ?>
+            <div class="gfs-hourly"><?= /* @noEscape */ $block->hourlySections($open['pot_id']) ?></div>
+            <h2><?= $e(__('Change since it started')) ?></h2>
+            <?php $chart($block->chartLines([$open]), 200); ?>
+            <details>
+                <summary><?= $e(__('More numbers')) ?></summary>
+                <div class="gfs-tiles">
+                    <?php foreach ([
+                        'Simulated spend' => $block->money($s['spend']),
+                        'Cash tied up' => $block->money($s['tied_up']),
+                        'Banked profit' => $block->money($s['banked']),
+                        'Auctions won' => $pct($s['win_rate']),
+                        'Sales that made a profit' => $pct($s['hit_rate']),
+                        'Average price error' => $pct($s['avg_error']) . ' (abs ' . $pct($s['avg_abs_error']) . ')',
+                        'Average days to sell' => $s['avg_days_to_sell'] === null ? '-' : (string)$s['avg_days_to_sell'],
+                        'Skipped, cash was short' => (string)$s['no_cash'],
+                        'Days cash ran short' => (string)$s['days_no_cash'],
+                        'Decisions logged' => (string)$s['decisions'],
+                    ] as $label => $value): ?>
+                        <div class="gfs-tile"><?= $e(__($label)) ?><b><?= $e($value) ?></b></div>
+                    <?php endforeach; ?>
+                </div>
+            </details>
+        <?php endif; ?>
     <?php endif; ?>
-
-    <h2><?= $e(__('Compare pots')) ?></h2>
-    <table>
-        <thead><tr>
-            <th><?= $e(__('Pot')) ?></th><th><?= $e(__('Shadow')) ?></th><th><?= $e(__('Status')) ?></th><th class="num"><?= $e(__('Capital')) ?></th>
-            <th class="num"><?= $e(__('Worth now')) ?></th>
-            <th class="num"><?= $e(__('Cash')) ?></th><th class="num"><?= $e(__('Tied up')) ?></th>
-            <th class="num"><?= $e(__('Won / bids')) ?></th><th class="num"><?= $e(__('Sold')) ?></th>
-            <th class="num"><?= $e(__('Spend')) ?></th><th class="num"><?= $e(__('Realised')) ?></th>
-            <th class="num"><?= $e(__('Banked')) ?></th><th class="num"><?= $e(__('Missed (no cash)')) ?></th>
-            <th class="num"><?= $e(__('Days no cash')) ?></th><th class="num"><?= $e(__('Hit rate')) ?></th>
-            <th class="num"><?= $e(__('Avg error')) ?></th>
-        </tr></thead>
-        <tbody>
-        <?php foreach ($pots as $row): $s = $report->summary((int)$row['pot_id']); ?>
-            <tr>
-                <td><a href="<?= $escaper->escapeUrl($block->potUrl((int)$row['pot_id'])) ?>"><?= $e($row['name']) ?></a></td>
-                <td><?= $e($row['shadow_name'] ?? __('None')) ?></td>
-                <td><?= $e($row['status']) ?></td>
-                <td class="num"><?= $e($block->money($s['starting_capital'])) ?></td>
-                <td class="num"><?= $e($block->money($s['value'])) ?></td>
-                <td class="num"><?= $e($block->money($s['cash'])) ?></td>
-                <td class="num"><?= $e($block->money($s['tied_up'])) ?></td>
-                <td class="num"><?= $e($s['bought'] . ' / ' . $s['bids']) ?></td>
-                <td class="num"><?= $e($s['sold']) ?></td>
-                <td class="num"><?= $e($block->money($s['spend'])) ?></td>
-                <td class="num"><?= $e($block->money($s['realised'])) ?></td>
-                <td class="num"><?= $e($block->money($s['banked'])) ?></td>
-                <td class="num"><?= $e($block->money($s['missed_profit'])) ?></td>
-                <td class="num"><?= $e($s['days_no_cash']) ?></td>
-                <td class="num"><?= $e($pct($s['hit_rate'])) ?></td>
-                <td class="num"><?= $e($pct($s['avg_error'])) ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-
-    <?php $potId = (int)$pot['pot_id']; $s = $report->summary($potId); ?>
-    <h2><?= $e(__('Pot: %1', $pot['name'])) ?></h2>
-    <p class="gfs-pots">
-        <?php foreach ($pots as $row): ?>
-            <a class="<?= (int)$row['pot_id'] === $potId ? 'current' : '' ?>"
-               href="<?= $escaper->escapeUrl($block->potUrl((int)$row['pot_id'])) ?>"><?= $e($row['name']) ?></a>
-        <?php endforeach; ?>
-    </p>
-    <div class="gfs-tiles">
-        <?php foreach ([
-            'Cash balance' => $block->money($s['cash']),
-            'Cash tied up' => $block->money($s['tied_up']),
-            'Simulated spend' => $block->money($s['spend']),
-            'Realised P&L' => $block->money($s['realised']),
-            'Banked P&L' => $block->money($s['banked']),
-            'Missed profit (no cash)' => $block->money($s['missed_profit']) . ' (' . $s['missed_count'] . ')',
-            'Days with no free cash' => (string)$s['days_no_cash'],
-            'Auction win rate' => $pct($s['win_rate']),
-            'Hit rate (profitable sales)' => $pct($s['hit_rate']),
-            'Avg price error' => $pct($s['avg_error']) . ' (abs ' . $pct($s['avg_abs_error']) . ')',
-            'Avg days to sell' => $s['avg_days_to_sell'] === null ? '-' : (string)$s['avg_days_to_sell'],
-            'Decisions logged' => (string)$s['decisions'],
-        ] as $label => $value): ?>
-            <div class="gfs-tile"><?= $e(__($label)) ?><b><?= $e($value) ?></b></div>
-        <?php endforeach; ?>
-    </div>
-
-    <h2><?= $e(__('Cash balance over time')) ?></h2>
-    <?= /* @noEscape */ $block->lineChart($report->cashSeries($potId)) ?>
-
-    <div class="gfs-hourly"><?= /* @noEscape */ $block->hourlySections($potId) ?></div>
+    <?php endif; ?>
 </div>
+<?php
+// Pointing at the chart, or the arrow keys once it has focus, reads out every Shadow's figure for that day.
+$script = <<<'JS'
+document.querySelectorAll('.gfs-chart').forEach(function (chart) {
+    var data = JSON.parse(chart.dataset.chart), svg = chart.querySelector('.gfs-plot svg'),
+        tip = chart.querySelector('.gfs-tip'), cross = svg.querySelector('.gfs-cross'), last = data.days.length - 1, at = last;
+    function hide() { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); }
+    function show(index) {
+        at = Math.max(0, Math.min(last, index));
+        var x = data.left + (data.right - data.left) * at / Math.max(1, last), share = x / data.width;
+        cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+        tip.textContent = data.days[at];
+        data.lines.forEach(function (line) {
+            if (line.values[at] === null) { return; }
+            var row = document.createElement('div'), key = document.createElement('i'), value = document.createElement('strong');
+            key.style.background = line.colour;
+            value.textContent = line.values[at];
+            row.append(key, value, line.name);
+            tip.append(row);
+        });
+        tip.hidden = false;
+        tip.style.left = share > .5 ? 'auto' : 'calc(' + share * 100 + '% + 10px)';
+        tip.style.right = share > .5 ? 'calc(' + (1 - share) * 100 + '% + 10px)' : 'auto';
+    }
+    svg.addEventListener('pointermove', function (event) {
+        var box = svg.getBoundingClientRect(), x = (event.clientX - box.left) / box.width * data.width;
+        show(Math.round((x - data.left) / (data.right - data.left) * last));
+    });
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('focus', function () { show(at); });
+    svg.addEventListener('keydown', function (event) {
+        var step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+        if (step) { event.preventDefault(); show(at + step); }
+    });
+});
+JS;
+echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);

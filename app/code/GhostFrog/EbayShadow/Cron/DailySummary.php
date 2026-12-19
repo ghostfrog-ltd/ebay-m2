@@ -26,9 +26,9 @@ class DailySummary
         $lines = [];
         foreach ($this->report->pots() as $pot) {
             $s = $this->report->summary((int)$pot['pot_id']);
-            $lines[] = sprintf('%s: cash £%.2f, tied up £%.2f, bought %d, sold %d, realised £%.2f, banked £%.2f, missed (no cash) £%.2f',
+            $lines[] = sprintf('%s: cash £%.2f, tied up £%.2f, bought %d, sold %d, realised £%.2f, banked £%.2f, %d skipped for no cash',
                 Pots::label($pot), $s['cash'], $s['tied_up'], $s['bought'], $s['sold'], $s['realised'], $s['banked'],
-                $s['missed_profit']);
+                $s['no_cash']);
         }
         if ($lines !== []) {
             $this->alerts->summary(implode("\n", $lines));

@@ -25,17 +25,13 @@ class ShadowActions extends Column
     {
         $name = $this->getData('name');
         foreach ($dataSource['data']['items'] ?? [] as $index => $item) {
-            $actions = ['edit' => [
-                'href' => $this->urlBuilder->getUrl('ghostfrog_shadow/shadows/edit', ['shadow_id' => $item['shadow_id']]),
-                'label' => __('Edit'),
-            ]];
-            if (!empty($item['pot_id'])) {
-                $actions['dashboard'] = [
-                    'href' => $this->urlBuilder->getUrl('ghostfrog_shadow/dashboard/index', ['pot_id' => $item['pot_id']]),
-                    'label' => __('Dashboard'),
-                ];
-            }
-            $dataSource['data']['items'][$index][$name] = $actions;
+            $shadow = ['shadow_id' => $item['shadow_id']];
+            $dataSource['data']['items'][$index][$name] = [
+                'edit' => ['href' => $this->urlBuilder->getUrl('ghostfrog_shadow/shadows/edit', $shadow),
+                    'label' => __('Edit')],
+                'dashboard' => ['href' => $this->urlBuilder->getUrl('ghostfrog_shadow/dashboard/index', $shadow),
+                    'label' => __('Dashboard')],
+            ];
         }
         return $dataSource;
     }

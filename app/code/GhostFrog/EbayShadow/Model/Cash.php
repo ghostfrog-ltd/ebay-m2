@@ -102,14 +102,6 @@ class Cash
         $this->ensureCapital($potId, $capital, $startDate);
     }
 
-    /** @return list<array{occurred_at: string, amount: string, type: string}> */
-    public function movements(int $potId): array
-    {
-        $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from($this->table(), ['occurred_at', 'amount', 'type'])
-            ->where('pot_id = ?', $potId)->order(['occurred_at ASC', 'movement_id ASC']));
-    }
-
     private function table(): string
     {
         return $this->resource->getTableName(self::TABLE);

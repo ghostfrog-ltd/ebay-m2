@@ -73,10 +73,8 @@ class Report
             'avg_days_to_sell' => $sale['avg_days'] === null ? null : round((float)$sale['avg_days'], 1),
             'realised' => round($profit(['paid_out', 'banked', 'written_off']), 2),
             'banked' => round($profit(['banked', 'written_off']), 2),
-            'missed_profit' => (float)$db->fetchOne($db->select()->from($decisions,
-                [new Expression('COALESCE(SUM(cautious_profit), 0)')])
-                ->where('pot_id = ?', $potId)->where('outcome = ?', 'skipped')->where('reason = ?', 'no_cash')),
-            'missed_count' => (int)$db->fetchOne($db->select()->from($decisions, [new Expression('COUNT(*)')])
+            // Only a count: their profit was worked out before Claude had looked, so a total would mislead.
+            'no_cash' => (int)$db->fetchOne($db->select()->from($decisions, [new Expression('COUNT(*)')])
                 ->where('pot_id = ?', $potId)->where('outcome = ?', 'skipped')->where('reason = ?', 'no_cash')),
             'days_no_cash' => (int)$db->fetchOne($db->select()->from($this->table(Decisions::RUNS),
                 [new Expression('COUNT(DISTINCT DATE(run_at))')])->where('pot_id = ?', $potId)->where('no_cash > 0')),
@@ -99,28 +97,34 @@ class Report
         return $result;
     }
 
-    /** End-of-day cash balance, one point per day from the pot's first movement. @return array<string, float> */
-    public function cashSeries(int $potId): array
+    /**
+     * How far the pot is up or down on its starting money at the end of each day, in percent, from its start to
+     * today. Buying only turns cash into stock, so nothing moves it until a sale pays out or an item is written off.
+     *
+     * @return array<string, float> Y-m-d (UTC) => percent.
+     */
+    public function changeSeries(int $potId): array
     {
-        $series = [];
-        $balance = 0.0;
-        foreach ($this->cash->movements($potId) as $movement) {
-            $balance += (float)$movement['amount'];
-            $series[substr($movement['occurred_at'], 0, 10)] = round($balance, 2);
-        }
-        if ($series === []) {
+        $pot = $this->pots->get($potId);
+        $start = (float)($pot['starting_capital'] ?? 0);
+        if ($start <= 0) {
             return [];
         }
-        $filled = [];
-        $day = strtotime(array_key_first($series) . ' UTC');
-        $last = max(strtotime(array_key_last($series) . ' UTC'), strtotime(gmdate('Y-m-d') . ' UTC'));
-        $value = 0.0;
-        for (; $day <= $last; $day += 86400) {
+        $db = $this->resource->getConnection();
+        $profits = $db->fetchPairs($db->select()->from(['m' => $this->table(Cash::TABLE)],
+            [new Expression('DATE(m.occurred_at)'), new Expression('SUM(s.realised_profit)')])
+            ->join(['s' => $this->table(Sales::TABLE)], "s.item_id = m.item_id AND s.part_key = 'whole'", [])
+            ->where('m.pot_id = ?', $potId)->where('m.type IN (?)', [Cash::PAYOUT_CREDIT, Cash::WRITE_OFF])
+            ->group(new Expression('DATE(m.occurred_at)')));
+        $series = [];
+        $profit = 0.0;
+        $today = strtotime(gmdate('Y-m-d') . ' UTC');
+        for ($day = strtotime(substr((string)$pot['start_date'], 0, 10) . ' UTC'); $day <= $today; $day += 86400) {
             $key = gmdate('Y-m-d', $day);
-            $value = $series[$key] ?? $value;
-            $filled[$key] = $value;
+            $profit += (float)($profits[$key] ?? 0);
+            $series[$key] = round(100 * $profit / $start, 2);
         }
-        return $filled;
+        return $series;
     }
 
     private function table(string $name): string

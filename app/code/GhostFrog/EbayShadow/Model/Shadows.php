@@ -48,12 +48,14 @@ class Shadows
         ], $rows);
     }
 
-    /** @return list<array> Every Shadow, whatever its mode. */
+    /** @return list<array> Every Shadow, whatever its mode, with its pot_name, pot_status and pot_start. */
     public function all(): array
     {
         $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from($this->resource->getTableName(ShadowResource::TABLE))
-            ->order('shadow_id ASC'));
+        return $db->fetchAll($db->select()->from(['s' => $this->resource->getTableName(ShadowResource::TABLE)])
+            ->joinLeft(['p' => $this->resource->getTableName(PotResource::TABLE)], 'p.pot_id = s.pot_id',
+                ['pot_name' => 'name', 'pot_status' => 'status', 'pot_start' => 'start_date'])
+            ->order('s.shadow_id ASC'));
     }
 
     /** The Shadow a pot belongs to, or null when none uses it. */
