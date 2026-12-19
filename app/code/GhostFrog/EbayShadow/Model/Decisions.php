@@ -13,18 +13,23 @@ use GhostFrog\EbayShadow\Model\Engine\Lifecycle;
 use GhostFrog\EbayShadow\Model\Engine\Pricer;
 use GhostFrog\EbayShadow\Model\Engine\Selector;
 use GhostFrog\EbayShadow\Model\Engine\Statistics;
+use GhostFrog\EbayShadow\Model\Review\Allowance;
 use GhostFrog\EbayShadow\Model\Review\Gate;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
 use GhostFrog\EbayShadow\Model\ShadowList\Reader as ShadowList;
 use Magento\Framework\App\ResourceConnection;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * One decision run: for every running pot, evaluate the live auctions that end inside the decision window and
- * (when Buy It Now is on) the live Buy It Now listings core saw in the last hour, place shadow max bids and buys
- * greedily by score, and log every candidate with its outcome and reason. A Buy It Now listing is bought at its
- * asking price.
+ * One decision run: for every Shadow that may trade, evaluate the live auctions that end inside the decision
+ * window and (when its Buy It Now is on) the live Buy It Now listings core saw in the last hour, place shadow max
+ * bids and buys greedily by score, and log every candidate with its outcome and reason. A Buy It Now listing is
+ * bought at its asking price.
+ *
+ * The Shadows run one after another with their own settings and pot, and none knows what another decided: two may
+ * go for the same listing. Only Claude's answers are shared, as they are about the listing.
  *
  * Each pot and listing has one decision row. A skipped candidate is re-evaluated on later runs until its
  * auction ends, and its row keeps the latest evaluation. A bought decision is final. The reservation for a
@@ -58,7 +63,7 @@ class Decisions
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Settings $settings,
-        private readonly Pots $pots,
+        private readonly Shadows $shadows,
         private readonly Cash $cash,
         private readonly AuctionCandidatesInterface $candidates,
         private readonly SoldComparablesInterface $comparables,
@@ -66,60 +71,107 @@ class Decisions
         private readonly Alerts $alerts,
         private readonly Reviewer $reviewer,
         private readonly ReviewSettings $review,
-        private readonly ShadowList $list
+        private readonly ShadowList $list,
+        private readonly LoggerInterface $logger
     ) {
     }
 
-    /** @return array<int, array{candidates: int, bought: int, no_cash: int, free_cash: float}> Per pot. */
-    public function run(?int $potId = null, ?int $now = null): array
+    /**
+     * Runs every Shadow that may trade, or only $shadowId. One failing does not stop the rest; the first failure
+     * is thrown at the end so the job still shows it.
+     *
+     * @return array<int, array{candidates: int, bought: int, no_cash: int, free_cash: float}> Per Shadow.
+     */
+    public function run(?int $shadowId = null, ?int $now = null): array
     {
         if (!$this->settings->isActive()) {
             return [];
         }
-        $now ??= time();
-        $nowUtc = gmdate('Y-m-d H:i:s', $now);
         $this->salesCache = [];
-        $global = $this->settings->resolve();
-        $listings = $this->listingsBetween($nowUtc,
-            gmdate('Y-m-d H:i:s', $now + $global['general/decision_window_minutes'] * 60));
-        if ($global['general/buy_now']) {
-            $listings += $this->candidates->allBuyNowSeenSince(
-                gmdate('Y-m-d H:i:s', $now - self::BUY_NOW_SEEN_MINUTES * 60));
-        }
+        $shadows = $this->shadows->active(gmdate('Y-m-d H:i:s', $now ?? time()));
+        $shares = $this->questionShares($shadows);
 
         $summary = [];
-        foreach ($this->pots->running($nowUtc, $potId) as $pot) {
-            $summary[(int)$pot['pot_id']] = $this->runPot($pot, $listings, $now);
+        $failure = null;
+        foreach ($shadows as $shadow) {
+            $id = $shadow['shadow_id'];
+            if ($shadowId !== null && $id !== $shadowId) {
+                continue;
+            }
+            try {
+                // Claude can take minutes over one Shadow's picks, so the next starts from the time and prices now.
+                $summary[$id] = $this->runShadow($shadow, $shares[$id], $now ?? time());
+            } catch (Throwable $error) {
+                $this->logger->error('GhostFrog Shadow decision run failed for {shadow}: {message}',
+                    ['shadow' => $shadow['name'], 'message' => $error->getMessage()]);
+                $failure ??= $error;
+            }
+        }
+        if ($failure !== null) {
+            throw $failure;
         }
         return $summary;
     }
 
-    /** The Shadow List's auctions in the window when it is on, else those in core's Opportunities index. */
-    private function listingsBetween(string $fromUtc, string $untilUtc): array
+    /**
+     * @param list<array> $shadows From Shadows::active().
+     * @return array<int, int> Shadow ID => Claude's questions per day.
+     */
+    private function questionShares(array $shadows): array
+    {
+        $limits = [];
+        foreach ($shadows as $shadow) {
+            $own = $shadow['settings']['claude/daily_limit'] ?? null;
+            $limits[$shadow['shadow_id']] = is_numeric($own) ? (int)$own : null;
+        }
+        return Allowance::shares($this->review->dailyLimit(), $limits);
+    }
+
+    /** New questions a Shadow may ask now. Each costs API credit, so they are limited over any 24 hours. */
+    private function questionsLeft(int $shadowId, int $share, int $now): int
+    {
+        $since = $now - 86400;
+        return Allowance::left($this->review->dailyLimit(), $this->reviewer->askedSince($since), $share,
+            $this->reviewer->askedSince($since, $shadowId));
+    }
+
+    /** The listings one Shadow looks at: auctions ending in the window and, when it takes them, Buy It Now ones. */
+    private function listings(int $shadowId, array $settings, int $now): array
+    {
+        $listings = $this->listingsBetween($shadowId, gmdate('Y-m-d H:i:s', $now),
+            gmdate('Y-m-d H:i:s', $now + $settings['general/decision_window_minutes'] * 60));
+        if ($settings['general/buy_now']) {
+            $listings += $this->candidates->allBuyNowSeenSince(
+                gmdate('Y-m-d H:i:s', $now - self::BUY_NOW_SEEN_MINUTES * 60));
+        }
+        return $listings;
+    }
+
+    /** The Shadow's own list in the window when the Shadow List is on, else core's Opportunities index. */
+    private function listingsBetween(int $shadowId, string $fromUtc, string $untilUtc): array
     {
         if (!$this->settings->listEnabled()) {
             return $this->candidates->endingBetween($fromUtc, $untilUtc);
         }
-        $ids = array_flip($this->list->idsEndingBetween($fromUtc, $untilUtc));
+        $ids = array_flip($this->list->idsEndingBetween($shadowId, $fromUtc, $untilUtc));
         return $ids === [] ? [] : array_intersect_key($this->candidates->allEndingBetween($fromUtc, $untilUtc), $ids);
     }
 
-    private function runPot(array $pot, array $listings, int $now): array
+    /** @param array $shadow A row from Shadows::active(). */
+    private function runShadow(array $shadow, int $questionShare, int $now): array
     {
-        $potId = (int)$pot['pot_id'];
-        $start = (float)$pot['starting_capital'];
-        $this->cash->ensureCapital($potId, $start, (string)$pot['start_date']);
+        $shadowId = $shadow['shadow_id'];
+        $potId = $shadow['pot_id'];
+        $start = $shadow['starting_capital'];
+        $this->cash->ensureCapital($potId, $start, $shadow['start_date']);
         // Limits follow what the pot is worth now, so it grows with profits and shrinks with losses.
         $capital = $this->cash->potValue($potId);
-        $settings = $this->settings->resolve($pot['overrides'] ?? null);
-        $mustAgree = $this->review->mustAgree();
-        $settings['claude/must_agree'] = $mustAgree;
-        $settings['claude/repairs'] = $this->review->repairsEnabled();
-        $settings['claude/repair_buffer'] = $this->review->repairBuffer();
-        $snapshot = $settings + ['pot/pot_id' => $potId, 'pot/starting_capital' => $start, 'pot/value' => $capital,
-            'pot/name' => (string)$pot['name'], 'claude/must_agree' => $mustAgree,
-            'claude/bid_without_answer' => $mustAgree && $this->review->bidWithoutAnswer(),
-            'claude/use_claude_bid' => $mustAgree && $this->review->useClaudeBid()];
+        $settings = $this->review->apply($this->settings->resolve($shadow['settings']));
+        $mustAgree = $settings['claude/must_agree'];
+        $listings = $this->listings($shadowId, $settings, $now);
+        $snapshot = $settings + ['shadow/shadow_id' => $shadowId, 'shadow/name' => $shadow['name'],
+            'pot/pot_id' => $potId, 'pot/starting_capital' => $start, 'pot/value' => $capital,
+            'pot/name' => $shadow['pot_name']];
 
         $db = $this->resource->getConnection();
         $existing = $listings === [] ? [] : $db->fetchAssoc($db->select()
@@ -154,20 +206,20 @@ class Decisions
         // Claude is asked before anything is saved, so a bid it rejects is never placed. A bid it rejects frees
         // its cash for the next best auction, which is then put to Claude in turn.
         $reviews = [];
+        $questionsLeft = $this->questionsLeft($shadowId, $questionShare, $now);
         if ($mustAgree) {
-            // Each new question costs API credit, so Claude is asked at most the daily limit in any 24 hours.
-            $questionsLeft = $this->review->dailyLimit() - $this->reviewer->askedSince($now - 86400);
             $selected = Selector::selectAgreed($passing, $free, $capital, $settings['capital/max_item_percent'],
                 $settings['capital/max_category_percent'], $this->committedByCategory($potId),
                 function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
-                    if ($this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']) === null) {
+                    $earlier = $this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']);
+                    if ($earlier === null) {
                         if ($questionsLeft <= 0) {
                             return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
                                 'result' => ['outcome' => Selector::SKIPPED, 'reason' => self::CLAUDE_LIMIT]];
                         }
                         --$questionsLeft;
                     }
-                    [$choice, $evaluated[$id], $fresh] = $this->askClaude($potId, $listings[$id], $evaluated[$id],
+                    [$choice, $evaluated[$id], $fresh] = $this->askClaude($earlier, $listings[$id], $evaluated[$id],
                         ['outcome' => Selector::BOUGHT, 'reason' => 'bought'], $snapshot, $now);
                     if ($fresh !== null) {
                         $reviews[$id] = $fresh;
@@ -186,12 +238,12 @@ class Decisions
         $db->beginTransaction();
         try {
             $db->insert($this->resource->getTableName(self::RUNS), [
-                'pot_id' => $potId, 'run_at' => gmdate('Y-m-d H:i:s', $now), 'free_cash' => $free,
+                'shadow_id' => $shadowId, 'pot_id' => $potId, 'run_at' => gmdate('Y-m-d H:i:s', $now), 'free_cash' => $free,
             ]);
             $runId = (int)$db->lastInsertId();
             foreach ($evaluated as $id => $evaluation) {
                 $choice = $selected[$id] ?? ['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']];
-                $decisionId = $this->saveDecision($potId, $runId, $listings[$id], $evaluation, $choice, $snapshot,
+                $decisionId = $this->saveDecision($runId, $listings[$id], $evaluation, $choice, $snapshot,
                     $existing[$id] ?? null, $now);
                 if (isset($reviews[$id])) {
                     $this->reviewer->store($decisionId, $reviews[$id]);
@@ -217,12 +269,12 @@ class Decisions
 
         if (!$mustAgree) {
             // The bids are committed, so Claude's second opinion is recorded only; it cannot change them.
-            $this->reviewer->reviewBids($boughtIds, $now);
+            $this->reviewer->reviewBids($boughtIds, $questionsLeft, $now);
         }
 
         if ($settings['alerts/slack_on_buy']) {
             foreach ($bought as $buy) {
-                $this->alerts->buy((string)$pot['name'], $buy);
+                $this->alerts->buy($shadow['name'], $buy);
             }
         }
         return $counts;
@@ -369,6 +421,8 @@ class Decisions
                 'cautious_sell_price' => $pricer->cautiousSellPrice($predicted),
                 'buy_cost_at_expected' => $pricer->buyCost($expected),
                 'sales_in_window' => $recent,
+                // Before any caution, so it is the same for every Shadow and can be put to Claude.
+                'net_at_predicted_resale' => $pricer->saleNet($predicted)['net'],
             ] + $pricer->saleNet($pricer->cautiousSellPrice($predicted)),
         ] + $evaluation;
         $skip = static fn(string $reason): array => ['reason' => $reason] + $evaluation;
@@ -449,18 +503,19 @@ class Decisions
      * Asks Claude about a bid shadow wants to place, or reuses its earlier answer for this listing, and applies
      * the gate: no bid unless Claude also says bid, at the lower of the two max bids or (when set) at Claude's.
      *
-     * @return array{0: array, 1: array, 2: ?array} The choice and evaluation to save, and a new review row to
-     *     store once the decision has its ID (null when an earlier answer was reused).
+     * @param array|null $earlier Reviewer::earlierAnswer() for this listing, from this Shadow or another.
+     * @return array{0: array, 1: array, 2: ?array} The choice and evaluation to save, and a review row to store
+     *     once the decision has its ID (null when the decision already has the answer).
      */
-    private function askClaude(int $potId, array $listing, array $evaluation, array $choice, array $snapshot,
+    private function askClaude(?array $earlier, array $listing, array $evaluation, array $choice, array $snapshot,
         int $now): array
     {
-        $review = $this->reviewer->earlierAnswer($potId, (int)$listing['listing_id'],
-            (string)$listing['model_key']);
+        $review = $earlier;
         $fresh = null;
-        if ($review === null) {
-            $review = $fresh = $this->reviewer->ask(
-                $this->decisionRow($potId, null, $listing, $evaluation, $choice, $snapshot, $now), $now);
+        if ($review === null || (int)$review['pot_id'] !== $snapshot['pot/pot_id']) {
+            $decision = $this->decisionRow(null, $listing, $evaluation, $choice, $snapshot, $now);
+            $review = $fresh = $review === null ? $this->reviewer->ask($decision, $now)
+                : Reviewer::reuse($review, $decision);
         }
         if ($evaluation['repair'] !== null && ($review['status'] ?? null) === Reviewer::OK) {
             if (!(int)$review['fixable']) {
@@ -498,12 +553,12 @@ class Decisions
         return [$choice, $evaluation, $fresh];
     }
 
-    private function saveDecision(int $potId, int $runId, array $listing, array $evaluation, array $choice,
+    private function saveDecision(int $runId, array $listing, array $evaluation, array $choice,
         array $snapshot, ?array $existing, int $now): int
     {
         $db = $this->resource->getConnection();
         $table = $this->resource->getTableName(self::TABLE);
-        $row = $this->decisionRow($potId, $runId, $listing, $evaluation, $choice, $snapshot, $now);
+        $row = $this->decisionRow($runId, $listing, $evaluation, $choice, $snapshot, $now);
         if ($existing === null) {
             $db->insert($table, $row);
             return (int)$db->lastInsertId();
@@ -516,7 +571,7 @@ class Decisions
     }
 
     /** The decision row as stored, also used to ask Claude before it is saved. */
-    private function decisionRow(int $potId, ?int $runId, array $listing, array $evaluation, array $choice,
+    private function decisionRow(?int $runId, array $listing, array $evaluation, array $choice,
         array $snapshot, int $now): array
     {
         $evidence = [
@@ -533,7 +588,8 @@ class Decisions
             'core_flags' => $listing['core_flags'] ?? [],
         ];
         return [
-            'pot_id' => $potId,
+            'shadow_id' => $snapshot['shadow/shadow_id'],
+            'pot_id' => $snapshot['pot/pot_id'],
             'listing_id' => (int)$listing['listing_id'],
             'external_id' => $listing['external_id'],
             'title' => $listing['title'],

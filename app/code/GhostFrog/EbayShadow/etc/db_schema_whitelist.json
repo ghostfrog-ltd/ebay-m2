@@ -47,7 +47,8 @@
             "free_cash": true,
             "candidates": true,
             "bought": true,
-            "no_cash": true
+            "no_cash": true,
+            "shadow_id": true
         },
         "index": {
             "GHOSTFROG_EBAYSHADOW_RUN_POT_ID_RUN_AT": true
@@ -86,11 +87,13 @@
             "decided_at": true,
             "run_id": true,
             "settings_snapshot": true,
-            "evidence": true
+            "evidence": true,
+            "shadow_id": true
         },
         "index": {
             "GHOSTFROG_EBAYSHADOW_DECISION_OUTCOME_REASON": true,
-            "GHOSTFROG_EBAYSHADOW_DECISION_DECIDED_AT": true
+            "GHOSTFROG_EBAYSHADOW_DECISION_DECIDED_AT": true,
+            "GHOSTFROG_EBAYSHADOW_DECISION_SHADOW_ID": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -233,10 +236,13 @@
             "part": true,
             "part_cost": true,
             "repair_days": true,
-            "success_chance": true
+            "success_chance": true,
+            "shadow_id": true,
+            "reused_from": true
         },
         "index": {
-            "GHOSTFROG_EBAYSHADOW_REVIEW_STATUS": true
+            "GHOSTFROG_EBAYSHADOW_REVIEW_STATUS": true,
+            "GHOSTFROG_EBAYSHADOW_REVIEW_LISTING_ID": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -267,13 +273,30 @@
             "roi_percent": true,
             "blocker": true,
             "added_at": true,
-            "updated_at": true
+            "updated_at": true,
+            "shadow_id": true
         },
         "index": {
             "GHOSTFROG_EBAYSHADOW_LIST_END_TIME": true
         },
         "constraint": {
             "PRIMARY": true
+        }
+    },
+    "ghostfrog_ebayshadow_shadow": {
+        "column": {
+            "shadow_id": true,
+            "name": true,
+            "mode": true,
+            "pot_id": true,
+            "settings": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_EBAYSHADOW_SHADOW_POT_ID": true,
+            "FK_9C0339C8D3ED3446168736F8F7E0C033": true
         }
     }
 }

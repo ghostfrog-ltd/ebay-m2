@@ -40,7 +40,7 @@ class BuyCollection extends SearchResult
     protected function _initSelect()
     {
         $this->getSelect()->from(['main_table' => $this->getMainTable()], [
-            'decision_id', 'pot_id', 'listing_id', 'external_id', 'title', 'url', 'category', 'sale_type',
+            'decision_id', 'shadow_id', 'pot_id', 'listing_id', 'external_id', 'title', 'url', 'category', 'sale_type',
             'model_key', 'condition_grade', 'grade_confidence', 'comp_count', 'current_price', 'expected_price',
             'max_bid', 'predicted_resale', 'cautious_profit', 'roi_percent', 'cycle_days', 'score', 'outcome',
             'reason', 'evaluations', 'auction_end_at', 'decided_at',
@@ -54,6 +54,7 @@ class BuyCollection extends SearchResult
         $this->getSelect()->columns(['predicted_finishing_price' => $finish]);
         $this->addFilterToMap('predicted_finishing_price', $finish);
         $this->addFilterToMap('decision_id', 'main_table.decision_id');
+        $this->addFilterToMap('shadow_id', 'main_table.shadow_id');
         $this->addFilterToMap('pot_id', 'main_table.pot_id');
         $this->addFilterToMap('listing_id', 'main_table.listing_id');
         $this->addFilterToMap('stage', 'i.stage');

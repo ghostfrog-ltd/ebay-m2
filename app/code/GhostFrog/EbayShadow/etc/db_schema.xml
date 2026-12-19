@@ -11,7 +11,6 @@
         <column xsi:type="decimal" name="starting_capital" nullable="false" precision="12" scale="2" comment="Starting capital in GBP"/>
         <column xsi:type="datetime" name="start_date" nullable="false" on_update="false" comment="Start date in UTC"/>
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="running" comment="running, paused or closed"/>
-        <column xsi:type="json" name="overrides" nullable="true" comment="Setting overrides; a missing key uses the config default"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
         <column xsi:type="timestamp" name="updated_at" nullable="false" on_update="true" default="CURRENT_TIMESTAMP" comment="Updated at"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
@@ -20,6 +19,26 @@
         <index referenceId="GHOSTFROG_EBAYSHADOW_POT_STATUS" indexType="btree">
             <column name="status"/>
         </index>
+    </table>
+
+    <table name="ghostfrog_ebayshadow_shadow" resource="default" engine="innodb"
+           comment="Independent shadow traders, each with its own pot and settings">
+        <column xsi:type="int" name="shadow_id" unsigned="true" nullable="false" identity="true" comment="Shadow ID"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Name"/>
+        <column xsi:type="varchar" name="mode" nullable="false" length="16" default="off" comment="off or shadow (simulated)"/>
+        <column xsi:type="int" name="pot_id" unsigned="true" nullable="true" comment="The pot it spends; no two share one"/>
+        <column xsi:type="json" name="settings" nullable="true" comment="Settings it changes; a missing key uses the main setting"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" on_update="true" default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="shadow_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_EBAYSHADOW_SHADOW_POT_ID">
+            <column name="pot_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_EBAYSHADOW_SHADOW_POT_ID_POT_POT_ID"
+                    table="ghostfrog_ebayshadow_shadow" column="pot_id"
+                    referenceTable="ghostfrog_ebayshadow_pot" referenceColumn="pot_id" onDelete="SET NULL"/>
     </table>
 
     <table name="ghostfrog_ebayshadow_cash_movement" resource="default" engine="innodb"
@@ -54,6 +73,7 @@
 
     <table name="ghostfrog_ebayshadow_run" resource="default" engine="innodb" comment="Decision runs per pot">
         <column xsi:type="bigint" name="run_id" unsigned="true" nullable="false" identity="true" comment="Run ID"/>
+        <column xsi:type="int" name="shadow_id" unsigned="true" nullable="true" comment="The Shadow that ran"/>
         <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
         <column xsi:type="datetime" name="run_at" nullable="false" on_update="false" comment="Run time in UTC"/>
         <column xsi:type="decimal" name="free_cash" nullable="false" precision="12" scale="2" comment="Free cash before buying"/>
@@ -75,6 +95,7 @@
     <table name="ghostfrog_ebayshadow_decision" resource="default" engine="innodb"
            comment="One buy decision per pot and listing, with its evidence and settings snapshot">
         <column xsi:type="bigint" name="decision_id" unsigned="true" nullable="false" identity="true" comment="Decision ID"/>
+        <column xsi:type="int" name="shadow_id" unsigned="true" nullable="true" comment="The Shadow that decided; the latest one while skipped"/>
         <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
         <column xsi:type="varchar" name="external_id" nullable="false" length="255" comment="eBay item ID"/>
@@ -118,6 +139,9 @@
         </index>
         <index referenceId="GHOSTFROG_EBAYSHADOW_DECISION_DECIDED_AT" indexType="btree">
             <column name="decided_at"/>
+        </index>
+        <index referenceId="GHOSTFROG_EBAYSHADOW_DECISION_SHADOW_ID" indexType="btree">
+            <column name="shadow_id"/>
         </index>
     </table>
 
@@ -241,6 +265,7 @@
     <table name="ghostfrog_ebayshadow_review" resource="default" engine="innodb"
            comment="Claude's second opinion on a shadow buy or near miss, stored for grading later">
         <column xsi:type="bigint" name="review_id" unsigned="true" nullable="false" identity="true" comment="Review ID"/>
+        <column xsi:type="int" name="shadow_id" unsigned="true" nullable="true" comment="The Shadow the answer was for"/>
         <column xsi:type="bigint" name="decision_id" unsigned="true" nullable="false" comment="Decision ID"/>
         <column xsi:type="int" name="pot_id" unsigned="true" nullable="false" comment="Pot ID"/>
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="GhostFrog_Ebay listing ID"/>
@@ -271,6 +296,7 @@
         <column xsi:type="int" name="output_tokens" nullable="true" comment="Output tokens"/>
         <column xsi:type="varchar" name="error" nullable="true" length="255" comment="Last error"/>
         <column xsi:type="int" name="attempts" nullable="false" default="1" comment="Attempts"/>
+        <column xsi:type="bigint" name="reused_from" unsigned="true" nullable="true" comment="The review this answer was copied from; null when Claude was asked"/>
         <column xsi:type="datetime" name="reviewed_at" nullable="false" on_update="false" comment="Reviewed at UTC"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="review_id"/>
@@ -285,9 +311,13 @@
         <index referenceId="GHOSTFROG_EBAYSHADOW_REVIEW_STATUS" indexType="btree">
             <column name="status"/>
         </index>
+        <index referenceId="GHOSTFROG_EBAYSHADOW_REVIEW_LISTING_ID" indexType="btree">
+            <column name="listing_id"/>
+        </index>
     </table>
     <table name="ghostfrog_ebayshadow_list" resource="default" engine="innodb"
-           comment="Shadow List: auctions ending soon that make enough profit, rebuilt every decision run">
+           comment="Shadow List: auctions ending soon that make enough profit, per Shadow, rebuilt every decision run">
+        <column xsi:type="int" name="shadow_id" unsigned="true" nullable="false" comment="The Shadow whose list this is"/>
         <column xsi:type="bigint" name="listing_id" nullable="false" comment="Core listing ID"/>
         <column xsi:type="varchar" name="external_id" nullable="false" length="64" comment="eBay item ID"/>
         <column xsi:type="varchar" name="title" nullable="false" length="255" comment="Listing title"/>
@@ -310,6 +340,7 @@
         <column xsi:type="datetime" name="added_at" nullable="false" on_update="false" comment="First listed UTC"/>
         <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last rebuilt UTC"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="shadow_id"/>
             <column name="listing_id"/>
         </constraint>
         <index referenceId="GHOSTFROG_EBAYSHADOW_LIST_END_TIME" indexType="btree">

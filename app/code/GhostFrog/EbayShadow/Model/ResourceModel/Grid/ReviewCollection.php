@@ -6,13 +6,16 @@ namespace GhostFrog\EbayShadow\Model\ResourceModel\Grid;
 
 use Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult;
 
-/** Claude Reviews: one row per question asked when shadow bid, with Claude's answer and how the buy went. */
+/**
+ * Claude Reviews: Claude's answer for each bid a Shadow wanted to place, and how the buy went. An answer two
+ * Shadows used has a row for each; only the one that asked has tokens.
+ */
 class ReviewCollection extends SearchResult
 {
     protected function _initSelect()
     {
         $this->getSelect()->from(['main_table' => $this->getMainTable()], [
-            'review_id', 'decision_id', 'pot_id', 'listing_id', 'status', 'verdict', 'price_at_review',
+            'review_id', 'shadow_id', 'decision_id', 'pot_id', 'listing_id', 'status', 'verdict', 'price_at_review',
             'shadow_max_bid', 'claude_max_bid', 'shadow_resale', 'claude_resale', 'confidence', 'reason',
             'red_flags', 'model', 'input_tokens', 'output_tokens', 'error', 'reviewed_at', 'repair', 'fixable',
             'fault', 'part', 'part_cost', 'repair_days', 'success_chance',
@@ -23,7 +26,7 @@ class ReviewCollection extends SearchResult
                 ['stage', 'price_paid', 'final_price'])
             ->joinLeft(['s' => $this->getTable('ghostfrog_ebayshadow_sale')],
                 "s.item_id = i.item_id AND s.part_key = 'whole'", ['realised_profit']);
-        foreach (['review_id', 'decision_id', 'pot_id', 'status', 'verdict', 'shadow_max_bid', 'claude_max_bid',
+        foreach (['review_id', 'shadow_id', 'decision_id', 'pot_id', 'status', 'verdict', 'shadow_max_bid', 'claude_max_bid',
             'shadow_resale', 'claude_resale', 'confidence', 'reason', 'red_flags', 'model', 'reviewed_at', 'repair',
             'fixable', 'fault', 'part', 'part_cost'] as $field) {
             $this->addFilterToMap($field, 'main_table.' . $field);

@@ -103,7 +103,7 @@ class Advance
             });
         }
         if ($missing !== []) {
-            $counts['price_requested'] = $this->finalPrices->request($missing);
+            $counts['price_requested'] = $this->finalPrices->request(array_values(array_unique($missing)));
         }
     }
 

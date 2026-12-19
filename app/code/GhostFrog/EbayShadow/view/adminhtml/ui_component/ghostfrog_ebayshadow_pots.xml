@@ -127,9 +127,9 @@
                 <label translate="true">Start</label>
             </settings>
         </column>
-        <column name="overrides" sortOrder="80">
+        <column name="shadow_name" sortOrder="80">
             <settings>
-                <label translate="true">Overrides</label>
+                <label translate="true">Used By</label>
             </settings>
         </column>
         <actionsColumn name="actions" class="GhostFrog\EbayShadow\Ui\Component\Column\PotActions" sortOrder="900">

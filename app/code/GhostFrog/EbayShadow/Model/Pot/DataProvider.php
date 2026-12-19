@@ -27,13 +27,7 @@ class DataProvider extends AbstractDataProvider
     {
         $data = [];
         foreach ($this->collection->getItems() as $pot) {
-            $row = $pot->getData();
-            $overrides = json_decode((string)($row['overrides'] ?? ''), true);
-            $row['overrides'] = [];
-            foreach (is_array($overrides) ? $overrides : [] as $key => $value) {
-                $row['overrides'][str_replace('/', '__', $key)] = is_array($value) ? '' : (string)$value;
-            }
-            $data[$pot->getId()] = $row;
+            $data[$pot->getId()] = $pot->getData();
         }
         if ($data === []) {
             // Defaults for a new pot.

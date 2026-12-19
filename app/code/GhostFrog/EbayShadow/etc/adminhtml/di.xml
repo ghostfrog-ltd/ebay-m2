@@ -8,6 +8,7 @@
                 <item name="ghostfrog_ebayshadow_sells_data_source" xsi:type="string">GhostFrog\EbayShadow\Model\ResourceModel\Grid\SellCollection</item>
                 <item name="ghostfrog_ebayshadow_reviews_data_source" xsi:type="string">GhostFrog\EbayShadow\Model\ResourceModel\Grid\ReviewCollection</item>
                 <item name="ghostfrog_ebayshadow_list_data_source" xsi:type="string">GhostFrog\EbayShadow\Model\ResourceModel\Grid\ListCollection</item>
+                <item name="ghostfrog_ebayshadow_shadows_data_source" xsi:type="string">GhostFrog\EbayShadow\Model\ResourceModel\Grid\ShadowCollection</item>
                 <item name="ghostfrog_ebayshadow_pots_data_source" xsi:type="string">GhostFrog\EbayShadow\Model\ResourceModel\Grid\PotCollection</item>
             </argument>
         </arguments>
@@ -33,7 +34,13 @@
     <type name="GhostFrog\EbayShadow\Model\ResourceModel\Grid\ListCollection">
         <arguments>
             <argument name="mainTable" xsi:type="string">ghostfrog_ebayshadow_list</argument>
-            <argument name="identifierName" xsi:type="string">listing_id</argument>
+            <argument name="identifierName" xsi:type="string">row_id</argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\EbayShadow\Model\ResourceModel\Grid\ShadowCollection">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">ghostfrog_ebayshadow_shadow</argument>
+            <argument name="identifierName" xsi:type="string">shadow_id</argument>
         </arguments>
     </type>
     <type name="GhostFrog\EbayShadow\Model\ResourceModel\Grid\PotCollection">

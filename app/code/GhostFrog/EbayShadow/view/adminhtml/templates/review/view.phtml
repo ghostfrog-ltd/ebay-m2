@@ -30,7 +30,10 @@ $system = $block->systemPrompt($review);
     .gfs-view .gfs-note { background: #fffbe5; border: 1px solid #e8d48b; padding: .6rem 1rem; margin-bottom: 1.5rem; }
 </style>
 <div class="gfs-view">
-    <p class="gfs-note"><?= $escaper->escapeHtml(__('Watch only. Claude\'s answer is recorded and never changes what shadow bids.')) ?></p>
+    <p class="gfs-note"><?= $escaper->escapeHtml(__('Simulated. When Claude must agree, a Shadow bids only if Claude says bid.')) ?>
+        <?php if ($review['reused_from'] !== null): ?>
+            <?= $escaper->escapeHtml(__('This answer was reused from review %1, so it cost nothing.', $review['reused_from'])) ?>
+        <?php endif; ?></p>
     <h2><?= $escaper->escapeHtml($review['title']) ?>
         <?php if ($url !== null): ?>
             <a href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">(<?= $escaper->escapeHtml(__('eBay')) ?>)</a>

@@ -13,15 +13,15 @@ class Alerts
     {
     }
 
-    public function buy(string $pot, array $buy): void
+    public function buy(string $shadow, array $buy): void
     {
         if (!$this->slack->available()) {
             return;
         }
         $buyNow = ($buy['sale_type'] ?? 'auction') === 'bin';
         $this->slack->sendText(implode("\n", [
-            $buyNow ? sprintf('[SHADOW, simulated, no real buy] %s bought it now', $pot)
-                : sprintf('[SHADOW, simulated, no real bid] %s placed a max bid', $pot),
+            $buyNow ? sprintf('[SHADOW, simulated, no real buy] %s bought it now', $shadow)
+                : sprintf('[SHADOW, simulated, no real bid] %s placed a max bid', $shadow),
             (string)$buy['title'],
             $buyNow ? sprintf('Buy It Now £%.2f', $buy['max_bid'])
                 : sprintf('Max bid £%.2f, current £%.2f, ends %s UTC', $buy['max_bid'], $buy['price_current'], $buy['end_time']),

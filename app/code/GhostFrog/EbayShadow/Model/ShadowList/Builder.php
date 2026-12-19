@@ -9,16 +9,16 @@ use GhostFrog\Ebay\Api\PriceWatchInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Cash;
 use GhostFrog\EbayShadow\Model\Decisions;
-use GhostFrog\EbayShadow\Model\Pots;
 use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
+use GhostFrog\EbayShadow\Model\Shadows;
 use Magento\Framework\App\ResourceConnection;
 use Throwable;
 
 /**
- * Builds the Shadow List: every live auction ending within the list window that makes at least the list's
- * minimum profit and ROI at its current price, valued by shadow from past sales of the same model and grade.
- * Each row also records what, if anything, stops shadow bidding on it now. The listings are handed to core's
- * price refresh so their prices are checked in the last hour, like an opportunity.
+ * Builds the Shadow List: for each Shadow that may trade, every live auction ending within the list window that
+ * makes at least the list's minimum profit and ROI at its current price, valued with that Shadow's own settings
+ * and pot. Each row also records what, if anything, stops the Shadow bidding on it now. The listings on any list
+ * are handed to core's price refresh so their prices are checked in the last hour, like an opportunity.
  */
 class Builder
 {
@@ -28,7 +28,7 @@ class Builder
         private readonly ResourceConnection $resource,
         private readonly Settings $settings,
         private readonly ReviewSettings $review,
-        private readonly Pots $pots,
+        private readonly Shadows $shadows,
         private readonly AuctionCandidatesInterface $candidates,
         private readonly Decisions $decisions,
         private readonly PriceWatchInterface $watch,
@@ -36,34 +36,43 @@ class Builder
     ) {
     }
 
-    /** @return array{scanned: int, listed: int} */
+    /** @return array{scanned: int, listed: array<int, int>} Listed is per Shadow ID. */
     public function run(?int $now = null): array
     {
-        $db = $this->resource->getConnection();
-        $table = $this->resource->getTableName(Reader::TABLE);
-        if (!$this->settings->isActive() || !$this->settings->listEnabled()) {
-            $db->delete($table);
-            $this->watch->replace([]);
-            return ['scanned' => 0, 'listed' => 0];
-        }
         $now ??= time();
         $nowUtc = gmdate('Y-m-d H:i:s', $now);
-        $settings = $this->settings->resolve();
-        $settings['claude/must_agree'] = $this->review->mustAgree();
-        $settings['claude/repairs'] = $this->review->repairsEnabled();
-        $settings['claude/repair_buffer'] = $this->review->repairBuffer();
-        $pot = $this->pots->running($nowUtc)[0] ?? null;
-        $capital = $settings['capital/default_capital'];
-        if ($pot !== null) {
-            $this->cash->ensureCapital((int)$pot['pot_id'], (float)$pot['starting_capital'], (string)$pot['start_date']);
-            $capital = $this->cash->potValue((int)$pot['pot_id']);
+        $shadows = $this->settings->isActive() && $this->settings->listEnabled()
+            ? $this->shadows->active($nowUtc) : [];
+        if ($shadows === []) {
+            $this->resource->getConnection()->delete($this->resource->getTableName(Reader::TABLE));
+            $this->watch->replace([]);
+            return ['scanned' => 0, 'listed' => []];
         }
-        $minProfit = $this->settings->listMinProfit();
-        $minRoi = $this->settings->listMinRoiPercent();
 
         $listings = $this->candidates->allEndingBetween($nowUtc,
             gmdate('Y-m-d H:i:s', $now + $this->settings->listWindowMinutes() * 60));
         $this->decisions->clearCache();
+        $rows = [];
+        foreach ($shadows as $shadow) {
+            $rows[$shadow['shadow_id']] = $this->rows($shadow, $listings, $now);
+        }
+        $this->save($rows);
+        $this->watch->replace(array_values(array_unique(
+            array_merge(...array_map(static fn(array $own): array => array_column($own, 'listing_id'), array_values($rows)))
+        )));
+        return ['scanned' => count($listings), 'listed' => array_map('count', $rows)];
+    }
+
+    /** @return list<array> One Shadow's list. */
+    private function rows(array $shadow, array $listings, int $now): array
+    {
+        $nowUtc = gmdate('Y-m-d H:i:s', $now);
+        $settings = $this->review->apply($this->settings->resolve($shadow['settings']));
+        $this->cash->ensureCapital($shadow['pot_id'], $shadow['starting_capital'], $shadow['start_date']);
+        $capital = $this->cash->potValue($shadow['pot_id']);
+        // A Shadow that settles for less than the list asks still gets to see what it would bid on.
+        $minProfit = min($this->settings->listMinProfit(), $settings['capital/min_cautious_profit']);
+        $minRoi = min($this->settings->listMinRoiPercent(), $settings['capital/min_roi_percent']);
 
         $priceCheckFrom = $now + max(3600, $settings['general/decision_window_minutes'] * 60);
         $rows = [];
@@ -80,6 +89,7 @@ class Builder
                 $blocker = self::AWAITING_PRICE_CHECK;
             }
             $rows[] = [
+                'shadow_id' => $shadow['shadow_id'],
                 'listing_id' => (int)$id,
                 'external_id' => (string)$listing['external_id'],
                 'title' => (string)$listing['title'],
@@ -103,22 +113,31 @@ class Builder
                 'updated_at' => $nowUtc,
             ];
         }
+        return $rows;
+    }
 
-        $ids = array_column($rows, 'listing_id');
+    /** @param array<int, list<array>> $lists Shadow ID => its rows. Replaces every list, in one go. */
+    private function save(array $lists): void
+    {
+        $db = $this->resource->getConnection();
+        $table = $this->resource->getTableName(Reader::TABLE);
         $db->beginTransaction();
         try {
-            $db->delete($table, $ids === [] ? '' : ['listing_id NOT IN (?)' => $ids]);
-            if ($rows !== []) {
-                // added_at is left out so a listing keeps the time it first joined the list.
-                $db->insertOnDuplicate($table, $rows,
-                    array_keys(array_diff_key($rows[0], ['listing_id' => 0, 'added_at' => 0])));
+            $db->delete($table, ['shadow_id NOT IN (?)' => array_keys($lists)]);
+            foreach ($lists as $shadowId => $rows) {
+                $ids = array_column($rows, 'listing_id');
+                $db->delete($table, ['shadow_id = ?' => $shadowId]
+                    + ($ids === [] ? [] : ['listing_id NOT IN (?)' => $ids]));
+                if ($rows !== []) {
+                    // added_at is left out so a listing keeps the time it first joined the list.
+                    $db->insertOnDuplicate($table, $rows, array_keys(array_diff_key($rows[0],
+                        ['shadow_id' => 0, 'listing_id' => 0, 'added_at' => 0])));
+                }
             }
             $db->commit();
         } catch (Throwable $error) {
             $db->rollBack();
             throw $error;
         }
-        $this->watch->replace($ids);
-        return ['scanned' => count($listings), 'listed' => count($rows)];
     }
 }

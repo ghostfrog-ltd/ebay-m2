@@ -29,7 +29,7 @@ $pct = static fn(?float $value): string => $value === null ? '-' : number_format
     <h2><?= $e(__('Compare pots')) ?></h2>
     <table>
         <thead><tr>
-            <th><?= $e(__('Pot')) ?></th><th><?= $e(__('Status')) ?></th><th class="num"><?= $e(__('Capital')) ?></th>
+            <th><?= $e(__('Pot')) ?></th><th><?= $e(__('Shadow')) ?></th><th><?= $e(__('Status')) ?></th><th class="num"><?= $e(__('Capital')) ?></th>
             <th class="num"><?= $e(__('Worth now')) ?></th>
             <th class="num"><?= $e(__('Cash')) ?></th><th class="num"><?= $e(__('Tied up')) ?></th>
             <th class="num"><?= $e(__('Won / bids')) ?></th><th class="num"><?= $e(__('Sold')) ?></th>
@@ -42,6 +42,7 @@ $pct = static fn(?float $value): string => $value === null ? '-' : number_format
         <?php foreach ($pots as $row): $s = $report->summary((int)$row['pot_id']); ?>
             <tr>
                 <td><a href="<?= $escaper->escapeUrl($block->potUrl((int)$row['pot_id'])) ?>"><?= $e($row['name']) ?></a></td>
+                <td><?= $e($row['shadow_name'] ?? __('None')) ?></td>
                 <td><?= $e($row['status']) ?></td>
                 <td class="num"><?= $e($block->money($s['starting_capital'])) ?></td>
                 <td class="num"><?= $e($block->money($s['value'])) ?></td>

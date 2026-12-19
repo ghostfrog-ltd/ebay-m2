@@ -20,7 +20,7 @@ class CreatePot extends Command
     protected function configure(): void
     {
         $this->setName('ghostfrog:shadow:pot:create')
-            ->setDescription('Create a running shadow pot of simulated capital')
+            ->setDescription('Create a running pot of simulated capital; it trades once a Shadow uses it')
             ->addArgument('name', InputArgument::REQUIRED)
             ->addArgument('capital', InputArgument::REQUIRED, 'Starting capital in GBP');
     }
@@ -33,7 +33,7 @@ class CreatePot extends Command
             return self::FAILURE;
         }
         $id = $this->pots->create((string)$input->getArgument('name'), $capital, gmdate('Y-m-d H:i:s'));
-        $output->writeln("Created pot $id.");
+        $output->writeln("Created pot $id. Choose it for a Shadow under Shadow Trading > Shadows.");
         return self::SUCCESS;
     }
 }

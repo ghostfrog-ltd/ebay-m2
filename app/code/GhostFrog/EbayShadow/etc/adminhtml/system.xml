@@ -8,9 +8,10 @@
             <resource>GhostFrog_EbayShadow::config</resource>
             <group id="general" translate="label" sortOrder="10" showInDefault="1">
                 <label>General</label>
+                <comment>These are the main settings. Every Shadow follows them except where it sets its own, under Shadow Trading > Shadows.</comment>
                 <field id="mode" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Mode</label>
-                    <comment>Off stops all shadow jobs. Shadow simulates buying and selling and never bids, offers or buys on eBay. There is no live mode in this build.</comment>
+                    <comment>The main switch: Off stops every Shadow. Each also has its own mode. Shadow simulates buying and selling and never bids, offers or buys on eBay. There is no live mode in this build.</comment>
                     <source_model>GhostFrog\EbayShadow\Model\Config\Source\Mode</source_model>
                 </field>
                 <field id="categories" translate="label comment" type="multiselect" sortOrder="20" showInDefault="1">
@@ -35,7 +36,7 @@
             </group>
             <group id="list" translate="label comment" sortOrder="15" showInDefault="1">
                 <label>Shadow List</label>
-                <comment>Shadow's own list of auctions to look at: every auction ending soon that makes enough profit on its past sales at the current price. See Shadow Trading > Shadow List.</comment>
+                <comment>Each Shadow's own list of auctions to look at: every auction ending soon that makes enough profit on its past sales at the current price. See Shadow Trading > Shadow List.</comment>
                 <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Shadow Picks From the Shadow List</label>
                     <comment>Yes: shadow decides on the Shadow List. No: only on auctions in the main Opportunities list (the main site's profit target).</comment>
@@ -48,7 +49,7 @@
                 </field>
                 <field id="min_profit" translate="label comment" type="text" sortOrder="30" showInDefault="1">
                     <label>Min Profit (GBP)</label>
-                    <comment>Shadow's cautious profit at the current price, from past sales of the same model and grade, after all costs.</comment>
+                    <comment>The cautious profit at the current price, from past sales of the same model and grade, after all costs. A Shadow whose own minimum is lower uses that instead.</comment>
                     <validate>required-entry validate-number</validate>
                 </field>
                 <field id="min_roi_percent" translate="label" type="text" sortOrder="40" showInDefault="1">
@@ -283,7 +284,7 @@
                 </field>
                 <field id="daily_limit" translate="label comment" type="text" sortOrder="80" showInDefault="1">
                     <label>Questions per Day</label>
-                    <comment>The most new questions Claude is asked in any 24 hours, to keep within your API credit (each costs roughly 5-10p). Once reached, shadow skips new picks (reason: Claude's daily limit) until the oldest question is a day old. Earlier answers are reused without a new question.</comment>
+                    <comment>The most new questions Claude is asked in any 24 hours by all Shadows together, to keep within your API credit (each costs roughly 5-10p). Shared equally between the Shadows that are trading, unless one sets its own number. Once reached, a Shadow skips new picks (reason: Claude's daily limit) until the oldest question is a day old. Earlier answers, from any Shadow, are reused without a new question.</comment>
                 </field>
             </group>
         </section>

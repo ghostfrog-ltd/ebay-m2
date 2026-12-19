@@ -1,0 +1,134 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_ebayshadow_shadows.ghostfrog_ebayshadow_shadows_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="add">
+                <url path="*/*/new"/>
+                <class>primary</class>
+                <label translate="true">Add Shadow</label>
+            </button>
+        </buttons>
+        <spinner>ghostfrog_ebayshadow_shadows_columns</spinner>
+        <deps>
+            <dep>ghostfrog_ebayshadow_shadows.ghostfrog_ebayshadow_shadows_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_ebayshadow_shadows_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">shadow_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_EbayShadow::shadows</aclResource>
+        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="ghostfrog_ebayshadow_shadows_data_source">
+            <settings>
+                <requestFieldName>shadow_id</requestFieldName>
+                <primaryFieldName>shadow_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filterSearch name="fulltext"/>
+        <filters name="listing_filters"/>
+        <massaction name="listing_massaction">
+            <action name="mode">
+                <settings>
+                    <type>mode</type>
+                    <label translate="true">Change Mode</label>
+                    <actions>
+                        <action name="shadow">
+                            <type>shadow</type>
+                            <label translate="true">Simulated</label>
+                            <url path="ghostfrog_shadow/shadows/massMode">
+                                <param name="mode">shadow</param>
+                            </url>
+                        </action>
+                        <action name="off">
+                            <type>off</type>
+                            <label translate="true">Off</label>
+                            <url path="ghostfrog_shadow/shadows/massMode">
+                                <param name="mode">off</param>
+                            </url>
+                        </action>
+                    </actions>
+                </settings>
+            </action>
+        </massaction>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_ebayshadow_shadows_columns">
+        <selectionsColumn name="ids" sortOrder="5">
+            <settings>
+                <indexField>shadow_id</indexField>
+            </settings>
+        </selectionsColumn>
+        <column name="shadow_id" sortOrder="10">
+            <settings>
+                <filter>textRange</filter>
+                <sorting>asc</sorting>
+                <label translate="true">ID</label>
+            </settings>
+        </column>
+        <column name="name" sortOrder="20">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Name</label>
+            </settings>
+        </column>
+        <column name="mode" component="Magento_Ui/js/grid/columns/select" sortOrder="30">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Config\Source\Mode"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Mode</label>
+            </settings>
+        </column>
+        <column name="state" class="GhostFrog\EbayShadow\Ui\Component\Column\ShadowState" sortOrder="40">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Now</label>
+            </settings>
+        </column>
+        <column name="pot_id" component="Magento_Ui/js/grid/columns/select" sortOrder="50">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Pots"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Pot</label>
+            </settings>
+        </column>
+        <column name="cash" sortOrder="60">
+            <settings>
+                <label translate="true">Cash Balance</label>
+            </settings>
+        </column>
+        <column name="open_items" sortOrder="70">
+            <settings>
+                <label translate="true">Open Items</label>
+            </settings>
+        </column>
+        <column name="settings" class="GhostFrog\EbayShadow\Ui\Component\Column\ShadowSettings" sortOrder="80">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Its Own Settings</label>
+            </settings>
+        </column>
+        <actionsColumn name="actions" class="GhostFrog\EbayShadow\Ui\Component\Column\ShadowActions" sortOrder="900">
+            <settings>
+                <indexField>shadow_id</indexField>
+            </settings>
+        </actionsColumn>
+    </columns>
+</listing>

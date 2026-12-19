@@ -59,6 +59,14 @@
                 <label translate="true">ID</label>
             </settings>
         </column>
+        <column name="shadow_id" component="Magento_Ui/js/grid/columns/select" sortOrder="15">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Shadows"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Shadow</label>
+            </settings>
+        </column>
         <column name="pot_id" component="Magento_Ui/js/grid/columns/select" sortOrder="20">
             <settings>
                 <options class="GhostFrog\EbayShadow\Model\Source\Pots"/>

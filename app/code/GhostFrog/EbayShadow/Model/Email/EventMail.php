@@ -116,7 +116,8 @@ class EventMail
     {
         if (count($events) === 1) {
             [$headline] = $this->describe($events[0]);
-            return 'Shadow: ' . $headline . ' – ' . mb_strimwidth((string)$events[0]['item']['title'], 0, 60, '…');
+            return 'Shadow: ' . $headline . ' – ' . mb_strimwidth((string)$events[0]['item']['title'], 0, 60, '…')
+                . self::whose($events[0]['item'], ' (%s)');
         }
         $counts = array_count_values(array_column($events, 'type'));
         $words = [
@@ -131,6 +132,12 @@ class EventMail
             }
         }
         return 'Shadow: ' . implode(', ', $parts);
+    }
+
+    /** The Shadow an event belongs to, put into $format, or nothing when it is not known. */
+    private static function whose(array $item, string $format): string
+    {
+        return ($item['shadow_name'] ?? '') === '' ? '' : sprintf($format, $item['shadow_name']);
     }
 
     /**
@@ -195,7 +202,8 @@ class EventMail
             $out .= '<div style="margin:0 0 18px;padding:10px 12px;border-left:4px solid '
                 . ($event['type'] === Events::BID ? '#1a56db' : '#9a968d') . ';background:#f7f6f3">'
                 . '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#52514e">'
-                . $this->format->e($headline) . ' · ' . $this->format->e($event['item']['category']) . '</div>'
+                . $this->format->e(self::whose($event['item'], '%s · ') . $headline) . ' · '
+                . $this->format->e($event['item']['category']) . '</div>'
                 . '<div style="font-size:15px;margin:4px 0">' . $this->format->link($event['item']) . '</div>';
             foreach ($lines as $line) {
                 $out .= '<div style="font-size:14px">' . $this->format->e($line) . '</div>';
@@ -210,7 +218,7 @@ class EventMail
         $out = [];
         foreach ($events as $event) {
             [$headline, $lines] = $this->describe($event);
-            $out[] = strtoupper($headline) . ' – ' . $event['item']['title'];
+            $out[] = self::whose($event['item'], '%s: ') . strtoupper($headline) . ' – ' . $event['item']['title'];
             foreach ($lines as $line) {
                 $out[] = '  ' . $line;
             }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Controller\Adminhtml\Pots;
 
 use GhostFrog\EbayShadow\Model\Cash;
-use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Config\Source\PotStatus;
 use GhostFrog\EbayShadow\Model\PotFactory;
 use GhostFrog\EbayShadow\Model\ResourceModel\Pot as PotResource;
@@ -75,22 +74,14 @@ class Save extends Action implements HttpPostActionInterface
             $pot->setData('start_date', $startDate);
         }
 
-        $overrides = [];
-        foreach (Settings::POT_OVERRIDABLE as $key) {
-            $value = trim((string)($data['overrides'][str_replace('/', '__', $key)] ?? ''));
-            if ($value !== '') {
-                $overrides[$key] = $value;
-            }
-        }
-        $pot->setData('overrides', json_encode((object)$overrides));
-
         try {
             $this->resource->save($pot);
             if ($capitalChanged) {
                 $this->cash->replaceCapital((int)$pot->getId(), (float)$pot->getData('starting_capital'),
                     (string)$pot->getData('start_date'));
             }
-            $this->messageManager->addSuccessMessage(__('The pot was saved.'));
+            $this->messageManager->addSuccessMessage($id > 0 ? __('The pot was saved.')
+                : __('The pot was saved. It trades once a Shadow uses it: choose it under Shadows.'));
         } catch (Throwable $error) {
             $this->messageManager->addErrorMessage(__('The pot could not be saved: %1', $error->getMessage()));
             return $redirect->setPath('*/*/edit', $id ? ['pot_id' => $id] : []);

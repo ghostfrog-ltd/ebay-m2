@@ -7,18 +7,21 @@ namespace GhostFrog\EbayShadow\Model\Review;
 use GhostFrog\Ebay\Api\ListingTextInterface;
 use GhostFrog\Ebay\Model\Condition\ImageLoader;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
+use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\Selector;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Sql\Expression;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
 /**
- * Asks Claude for a second opinion at the moment shadow decides to bid, and stores the question and answer.
+ * Asks Claude for a second opinion when a Shadow wants to bid, and stores the question and answer.
  *
- * Called by the decision run for the buys it has just committed, so the bid is already placed and nothing
- * here can change or stop it. Each buy is asked once; a failure is stored and not retried.
+ * The question is about the listing and reads the same whichever Shadow asks, so one answer serves them all: a
+ * Shadow whose listing another has already asked about gets a copy, which costs nothing and does not count
+ * towards the questions per day.
  */
 class Reviewer
 {
@@ -36,17 +39,20 @@ class Reviewer
         private readonly ListingTextInterface $text,
         private readonly LoggerInterface $logger,
         private readonly KeyAlert $keyAlert,
-        private readonly ImageLoader $photos
+        private readonly ImageLoader $photos,
+        private readonly Settings $main
     ) {
     }
 
     /**
-     * Asks about the bids just placed. Never throws: a failed question must not affect the decision run.
+     * Asks about the bids just placed, when Claude need not agree first. Nothing here can change or stop them, and
+     * it never throws: a failed question must not affect the decision run.
      *
      * @param list<int> $decisionIds
+     * @param int $limit New questions allowed; a bid past it goes without Claude's view unless another Shadow has it.
      * @return array{reviewed: int, failed: int}
      */
-    public function reviewBids(array $decisionIds, ?int $now = null): array
+    public function reviewBids(array $decisionIds, int $limit, ?int $now = null): array
     {
         $counts = ['reviewed' => 0, 'failed' => 0];
         if ($decisionIds === [] || !$this->settings->enabled()) {
@@ -63,7 +69,16 @@ class Reviewer
         }
         foreach ($decisions as $decision) {
             try {
-                $this->review($decision, $now);
+                $earlier = $this->earlierAnswer((int)$decision['pot_id'], (int)$decision['listing_id'],
+                    (string)$decision['model_key']);
+                if ($earlier !== null) {
+                    $this->store((int)$decision['decision_id'], self::reuse($earlier, $decision));
+                } elseif ($limit > 0) {
+                    --$limit;
+                    $this->review($decision, $now);
+                } else {
+                    continue;
+                }
                 ++$counts['reviewed'];
             } catch (Throwable $error) {
                 ++$counts['failed'];
@@ -94,6 +109,7 @@ class Reviewer
         $repair = Prompt::isRepair($decision);
         $dock = Prompt::needsDock($decision);
         $row = [
+            'shadow_id' => (int)$decision['shadow_id'],
             'pot_id' => (int)$decision['pot_id'],
             'listing_id' => (int)$decision['listing_id'],
             'prompt_version' => Prompt::version($dock),
@@ -109,14 +125,18 @@ class Reviewer
             'reason' => null, 'red_flags' => null, 'response' => null, 'input_tokens' => null,
             'output_tokens' => null, 'error' => null, 'status' => self::ERROR,
             'repair' => (int)$repair, 'fixable' => null, 'fault' => null, 'part' => null, 'part_cost' => null,
-            'repair_days' => null, 'success_chance' => null,
+            'repair_days' => null, 'success_chance' => null, 'reused_from' => null,
         ];
+        $main = $this->main->resolve();
         $fail = static fn (string $status, string $error): array =>
             ['status' => $status, 'error' => mb_substr($error, 0, 255)] + $row;
         try {
             $photos = $this->photos((int)$decision['listing_id']);
             $input = Prompt::input($decision, $this->listingText((int)$decision['listing_id']),
-                $this->compTitles($decision), array_column($photos, 'url'), $this->settings->repairer());
+                $this->compTitles($decision), array_column($photos, 'url'), $this->settings->repairer(), [
+                    'minimum_profit' => $main['capital/min_cautious_profit'],
+                    'minimum_roi_percent' => $main['capital/min_roi_percent'],
+                ]);
             $row['input'] = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
             $answer = $this->claude->ask(Prompt::system($repair, $dock), Prompt::question($input),
                 Prompt::schema($repair, $dock),
@@ -159,26 +179,53 @@ class Reviewer
         $this->save(['decision_id' => $decisionId] + $row);
     }
 
-    /** New questions put to Claude since a time, whatever the answer, for the daily limit. */
-    public function askedSince(int $since): int
+    /** New questions put to Claude since a time, by one Shadow or all, whatever the answer. Copies do not count. */
+    public function askedSince(int $since, ?int $shadowId = null): int
     {
         $db = $this->resource->getConnection();
-        return (int)$db->fetchOne($db->select()->from($this->resource->getTableName(self::TABLE), ['COUNT(*)'])
-            ->where('reviewed_at >= ?', gmdate('Y-m-d H:i:s', $since)));
+        $select = $db->select()->from($this->resource->getTableName(self::TABLE), ['COUNT(*)'])
+            ->where('reviewed_at >= ?', gmdate('Y-m-d H:i:s', $since))->where('reused_from IS NULL');
+        if ($shadowId !== null) {
+            $select->where('shadow_id = ?', $shadowId);
+        }
+        return (int)$db->fetchOne($select);
     }
 
     /**
-     * Claude's earlier answer for this pot and listing, so a listing shadow keeps re-evaluating is asked once.
-     * Only a real answer to the same question counts; after a failure the next run asks again.
+     * Claude's earlier answer about a listing, so it is asked once however often, and by however many Shadows, the
+     * listing is evaluated. This pot's own answer comes first. Only a real answer to the same question counts;
+     * after a failure the next run asks again.
      */
     public function earlierAnswer(int $potId, int $listingId, string $modelKey): ?array
     {
         $db = $this->resource->getConnection();
         $row = $db->fetchRow($db->select()->from($this->resource->getTableName(self::TABLE))
-            ->where('pot_id = ?', $potId)->where('listing_id = ?', $listingId)
-            ->where('prompt_version = ?', Prompt::version(Prompt::needsDock(['model_key' => $modelKey])))->where('status = ?', self::OK)
-            ->order('review_id DESC')->limit(1));
+            ->where('listing_id = ?', $listingId)
+            ->where('prompt_version IN (?)', Prompt::reusable(Prompt::needsDock(['model_key' => $modelKey])))
+            ->where('status = ?', self::OK)
+            ->order([new Expression('pot_id = ' . $potId . ' DESC'), 'review_id DESC'])->limit(1));
         return $row ?: null;
+    }
+
+    /**
+     * Another pot's answer as a row for this decision, with this Shadow's own price, max bid and resale beside it.
+     * The tokens stay with the original, so the cost is counted once.
+     */
+    public static function reuse(array $answer, array $decision): array
+    {
+        $original = (int)($answer['reused_from'] ?? 0) ?: (int)$answer['review_id'];
+        unset($answer['review_id'], $answer['decision_id']);
+        return [
+            'shadow_id' => (int)$decision['shadow_id'],
+            'pot_id' => (int)$decision['pot_id'],
+            'shadow_reason' => (string)$decision['reason'],
+            'price_at_review' => $decision['current_price'],
+            'shadow_max_bid' => $decision['max_bid'],
+            'shadow_resale' => $decision['predicted_resale'],
+            'input_tokens' => null,
+            'output_tokens' => null,
+            'reused_from' => $original,
+        ] + $answer;
     }
 
     /** One row per decision and prompt version; asking again (by hand) overwrites it. */

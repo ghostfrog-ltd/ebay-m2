@@ -7,7 +7,7 @@ namespace GhostFrog\EbayShadow\Model\Config;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 
 /**
- * Effective shadow settings: Stores > Configuration > GhostFrog > Shadow Trading, with a pot's overrides on top.
+ * Effective shadow settings: Stores > Configuration > GhostFrog > Shadow Trading, with a Shadow's own on top.
  *
  * resolve() returns a plain typed array. Decisions store it as their settings snapshot, and every later step
  * for that decision reads the snapshot, never the live config, so changing a setting never rewrites results.
@@ -56,13 +56,33 @@ class Settings
         'sell/stale_markdown_percent' => 'float',
         'alerts/slack_on_buy' => 'bool',
         'alerts/daily_summary' => 'bool',
+        'claude/must_agree' => 'bool',
+        'claude/use_claude_bid' => 'bool',
+        'claude/repairs_enabled' => 'bool',
+        'claude/repair_buffer' => 'float',
+        'claude/daily_limit' => 'int',
     ];
 
-    /** Settings a pot may override: risk and evidence. */
-    public const POT_OVERRIDABLE = [
-        'capital/max_item_percent', 'capital/max_category_percent', 'capital/min_cautious_profit',
-        'capital/min_roi_percent', 'evidence/min_grade_confidence', 'evidence/min_comparables',
-        'evidence/max_price_age_hours', 'evidence/cautious_discount_percent', 'evidence/grade_risk',
+    /**
+     * Settings each Shadow may change, with their labels: how it chooses and how much it risks. Costs, delivery
+     * times and how a sale is simulated stay the same for every Shadow, so their results can be compared.
+     */
+    public const SHADOW_OVERRIDABLE = [
+        'general/categories' => 'Categories',
+        'general/buy_now' => 'Buy It Now',
+        'capital/max_item_percent' => 'Max % of Pot per Item',
+        'capital/max_category_percent' => 'Max % of Pot per Category',
+        'capital/min_cautious_profit' => 'Min Cautious Profit',
+        'capital/min_roi_percent' => 'Min ROI %',
+        'evidence/min_grade_confidence' => 'Min Grade Confidence',
+        'evidence/min_comparables' => 'Min Comparables',
+        'evidence/max_price_age_hours' => 'Max Price Age (Hours)',
+        'evidence/cautious_discount_percent' => 'Cautious Discount %',
+        'evidence/grade_risk' => 'Grade-Risk Discount %',
+        'claude/must_agree' => 'Claude Must Agree',
+        'claude/use_claude_bid' => "Bid Claude's Max Bid",
+        'claude/repairs_enabled' => 'Repairs',
+        'claude/daily_limit' => 'Claude Questions per Day',
     ];
 
     public function __construct(private readonly ScopeConfigInterface $config)
@@ -100,20 +120,22 @@ class Settings
         return (float)$this->raw('list/min_roi_percent');
     }
 
-    /** @param array<string, mixed>|string|null $overrides Pot overrides, as stored. */
-    public function resolve(array|string|null $overrides = null): array
+    /** A Shadow's own settings as stored: JSON text, or already an array. */
+    public static function decode(array|string|null $own): array
     {
-        if (is_string($overrides)) {
-            $overrides = json_decode($overrides, true);
-        }
-        $overrides = is_array($overrides) ? $overrides : [];
+        $own = is_string($own) ? json_decode($own, true) : $own;
+        return is_array($own) ? $own : [];
+    }
+
+    /** @param array<string, mixed>|string|null $own A Shadow's own settings, as stored. None gives the main ones. */
+    public function resolve(array|string|null $own = null): array
+    {
+        $own = self::decode($own);
         $settings = [];
         foreach (self::FIELDS as $key => $type) {
             $value = $this->raw($key);
-            if (in_array($key, self::POT_OVERRIDABLE, true) && array_key_exists($key, $overrides)
-                && $overrides[$key] !== null && $overrides[$key] !== ''
-            ) {
-                $value = $overrides[$key];
+            if (isset(self::SHADOW_OVERRIDABLE[$key]) && !in_array($own[$key] ?? null, [null, '', []], true)) {
+                $value = $own[$key];
             }
             $settings[$key] = self::cast($value, $type);
         }

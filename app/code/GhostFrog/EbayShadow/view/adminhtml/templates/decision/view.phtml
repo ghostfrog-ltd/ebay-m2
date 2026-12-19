@@ -10,7 +10,7 @@ $item = $block->item();
 $sale = $block->sale($item);
 $url = $block->listingUrl($decision);
 $fields = [
-    'Pot' => $decision['pot_name'], 'Outcome' => $decision['outcome'], 'Reason' => $decision['reason'],
+    'Shadow' => $decision['shadow_name'], 'Pot' => $decision['pot_name'], 'Outcome' => $decision['outcome'], 'Reason' => $decision['reason'],
     'Category' => $decision['category'], 'Model key' => $decision['model_key'], 'Grade' => $decision['condition_grade'],
     'Grade confidence' => $decision['grade_confidence'], 'Comparables' => $decision['comp_count'],
     'Price at decision' => $decision['current_price'], 'Expected price' => $decision['expected_price'],

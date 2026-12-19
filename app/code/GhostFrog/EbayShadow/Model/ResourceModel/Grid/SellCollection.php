@@ -24,7 +24,7 @@ class SellCollection extends SearchResult
             'source' => new Expression("'shadow'"),
         ])
             ->join(['d' => $this->getTable('ghostfrog_ebayshadow_decision')], 'd.decision_id = main_table.decision_id',
-                ['title', 'url', 'external_id', 'condition_grade', 'predicted_resale',
+                ['shadow_id', 'title', 'url', 'external_id', 'condition_grade', 'predicted_resale',
                     // At the price paid; the decision's figure is at the price when shadow chose to bid.
                     'cautious_profit' => new Expression(self::CAUTIOUS_PROFIT)])
             ->joinLeft(['p' => $this->getTable('ghostfrog_ebayshadow_pot')], 'p.pot_id = main_table.pot_id',
@@ -38,7 +38,7 @@ class SellCollection extends SearchResult
             $this->addFilterToMap($field, 'main_table.' . $field);
         }
         $this->addFilterToMap('cautious_profit', new Expression(self::CAUTIOUS_PROFIT));
-        foreach (['predicted_resale', 'title', 'condition_grade'] as $field) {
+        foreach (['shadow_id', 'predicted_resale', 'title', 'condition_grade'] as $field) {
             $this->addFilterToMap($field, 'd.' . $field);
         }
         foreach (['method', 'sell_price', 'realised_profit', 'error_percent', 'days_to_sell'] as $field) {

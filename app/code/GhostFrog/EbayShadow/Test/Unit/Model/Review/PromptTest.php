@@ -40,11 +40,36 @@ final class PromptTest extends TestCase
             $input['comparables']['sales'][0]);
         self::assertNull($input['comparables']['sales'][1]['title']);
         self::assertSame('bid', $input['bot']['decision']);
-        self::assertSame(240.0, $input['bot']['max_bid']);
+        self::assertSame(330.0, $input['bot']['predicted_resale']);
         self::assertSame(0, $input['listing']['photos_attached']);
         self::assertStringContainsString('chosen to bid', Prompt::question($input));
         $withPhotos = Prompt::input(self::decision(), null, [], ['https://i.ebayimg.com/images/g/a/s-l800.jpg']);
         self::assertSame(1, $withPhotos['listing']['photos_attached']);
+    }
+
+    public function testTheQuestionIsTheSameWhicheverShadowAsks(): void
+    {
+        $target = ['minimum_profit' => 10.0, 'minimum_roi_percent' => 10.0];
+        $first = self::decision(['shadow_id' => 1]);
+        $evidence = json_decode($first['evidence'], true);
+        $evidence['costs'] = ['cautious_sell_price' => 280.0, 'grade_risk_percent' => 20, 'fees' => 11.0, 'net' => 250.0]
+            + $evidence['costs'];
+        $second = self::decision(['shadow_id' => 2, 'pot_id' => 2, 'max_bid' => '300.00', 'cautious_profit' => '4.00',
+            'roi_percent' => '2.00', 'evidence' => json_encode($evidence),
+            'settings_snapshot' => json_encode(['sell/statistic' => 'median', 'capital/min_cautious_profit' => 1.0])]);
+
+        $input = Prompt::input($first, null, [], [], null, $target);
+        self::assertSame($input, Prompt::input($second, null, [], [], null, $target));
+        self::assertSame(10.0, $input['bot']['minimum_profit']);
+        self::assertArrayNotHasKey('max_bid', $input['bot']);
+        self::assertSame(['inbound_postage', 'outbound_postage'], array_keys($input['bot']['costs']));
+    }
+
+    public function testEarlierAnswersStillStand(): void
+    {
+        self::assertSame(['v8', 'v7'], Prompt::reusable(false));
+        self::assertSame(['v8-dock1', 'v7-dock1'], Prompt::reusable(true));
+        self::assertSame(Prompt::version(true), Prompt::reusable(true)[0], 'the one asked now comes first');
     }
 
     public function testSellerPostageIsTheInboundPartOnly(): void
@@ -69,7 +94,6 @@ final class PromptTest extends TestCase
         $input = Prompt::input(self::decision(['outcome' => 'skipped', 'reason' => 'below_profit', 'max_bid' => null]),
             null, []);
         self::assertSame('skip', $input['bot']['decision']);
-        self::assertNull($input['bot']['max_bid']);
         self::assertStringContainsString('skipped this listing (below_profit)', Prompt::question($input));
     }
 

@@ -6,6 +6,7 @@ namespace GhostFrog\EbayShadow\Model\Email;
 
 use GhostFrog\EbayShadow\Model\Decisions;
 use GhostFrog\EbayShadow\Model\Engine\ForwardSales;
+use GhostFrog\EbayShadow\Model\ResourceModel\Shadow as ShadowResource;
 use GhostFrog\EbayShadow\Model\Review\Prompt;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use GhostFrog\EbayShadow\Model\Sales;
@@ -99,7 +100,7 @@ class Events
             $types);
     }
 
-    /** @return list<array> Items with their decision, sale and pot, for the events and the hourly summary. */
+    /** @return list<array> Items with their decision, sale, pot and Shadow, for the events and the hourly summary. */
     public function rows(?array $stages = null): array
     {
         $db = $this->resource->getConnection();
@@ -109,7 +110,8 @@ class Events
                 'bought_at', 'planned_sold_at', 'sold_at', 'closed_at',
             ])
             ->join(['d' => $this->resource->getTableName(Decisions::TABLE)], 'd.decision_id = i.decision_id', [
-                'title', 'url', 'category', 'sale_type', 'condition_grade', 'comp_count', 'current_price', 'max_bid',
+                'shadow_id', 'title', 'url', 'category', 'sale_type', 'condition_grade', 'comp_count',
+                'current_price', 'max_bid',
                 'predicted_resale', 'cautious_profit', 'roi_percent', 'auction_end_at', 'decided_at',
                 'cautious_net' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(d.evidence, '$.costs.net'))"),
             ])
@@ -118,11 +120,14 @@ class Events
                 ['sale_method' => 'method', 'sell_price', 'realised_profit'])
             ->join(['p' => $this->resource->getTableName('ghostfrog_ebayshadow_pot')], 'p.pot_id = i.pot_id',
                 ['pot_name' => 'name'])
+            ->joinLeft(['w' => $this->resource->getTableName(ShadowResource::TABLE)], 'w.shadow_id = d.shadow_id',
+                ['shadow_name' => 'name'])
             ->joinLeft(['r' => $this->resource->getTableName(Reviewer::TABLE)],
                 // One answer per item: a decision asked again about the dock has an older answer as well.
                 $db->quoteInto('r.review_id = (SELECT MAX(x.review_id) FROM '
                     . $db->quoteIdentifier($this->resource->getTableName(Reviewer::TABLE))
-                    . ' x WHERE x.decision_id = i.decision_id AND x.prompt_version IN (?))', Prompt::versions()), [
+                    . ' x WHERE x.decision_id = i.decision_id AND x.prompt_version IN (?))',
+                    Prompt::versions()), [
                     'claude_status' => 'status', 'claude_verdict' => 'verdict', 'claude_max_bid' => 'claude_max_bid',
                     'claude_reason' => 'reason', 'claude_flags' => 'red_flags', 'claude_repair' => 'repair',
                     'claude_fault' => 'fault', 'claude_part' => 'part', 'claude_part_cost' => 'part_cost',

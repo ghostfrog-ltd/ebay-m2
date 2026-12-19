@@ -6,6 +6,7 @@ namespace GhostFrog\EbayShadow\Block\Adminhtml;
 
 use GhostFrog\Ebay\Model\Opportunities\ListingUrl;
 use GhostFrog\EbayShadow\Model\Decisions;
+use GhostFrog\EbayShadow\Model\ResourceModel\Shadow as ShadowResource;
 use GhostFrog\EbayShadow\Model\Sales;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
@@ -28,6 +29,8 @@ class DecisionView extends Template
             $row = $db->fetchRow($db->select()->from(['d' => $this->resource->getTableName(Decisions::TABLE)])
                 ->joinLeft(['p' => $this->resource->getTableName('ghostfrog_ebayshadow_pot')], 'p.pot_id = d.pot_id',
                     ['pot_name' => 'name'])
+                ->joinLeft(['s' => $this->resource->getTableName(ShadowResource::TABLE)], 's.shadow_id = d.shadow_id',
+                    ['shadow_name' => 'name'])
                 ->where('d.decision_id = ?', (int)$this->getRequest()->getParam('id')));
             $this->decision = $row ?: [];
         }

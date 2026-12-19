@@ -16,9 +16,19 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v7';
+    public const VERSION = 'v8';
+    /**
+     * Earlier versions whose answers still stand, so their listings are not asked again. v8 only took out the
+     * figures that differ between Shadows; what Claude is told to check is the same as in v7.
+     */
+    private const STILL_GOOD = ['v7'];
     /** Added to the version when the dock is asked about, so only those listings are asked again. */
     private const DOCK_VERSION = '-dock1';
+
+    /** The costs that are the same for every Shadow; the rest depend on how cautious one is. */
+    private const SHARED_COSTS = ['inbound_postage', 'repair_cost', 'repair_days', 'outbound_postage',
+        'selling_fee_percent', 'buy_cost_at_expected', 'sales_in_window', 'net_at_predicted_resale', 'packaging',
+        'returns_cost'];
 
     public const SYSTEM = <<<'TXT'
 You are the second opinion for a simulated eBay reselling bot in the UK. Prices are in GBP. The bot buys
@@ -136,10 +146,17 @@ TXT;
         return SwitchContents::keyHasDock((string)($decision['model_key'] ?? ''));
     }
 
-    /** @return list<string> The versions asked now, with and without the dock. */
+    /** @return list<string> Versions whose answer to the same question can be used, the one asked now first. */
+    public static function reusable(bool $dock): array
+    {
+        return array_map(static fn(string $version): string => $version . ($dock ? self::DOCK_VERSION : ''),
+            [self::VERSION, ...self::STILL_GOOD]);
+    }
+
+    /** @return list<string> Every version whose answer still stands, with and without the dock. */
     public static function versions(): array
     {
-        return [self::version(false), self::version(true)];
+        return [...self::reusable(false), ...self::reusable(true)];
     }
 
     /** The version of the question, by whether the dock is asked about. */
@@ -151,13 +168,17 @@ TXT;
     /**
      * The facts sent for one decision row (as stored, with evidence and settings snapshot as JSON strings).
      *
+     * Nothing here comes from one Shadow's own settings, such as its max bid or profit target: its answer is
+     * reused for every other Shadow that looks at the same listing.
+     *
      * @param array<string, string>|null $text Captured listing text, or null when none.
      * @param array<int, string> $compTitles Comparable listing ID => title.
      * @param list<string> $photoUrls The photos sent with the question, in order.
      * @param string|null $repairer Who does repairs; only used for a faulty listing.
+     * @param array{minimum_profit: float, minimum_roi_percent: float}|array{} $target From the main settings.
      */
     public static function input(array $decision, ?array $text, array $compTitles, array $photoUrls = [],
-        ?string $repairer = null): array
+        ?string $repairer = null, array $target = []): array
     {
         $evidence = self::decode($decision['evidence'] ?? null);
         $settings = self::decode($decision['settings_snapshot'] ?? null);
@@ -199,13 +220,11 @@ TXT;
             'bot' => [
                 'predicted_resale' => self::money($decision['predicted_resale'] ?? null),
                 'expected_winning_price' => self::money($decision['expected_price'] ?? null),
-                'max_bid' => self::money($decision['max_bid'] ?? null),
-                'cautious_profit' => self::money($decision['cautious_profit'] ?? null),
-                'roi_percent' => self::money($decision['roi_percent'] ?? null),
                 'days_to_sell' => $evidence['days_to_sell'] ?? null,
-                'costs' => $evidence['costs'] ?? null,
-                'minimum_profit' => $settings['capital/min_cautious_profit'] ?? null,
-                'minimum_roi_percent' => $settings['capital/min_roi_percent'] ?? null,
+                'costs' => isset($evidence['costs'])
+                    ? array_intersect_key($evidence['costs'], array_flip(self::SHARED_COSTS)) : null,
+                'minimum_profit' => $target['minimum_profit'] ?? null,
+                'minimum_roi_percent' => $target['minimum_roi_percent'] ?? null,
                 'decision' => $decision['outcome'] === 'bought' ? 'bid' : 'skip',
                 'skip_reason' => $decision['outcome'] === 'bought' ? null : $decision['reason'],
             ],

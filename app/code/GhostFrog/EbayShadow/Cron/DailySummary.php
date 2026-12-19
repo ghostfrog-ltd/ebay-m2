@@ -6,6 +6,7 @@ namespace GhostFrog\EbayShadow\Cron;
 
 use GhostFrog\EbayShadow\Model\Alerts;
 use GhostFrog\EbayShadow\Model\Config\Settings;
+use GhostFrog\EbayShadow\Model\Pots;
 use GhostFrog\EbayShadow\Model\Report;
 
 class DailySummary
@@ -26,7 +27,7 @@ class DailySummary
         foreach ($this->report->pots() as $pot) {
             $s = $this->report->summary((int)$pot['pot_id']);
             $lines[] = sprintf('%s: cash £%.2f, tied up £%.2f, bought %d, sold %d, realised £%.2f, banked £%.2f, missed (no cash) £%.2f',
-                $pot['name'], $s['cash'], $s['tied_up'], $s['bought'], $s['sold'], $s['realised'], $s['banked'],
+                Pots::label($pot), $s['cash'], $s['tied_up'], $s['bought'], $s['sold'], $s['realised'], $s['banked'],
                 $s['missed_profit']);
         }
         if ($lines !== []) {

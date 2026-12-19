@@ -33,7 +33,7 @@ class Run extends Command
         $this->setName('ghostfrog:shadow:run')
             ->setDescription('Run GhostFrog shadow trading jobs (simulated; never bids or buys)')
             ->addArgument('job', InputArgument::OPTIONAL, 'list, decide, advance or all', 'all')
-            ->addOption('pot', null, InputOption::VALUE_REQUIRED, 'Only this pot ID (decide)');
+            ->addOption('shadow', null, InputOption::VALUE_REQUIRED, 'Only this Shadow ID (decide)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -47,9 +47,9 @@ class Run extends Command
             $output->writeln('list: ' . json_encode($this->list->run()));
         }
         if (in_array($job, ['decide', 'all'], true)) {
-            $pot = $input->getOption('pot');
-            foreach ($this->decisions->run($pot === null ? null : (int)$pot) as $id => $counts) {
-                $output->writeln("decide pot $id: " . json_encode($counts));
+            $shadow = $input->getOption('shadow');
+            foreach ($this->decisions->run($shadow === null ? null : (int)$shadow) as $id => $counts) {
+                $output->writeln("decide Shadow $id: " . json_encode($counts));
             }
         }
         if (in_array($job, ['advance', 'all'], true)) {

@@ -15,15 +15,15 @@
     <dataSource name="ghostfrog_ebayshadow_list_data_source" component="Magento_Ui/js/grid/provider">
         <settings>
             <storageConfig>
-                <param name="indexField" xsi:type="string">listing_id</param>
+                <param name="indexField" xsi:type="string">row_id</param>
             </storageConfig>
             <updateUrl path="mui/index/render"/>
         </settings>
         <aclResource>GhostFrog_EbayShadow::list</aclResource>
         <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="ghostfrog_ebayshadow_list_data_source">
             <settings>
-                <requestFieldName>listing_id</requestFieldName>
-                <primaryFieldName>listing_id</primaryFieldName>
+                <requestFieldName>row_id</requestFieldName>
+                <primaryFieldName>row_id</primaryFieldName>
             </settings>
         </dataProvider>
     </dataSource>
@@ -38,6 +38,14 @@
         <paging name="listing_paging"/>
     </listingToolbar>
     <columns name="ghostfrog_ebayshadow_list_columns">
+        <column name="shadow_id" component="Magento_Ui/js/grid/columns/select" sortOrder="5">
+            <settings>
+                <options class="GhostFrog\EbayShadow\Model\Source\Shadows"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Shadow</label>
+            </settings>
+        </column>
         <column name="listing_id" sortOrder="10">
             <settings>
                 <filter>textRange</filter>
