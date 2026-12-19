@@ -143,6 +143,8 @@
             "model": true,
             "input_tokens": true,
             "output_tokens": true,
+            "cache_read_tokens": true,
+            "cache_write_tokens": true,
             "searches": true,
             "cost_usd": true,
             "error": true,

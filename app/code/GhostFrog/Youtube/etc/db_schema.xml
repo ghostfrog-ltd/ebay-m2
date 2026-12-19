@@ -161,6 +161,8 @@
         <column xsi:type="varchar" name="model" nullable="true" length="64" comment="Model that answered"/>
         <column xsi:type="int" name="input_tokens" unsigned="true" nullable="false" default="0" comment="Input tokens"/>
         <column xsi:type="int" name="output_tokens" unsigned="true" nullable="false" default="0" comment="Output tokens"/>
+        <column xsi:type="int" name="cache_read_tokens" unsigned="true" nullable="false" default="0" comment="Input tokens read from the prompt cache"/>
+        <column xsi:type="int" name="cache_write_tokens" unsigned="true" nullable="false" default="0" comment="Input tokens written to the prompt cache"/>
         <column xsi:type="int" name="searches" unsigned="true" nullable="false" default="0" comment="Web searches"/>
         <column xsi:type="decimal" name="cost_usd" precision="10" scale="4" nullable="false" default="0" comment="Estimated cost in USD"/>
         <column xsi:type="text" name="error" nullable="true" comment="Error"/>

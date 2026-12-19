@@ -47,7 +47,7 @@ class Client
         $messages = [['role' => 'user', 'content' => $question]];
         $model = $this->config->claudeModel();
         $container = null;
-        $input = $output = $used = 0;
+        $input = $output = $used = $read = $written = 0;
         $found = [];
         $error = null;
         try {
@@ -61,11 +61,14 @@ class Client
                     fallbacks: 'default',
                     outputConfig: ['effort' => $this->config->claudeEffort(),
                         'format' => ['type' => 'json_schema', 'schema' => $schema]],
-                    system: $system,
+                    // The same for every question of a kind, so it is cached with the tools; the question comes after.
+                    system: [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral']]],
                     tools: $searches > 0 ? [['type' => 'web_search_20260318', 'name' => 'web_search',
                         'max_uses' => $searches, 'user_location' => ['type' => 'approximate', 'country' => 'GB']]] : null,
                     betas: ['server-side-fallback-2026-07-01'],
                 );
+                $read += (int)$message->usage->cacheReadInputTokens;
+                $written += (int)$message->usage->cacheCreationInputTokens;
                 $input += $message->usage->inputTokens + (int)$message->usage->cacheReadInputTokens
                     + (int)$message->usage->cacheCreationInputTokens;
                 $output += $message->usage->outputTokens;
@@ -91,7 +94,7 @@ class Client
             throw $exception instanceof RuntimeException ? $exception
                 : new RuntimeException('The Claude call failed: ' . $error, 0, $exception);
         } finally {
-            $this->spend->record($purpose, $model, $input, $output, $used, $error);
+            $this->spend->record($purpose, $model, $input, $output, $used, $error, $read, $written);
         }
     }
 

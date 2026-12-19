@@ -13,6 +13,7 @@ $fields = [
     'Prompt version' => $review['prompt_version'], 'Price when asked' => $money($review['price_at_review']),
     'Shadow max bid' => $money($review['shadow_max_bid']), 'Shadow resale' => $money($review['shadow_resale']),
     'Tokens in / out' => $review['input_tokens'] . ' / ' . $review['output_tokens'],
+    'Tokens in from cache' => $review['cache_read_tokens'] ?? '–',
 ];
 $system = $block->systemPrompt($review);
 ?>

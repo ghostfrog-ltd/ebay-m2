@@ -227,6 +227,8 @@
             "response": true,
             "input_tokens": true,
             "output_tokens": true,
+            "cache_read_tokens": true,
+            "cache_write_tokens": true,
             "error": true,
             "attempts": true,
             "reviewed_at": true,

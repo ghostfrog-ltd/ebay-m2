@@ -27,7 +27,8 @@ class ClaudeClient
     /**
      * @param list<array{media_type: string, data: string}> $photos Base64 photos, sent before the question.
      * @param bool $webSearch Let Claude search the web (for current part prices).
-     * @return array{text: string, model: string, input_tokens: int, output_tokens: int}
+     * @return array{text: string, model: string, input_tokens: int, output_tokens: int, cache_read_tokens: int,
+     *     cache_write_tokens: int} input_tokens is the whole question, the cached part included.
      * @throws KeyRejectedException When the key is expired, revoked or wrong.
      * @throws NoCreditException When the credit has run out or a spend limit is reached.
      * @throws RuntimeException On any other failure.
@@ -55,7 +56,9 @@ class ClaudeClient
                     'effort' => $this->settings->effort(),
                     'format' => ['type' => 'json_schema', 'schema' => $schema],
                 ],
-                system: $system,
+                // The instructions and, before them, the tools and answer schema are the same for every listing of a
+                // kind, so they are cached; the listing comes after. An hour, as questions are often 5 to 60 minutes apart.
+                system: [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral', 'ttl' => '1h']]],
                 tools: $webSearch ? [[
                     'type' => 'web_search_20260209', 'name' => 'web_search', 'max_uses' => 3,
                     'user_location' => ['type' => 'approximate', 'country' => 'GB'],
@@ -93,11 +96,16 @@ class ClaudeClient
         if ($text === null) {
             throw new RuntimeException('Claude returned no text.');
         }
+        $usage = $message->usage;
+        $read = (int)$usage->cacheReadInputTokens;
+        $written = (int)$usage->cacheCreationInputTokens;
         return [
             'text' => $text,
             'model' => $message->model,
-            'input_tokens' => $message->usage->inputTokens,
-            'output_tokens' => $message->usage->outputTokens,
+            'input_tokens' => $usage->inputTokens + $read + $written,
+            'output_tokens' => $usage->outputTokens,
+            'cache_read_tokens' => $read,
+            'cache_write_tokens' => $written,
         ];
     }
 

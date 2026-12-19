@@ -123,7 +123,8 @@ class Reviewer
             'reviewed_at' => gmdate('Y-m-d H:i:s', $now),
             'verdict' => null, 'claude_max_bid' => null, 'claude_resale' => null, 'confidence' => null,
             'reason' => null, 'red_flags' => null, 'response' => null, 'input_tokens' => null,
-            'output_tokens' => null, 'error' => null, 'status' => self::ERROR,
+            'output_tokens' => null, 'cache_read_tokens' => null, 'cache_write_tokens' => null,
+            'error' => null, 'status' => self::ERROR,
             'repair' => (int)$repair, 'fixable' => null, 'fault' => null, 'part' => null, 'part_cost' => null,
             'repair_days' => null, 'success_chance' => null, 'reused_from' => null,
         ];
@@ -152,7 +153,9 @@ class Reviewer
         }
         $this->keyAlert->working();
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
-            'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens']] + $row;
+            'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens'],
+            'cache_read_tokens' => $answer['cache_read_tokens'],
+            'cache_write_tokens' => $answer['cache_write_tokens']] + $row;
         try {
             $parsed = Prompt::parse($answer['text'], $repair, $dock);
         } catch (RuntimeException $error) {
@@ -224,6 +227,8 @@ class Reviewer
             'shadow_resale' => $decision['predicted_resale'],
             'input_tokens' => null,
             'output_tokens' => null,
+            'cache_read_tokens' => null,
+            'cache_write_tokens' => null,
             'reused_from' => $original,
         ] + $answer;
     }

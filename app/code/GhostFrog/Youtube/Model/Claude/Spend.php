@@ -14,22 +14,27 @@ use Magento\Framework\App\ResourceConnection;
 class Spend
 {
     private const TABLE = 'ghostfrog_yt_claude_call';
-    /** USD per million input and output tokens. An unknown model is counted at the dearest. */
+    /** USD per million input, output and cache-read tokens. An unknown model is counted at the dearest. */
     private const PRICES = [
-        'claude-opus-5-5' => [4.0, 20.0], 'claude-sonnet-5-5' => [2.0, 10.0], 'claude-haiku-5-5' => [0.5, 2.5],
-        'claude-fable-5-2' => [8.0, 40.0],
+        'claude-opus-5-5' => [4.0, 20.0, 0.2], 'claude-sonnet-5-5' => [2.0, 10.0, 0.1],
+        'claude-haiku-5-5' => [0.5, 2.5, 0.05], 'claude-fable-5-2' => [8.0, 40.0, 0.2],
     ];
-    private const UNKNOWN = [10.0, 50.0];
+    private const UNKNOWN = [10.0, 50.0, 1.0];
+    /** Writing to the cache for 5 minutes costs this much times the input price. */
+    private const CACHE_WRITE = 1.25;
     private const SEARCH = 0.01;
 
     public function __construct(private readonly ResourceConnection $resource, private readonly Config $config)
     {
     }
 
-    public static function cost(string $model, int $input, int $output, int $searches): float
+    /** @param int $input All input tokens, of which $read came from the prompt cache and $written went into it. */
+    public static function cost(string $model, int $input, int $output, int $searches, int $read = 0,
+        int $written = 0): float
     {
-        [$in, $out] = self::PRICES[$model] ?? self::UNKNOWN;
-        return round($input / 1e6 * $in + $output / 1e6 * $out + $searches * self::SEARCH, 4);
+        [$in, $out, $cached] = self::PRICES[$model] ?? self::UNKNOWN;
+        return round((($input - $read - $written) * $in + $read * $cached + $written * $in * self::CACHE_WRITE
+            + $output * $out) / 1e6 + $searches * self::SEARCH, 4);
     }
 
     public function thisMonth(): float
@@ -44,11 +49,13 @@ class Spend
         return max(0.0, $this->config->claudeMonthlyBudget() - $this->thisMonth());
     }
 
-    public function record(string $purpose, string $model, int $input, int $output, int $searches, ?string $error): void
+    public function record(string $purpose, string $model, int $input, int $output, int $searches, ?string $error,
+        int $read = 0, int $written = 0): void
     {
         $this->resource->getConnection()->insert($this->resource->getTableName(self::TABLE), [
             'purpose' => $purpose, 'model' => $model, 'input_tokens' => $input, 'output_tokens' => $output,
-            'searches' => $searches, 'cost_usd' => self::cost($model, $input, $output, $searches),
+            'cache_read_tokens' => $read, 'cache_write_tokens' => $written,
+            'searches' => $searches, 'cost_usd' => self::cost($model, $input, $output, $searches, $read, $written),
             'error' => $error, 'created_at' => gmdate('Y-m-d H:i:s'),
         ]);
     }

@@ -52,6 +52,7 @@ final class PromptTest extends TestCase
     {
         self::assertSame(0.16, Spend::cost('claude-opus-5-5', 10000, 5000, 2));
         self::assertSame(0.35, Spend::cost('something-new', 10000, 5000, 0));
+        self::assertSame(0.0252, Spend::cost('claude-opus-5-5', 11000, 0, 0, 6000, 4000), '6000 read, 4000 written, 1000 neither');
         self::assertTrue(Client::noCredit(400, 'Your credit balance is too low'));
         self::assertTrue(Client::noCredit(429, 'You have reached your spend limit'));
         self::assertFalse(Client::noCredit(429, 'Too many requests'));
