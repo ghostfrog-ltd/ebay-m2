@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Model\Rendering;
+
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Directory\WriteInterface;
+use Magento\Framework\UrlInterface;
+use RuntimeException;
+
+/**
+ * The folder shared with the renderer, pub/media/ghostfrog_youtube. Magento runs in a container and the renderer on
+ * the Mac; media is the one folder both see at once. A job is a JSON file in jobs/, answered by a status file.
+ */
+class Folder
+{
+    public const ROOT = 'ghostfrog_youtube';
+    private const PICTURES = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+
+    public function __construct(private readonly Filesystem $filesystem, private readonly UrlInterface $url)
+    {
+    }
+
+    public function queue(int $jobId, array $job): void
+    {
+        $media = $this->media();
+        $media->create(self::ROOT . '/episodes/' . $job['episode_id']);
+        $media->create(self::ROOT . '/music');
+        $file = self::ROOT . "/jobs/$jobId.json";
+        // Written under another name first, so the renderer never reads half a file.
+        $media->writeFile($file . '.part', json_encode($job, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        $media->renameFile($file . '.part', $file);
+    }
+
+    public function cancel(int $jobId): void
+    {
+        $media = $this->media();
+        $media->delete(self::ROOT . "/jobs/$jobId.json");
+        // The renderer looks for this while it works.
+        $media->writeFile(self::ROOT . "/jobs/$jobId.cancel", '');
+    }
+
+    public function status(int $jobId): ?array
+    {
+        return $this->json(self::ROOT . "/jobs/$jobId.status.json");
+    }
+
+    /** What the renderer last said about itself, with how long ago in seconds. */
+    public function renderer(): ?array
+    {
+        $file = $this->json(self::ROOT . '/renderer.json');
+        return $file === null ? null : ['age' => max(0, time() - (int)($file['seen_at'] ?? 0))] + $file;
+    }
+
+    /** Checks a path the renderer sent back: inside this episode's folder and really there. */
+    public function accept(int $episodeId, string $path): string
+    {
+        $path = self::ROOT . '/' . ltrim($path, '/');
+        if (!self::inside($path, $episodeId) || !$this->media()->isFile($path)) {
+            throw new RuntimeException('The renderer named a file that is not there: ' . $path);
+        }
+        return $path;
+    }
+
+    public static function inside(string $path, int $episodeId): bool
+    {
+        return str_starts_with($path, self::ROOT . "/episodes/$episodeId/") && !str_contains($path, '..')
+            && preg_match('~^[\w./-]+$~', $path) === 1;
+    }
+
+    /** Stores your own picture for a shot. */
+    public function upload(int $episodeId, string $shotId, array $file): string
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
+            throw new RuntimeException('The picture did not arrive. It may be too big.');
+        }
+        $type = (string)(getimagesize($file['tmp_name'])['mime'] ?? '');
+        if (!isset(self::PICTURES[$type]) || !preg_match('/^s\d{2,3}$/', $shotId)) {
+            throw new RuntimeException('Use a PNG, JPEG or WebP picture.');
+        }
+        $path = sprintf('%s/episodes/%d/own/%s-%d.%s', self::ROOT, $episodeId, $shotId, time(), self::PICTURES[$type]);
+        $this->media()->writeFile($path, (string)file_get_contents($file['tmp_name']));
+        return $path;
+    }
+
+    public function has(?string $path): bool
+    {
+        return $path !== null && $path !== '' && $this->media()->isFile($path);
+    }
+
+    public function url(string $path): string
+    {
+        $stat = $this->has($path) ? $this->media()->stat($path) : [];
+        return $this->url->getBaseUrl(['_type' => UrlInterface::URL_TYPE_MEDIA]) . $path . '?v=' . ($stat['mtime'] ?? 0);
+    }
+
+    /** @return string[] Music file names. */
+    public function music(): array
+    {
+        $media = $this->media();
+        $folder = self::ROOT . '/music';
+        return $media->isDirectory($folder) ? array_values(array_filter(array_map('basename', $media->read($folder)),
+            static fn(string $name): bool => preg_match('/\.(mp3|m4a|wav|flac|ogg)$/i', $name) === 1)) : [];
+    }
+
+    private function json(string $path): ?array
+    {
+        $media = $this->media();
+        $data = $media->isFile($path) ? json_decode($media->readFile($path), true) : null;
+        return is_array($data) ? $data : null;
+    }
+
+    private function media(): WriteInterface
+    {
+        return $this->filesystem->getDirectoryWrite(DirectoryList::MEDIA);
+    }
+}

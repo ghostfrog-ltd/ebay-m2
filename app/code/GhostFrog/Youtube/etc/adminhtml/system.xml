@@ -6,7 +6,124 @@
             <label>YouTube</label>
             <tab>ghostfrog</tab>
             <resource>GhostFrog_Youtube::config</resource>
-            <group id="plan" translate="label" sortOrder="10" showInDefault="1">
+            <group id="api" translate="label" sortOrder="10" showInDefault="1">
+                <label>YouTube API</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Collect</label>
+                    <comment>Nothing is collected until there is a key below.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="key" translate="label comment" type="obscure" sortOrder="20" showInDefault="1">
+                    <label>API Key</label>
+                    <comment><![CDATA[From <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>: make one project, enable YouTube Data API v3, then Credentials, Create credentials, API key. Restrict the key to that API.]]></comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="analytics_amendment" translate="label comment" type="select" sortOrder="30" showInDefault="1">
+                    <label>Analytics Amendment Accepted</label>
+                    <comment><![CDATA[YouTube does not allow scores worked out from its data, or counts kept past 30 days, until you accept its <a href="https://developers.google.com/youtube/terms/derived-metrics-policy" target="_blank" rel="noopener">analytics amendment</a> for your project, through <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">this form</a> (choose Analytics &amp; Reporting). While this is No, counts are collected but there are no outliers, velocity or niche scores.]]></comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="daily_units" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Most API Units a Day</label>
+                    <comment>YouTube gives 10,000. 150 channels and 5,000 videos need about 1,100.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="daily_searches" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Most Searches a Day</label>
+                    <comment>YouTube gives 100, counted separately.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="region" translate="label comment" type="text" sortOrder="60" showInDefault="1">
+                    <label>Search Region</label>
+                    <comment>Two-letter country code, such as GB or US.</comment>
+                    <validate>required-entry</validate>
+                </field>
+            </group>
+            <group id="collect" translate="label" sortOrder="20" showInDefault="1">
+                <label>Finding Channels</label>
+                <field id="searches_per_day" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Discovery Searches a Day</label>
+                    <comment>Each niche's searches take turns until it is full. 0 stops looking.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="channels_per_niche" translate="label" type="text" sortOrder="20" showInDefault="1">
+                    <label>Channels per Niche</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="min_subscribers" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Smallest Channel to Add</label>
+                    <comment>Subscribers. Channels you add by hand can be any size.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="max_subscribers" translate="label" type="text" sortOrder="40" showInDefault="1">
+                    <label>Biggest Channel to Add</label>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="keep_days" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Keep Counts for Days</label>
+                    <comment>29 at most without the analytics amendment, whatever is entered here, and 1,095 with it.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+            </group>
+            <group id="score" translate="label" sortOrder="30" showInDefault="1">
+                <label>Scores</label>
+                <field id="outlier_from" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Outlier From (Times Usual)</label>
+                    <comment>A video with this many times its channel's median views, at 7 days old or more.</comment>
+                    <validate>required-entry validate-number validate-greater-than-zero</validate>
+                </field>
+                <field id="small_channel" translate="label" type="text" sortOrder="20" showInDefault="1">
+                    <label>Small Channel (Subscribers, at Most)</label>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="window_days" translate="label" type="text" sortOrder="30" showInDefault="1">
+                    <label>Look Back Days</label>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+            </group>
+            <group id="claude" translate="label" sortOrder="40" showInDefault="1">
+                <label>Claude</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="20" showInDefault="1">
+                    <label>Anthropic API Key</label>
+                    <comment>Leave empty to use Shadow Trading's key.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="monthly_budget" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Monthly Budget (USD)</label>
+                    <comment>YouTube stops asking Claude once it has spent about this much in a month. It shares one free credit with Shadow, which cannot bid without Claude.</comment>
+                    <validate>required-entry validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="weekly_ideas" translate="label comment" type="select" sortOrder="40" showInDefault="1">
+                    <label>Weekly Ideas</label>
+                    <comment>Every Monday at 6am UTC, one report per active niche.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="slack" translate="label" type="select" sortOrder="50" showInDefault="1">
+                    <label>Send Ideas to Slack</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="model" translate="label" type="text" sortOrder="60" showInDefault="1">
+                    <label>Model</label>
+                    <validate>required-entry</validate>
+                </field>
+                <field id="effort" translate="label" type="select" sortOrder="70" showInDefault="1">
+                    <label>Effort</label>
+                    <options>
+                        <option label="Low">low</option>
+                        <option label="Medium">medium</option>
+                        <option label="High">high</option>
+                    </options>
+                </field>
+                <field id="timeout" translate="label" type="text" sortOrder="80" showInDefault="1">
+                    <label>Give Up After Seconds</label>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+            </group>
+            <group id="plan" translate="label" sortOrder="100" showInDefault="1">
                 <label>Plan</label>
                 <attribute type="expanded">1</attribute>
                 <field id="document" type="label" sortOrder="10" showInDefault="1">

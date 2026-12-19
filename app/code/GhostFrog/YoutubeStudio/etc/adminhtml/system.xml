@@ -1,0 +1,100 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="ghostfrog_youtubestudio" translate="label" sortOrder="40" showInDefault="1">
+            <label>YouTube Studio</label>
+            <tab>ghostfrog</tab>
+            <resource>GhostFrog_YoutubeStudio::config</resource>
+            <group id="script" translate="label" sortOrder="10" showInDefault="1">
+                <label>Scripts</label>
+                <field id="words_short" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Words in a Short</label>
+                    <comment>120 to 140 is about 50 seconds.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="words_long" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Words in a Long Video</label>
+                    <comment>1,200 is about 8 minutes.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="voice_notes" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
+                    <label>How the Narrator Sounds</label>
+                    <comment>Claude writes to this.</comment>
+                </field>
+                <field id="searches" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Most Web Searches per Script</label>
+                    <comment>For checking facts. About 1 US cent each.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+            </group>
+            <group id="images" translate="label comment" sortOrder="20" showInDefault="1">
+                <label>Pictures</label>
+                <comment>Drawn by Draw Things on your Mac. Use a model whose licence allows commercial use.</comment>
+                <field id="character" translate="label comment" type="textarea" sortOrder="10" showInDefault="1">
+                    <label>Our Character</label>
+                    <comment>Added to a prompt when a shot has the character in it, so it looks the same each time.</comment>
+                </field>
+                <field id="style" translate="label comment" type="textarea" sortOrder="20" showInDefault="1">
+                    <label>Drawing Style</label>
+                    <comment>Added to every prompt.</comment>
+                </field>
+                <field id="negative" translate="label" type="textarea" sortOrder="30" showInDefault="1">
+                    <label>Keep Out of Pictures</label>
+                </field>
+                <field id="per_shot" translate="label" type="text" sortOrder="40" showInDefault="1">
+                    <label>Pictures to Choose From per Shot</label>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-8</validate>
+                </field>
+                <field id="steps" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Steps</label>
+                    <comment>0 uses what is set in Draw Things, which suits the model you picked there.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+            </group>
+            <group id="video" translate="label" sortOrder="30" showInDefault="1">
+                <label>Video</label>
+                <field id="channel_name" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Channel Name</label>
+                    <comment>Shown on the end card.</comment>
+                </field>
+                <field id="voice" translate="label" type="select" sortOrder="20" showInDefault="1">
+                    <label>Voice</label>
+                    <options>
+                        <option label="George (British man)">bm_george</option>
+                        <option label="Lewis (British man)">bm_lewis</option>
+                        <option label="Daniel (British man)">bm_daniel</option>
+                        <option label="Fable (British man)">bm_fable</option>
+                        <option label="Emma (British woman)">bf_emma</option>
+                        <option label="Isabella (British woman)">bf_isabella</option>
+                        <option label="Alice (British woman)">bf_alice</option>
+                        <option label="Lily (British woman)">bf_lily</option>
+                    </options>
+                </field>
+                <field id="speed" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Voice Speed</label>
+                    <comment>1.0 is normal; 1.1 is a little quicker.</comment>
+                    <validate>required-entry validate-number</validate>
+                </field>
+                <field id="captions" translate="label comment" type="select" sortOrder="40" showInDefault="1">
+                    <label>Captions in the Picture</label>
+                    <comment>A caption file for YouTube is always made as well.</comment>
+                    <options>
+                        <option label="Shorts and long videos">both</option>
+                        <option label="Shorts only">short</option>
+                        <option label="None">none</option>
+                    </options>
+                </field>
+                <field id="music_volume" translate="label comment" type="text" sortOrder="50" showInDefault="1">
+                    <label>Music Volume %</label>
+                    <comment>Music files go in pub/media/ghostfrog_youtube/music. It drops while the narrator speaks.</comment>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="description_footer" translate="label comment" type="textarea" sortOrder="60" showInDefault="1">
+                    <label>Description Footer</label>
+                    <comment>Added under every description, such as links and who we are.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

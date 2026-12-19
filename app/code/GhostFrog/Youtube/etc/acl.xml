@@ -4,6 +4,10 @@
     <acl>
         <resources>
             <resource id="Magento_Backend::admin">
+                <resource id="GhostFrog_Youtube::youtube" title="GhostFrog YouTube" translate="title" sortOrder="82">
+                    <resource id="GhostFrog_Youtube::data" title="View YouTube Data" translate="title" sortOrder="10"/>
+                    <resource id="GhostFrog_Youtube::manage" title="Manage Niches, Channels and Ideas" translate="title" sortOrder="20"/>
+                </resource>
                 <resource id="Magento_Backend::stores">
                     <resource id="Magento_Backend::stores_settings">
                         <resource id="Magento_Config::config">

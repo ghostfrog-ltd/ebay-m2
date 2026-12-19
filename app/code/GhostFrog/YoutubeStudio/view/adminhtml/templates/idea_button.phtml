@@ -1,0 +1,10 @@
+<?php
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\IdeaButton $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<form method="post" action="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_youtubestudio/episodes/create')) ?>">
+    <?= $block->getBlockHtml('formkey') ?>
+    <input type="hidden" name="report_id" value="<?= (int)$block->getData('report_id') ?>"/>
+    <input type="hidden" name="idea" value="<?= (int)$block->getData('idea_index') ?>"/>
+    <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Make this episode')) ?></button>
+</form>

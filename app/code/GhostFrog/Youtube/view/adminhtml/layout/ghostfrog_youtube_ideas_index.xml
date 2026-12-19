@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="GhostFrog_Youtube::css/youtube.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="GhostFrog\Youtube\Block\Adminhtml\Notice" name="ghostfrog_youtube_notice"/>
+            <block class="GhostFrog\Youtube\Block\Adminhtml\IdeaPage" name="ghostfrog_youtube_ideas">
+                <container name="ghostfrog_youtube_idea_actions" as="actions"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

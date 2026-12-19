@@ -1,0 +1,142 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_youtube_outliers.ghostfrog_youtube_outliers_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <spinner>ghostfrog_youtube_outliers_columns</spinner>
+        <deps>
+            <dep>ghostfrog_youtube_outliers.ghostfrog_youtube_outliers_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_youtube_outliers_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">video_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_Youtube::data</aclResource>
+        <dataProvider class="GhostFrogYoutubeDataProvider" name="ghostfrog_youtube_outliers_data_source">
+            <settings>
+                <requestFieldName>video_id</requestFieldName>
+                <primaryFieldName>video_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filterSearch name="fulltext">
+            <settings>
+                <placeholder translate="true">Words in the title</placeholder>
+            </settings>
+        </filterSearch>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_youtube_outliers_columns">
+        <column name="outlier_score" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="10">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">1</item>
+                    <item name="ending" xsi:type="string">×</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <sorting>desc</sorting>
+                <label translate="true">Times Usual</label>
+            </settings>
+        </column>
+        <column name="title" class="GhostFrog\Youtube\Ui\Component\Column\YoutubeLink" sortOrder="20">
+            <settings>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+                <filter>text</filter>
+                <label translate="true">Video</label>
+            </settings>
+        </column>
+        <column name="channel_title" sortOrder="25">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Channel</label>
+            </settings>
+        </column>
+        <column name="niche_id" component="Magento_Ui/js/grid/columns/select" sortOrder="30">
+            <settings>
+                <options class="GhostFrog\Youtube\Model\Source\Niches"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Niche</label>
+            </settings>
+        </column>
+        <column name="is_short" component="Magento_Ui/js/grid/columns/select" sortOrder="35">
+            <settings>
+                <options class="GhostFrog\Youtube\Model\Source\Formats"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Format</label>
+            </settings>
+        </column>
+        <column name="views" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="40">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Views</label>
+            </settings>
+        </column>
+        <column name="velocity_48h" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="50">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Views an Hour, First 48h</label>
+            </settings>
+        </column>
+        <column name="engagement_rate" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="55">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">1</item>
+                    <item name="ending" xsi:type="string">%</item>
+                    <item name="times" xsi:type="number">100</item>
+                </item>
+            </argument>
+            <settings>
+                <label translate="true">Likes and Comments</label>
+            </settings>
+        </column>
+        <column name="subscribers" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="60">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Subscribers</label>
+            </settings>
+        </column>
+        <column name="published_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="70">
+            <settings>
+                <timezone>false</timezone>
+                <dateFormat>d MMM yyyy HH:mm</dateFormat>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Published</label>
+            </settings>
+        </column>
+    </columns>
+</listing>

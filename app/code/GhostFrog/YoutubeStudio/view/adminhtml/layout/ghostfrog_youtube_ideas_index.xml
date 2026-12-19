@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="ghostfrog_youtube_idea_actions">
+            <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\IdeaButton" name="ghostfrog_youtubestudio_idea_button"
+                   aclResource="GhostFrog_YoutubeStudio::episodes"/>
+        </referenceContainer>
+    </body>
+</page>

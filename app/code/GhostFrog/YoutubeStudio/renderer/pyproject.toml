@@ -1,0 +1,31 @@
+[project]
+name = "ghostfrog-renderer"
+version = "1.0.0"
+description = "Turns an approved GhostFrog YouTube episode into a video, on the Mac"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python-headless>=4.10",
+    "skia-python>=138",
+]
+
+[project.optional-dependencies]
+# The local British voice. About 1 GB with its speech model, downloaded once.
+voice = [
+    "kokoro>=0.9.4",
+    "en-core-web-sm",
+    # Newer ones dropped torch.jit.script, which a Kokoro dependency still uses.
+    "torch>=2.4,<2.9",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

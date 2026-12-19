@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Model;
+
+use InvalidArgumentException;
+
+/**
+ * An episode's steps. It stops at every checkpoint until a person presses a button; nothing goes from topic to
+ * upload by itself. Pure, for tests.
+ */
+final class Workflow
+{
+    public const LONG = 'long';
+    public const SHORT = 'short';
+
+    public const TOPIC = 'topic';
+    public const WRITING = 'writing';
+    public const SCRIPT = 'script';
+    public const PLANNING = 'planning';
+    public const DRAWING = 'drawing';
+    public const IMAGES = 'images';
+    public const RENDERING = 'rendering';
+    public const FINAL = 'final';
+    public const READY = 'ready';
+    public const PUBLISHED = 'published';
+    public const REVIEWED = 'reviewed';
+    public const DROPPED = 'dropped';
+
+    /** Steps done by Claude or the renderer. The rest wait for a person. */
+    public const WORKING = [self::WRITING, self::PLANNING, self::DRAWING, self::RENDERING];
+
+    /** What a person can do: action => [from steps, to step]. */
+    private const ACTIONS = [
+        'approve_topic' => [[self::TOPIC], self::WRITING],
+        'redo_script' => [[self::SCRIPT], self::WRITING],
+        'approve_script' => [[self::SCRIPT], self::PLANNING],
+        'redo_shots' => [[self::IMAGES], self::PLANNING],
+        'redraw' => [[self::IMAGES], self::DRAWING],
+        'approve_images' => [[self::IMAGES], self::RENDERING],
+        'draft' => [[self::IMAGES], self::RENDERING],
+        'back_to_script' => [[self::PLANNING, self::DRAWING, self::IMAGES, self::FINAL], self::SCRIPT],
+        'back_to_images' => [[self::DRAWING, self::RENDERING, self::FINAL, self::READY], self::IMAGES],
+        'rerender' => [[self::FINAL], self::RENDERING],
+        'approve_final' => [[self::FINAL], self::READY],
+        'publish' => [[self::READY], self::PUBLISHED],
+        'review' => [[self::PUBLISHED, self::REVIEWED], self::REVIEWED],
+        'drop' => [[self::TOPIC, self::WRITING, self::SCRIPT, self::PLANNING, self::DRAWING, self::IMAGES,
+            self::RENDERING, self::FINAL, self::READY], self::DROPPED],
+        'restore' => [[self::DROPPED], self::TOPIC],
+    ];
+
+    /** What finishes by itself: working step => checkpoint it stops at. Planning goes on to the pictures. */
+    private const FINISHED = [
+        self::WRITING => self::SCRIPT, self::PLANNING => self::DRAWING, self::DRAWING => self::IMAGES,
+        self::RENDERING => self::FINAL,
+    ];
+
+    /** The steps shown along the top of an episode: label => the statuses it covers. */
+    public const STEPS = [
+        'Topic' => [self::TOPIC],
+        'Script' => [self::WRITING, self::SCRIPT],
+        'Pictures' => [self::PLANNING, self::DRAWING, self::IMAGES],
+        'Video' => [self::RENDERING, self::FINAL],
+        'Upload' => [self::READY],
+        'Review' => [self::PUBLISHED, self::REVIEWED],
+    ];
+
+    public static function apply(string $status, string $action): string
+    {
+        [$from, $to] = self::ACTIONS[$action] ?? throw new InvalidArgumentException('Unknown action.');
+        if (!in_array($status, $from, true)) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        return $to;
+    }
+
+    public static function can(string $status, string $action): bool
+    {
+        return in_array($status, self::ACTIONS[$action][0] ?? [], true);
+    }
+
+    public static function finished(string $status): string
+    {
+        return self::FINISHED[$status] ?? throw new InvalidArgumentException('Nothing is running for this episode.');
+    }
+
+    public static function label(string $status, bool $failed = false): string
+    {
+        if ($failed && in_array($status, self::WORKING, true)) {
+            return 'Stopped, needs you';
+        }
+        return [
+            self::TOPIC => 'Approve the topic', self::WRITING => 'Claude is writing', self::SCRIPT => 'Approve the script',
+            self::PLANNING => 'Claude is planning shots', self::DRAWING => 'Drawing pictures', self::IMAGES => 'Pick the pictures',
+            self::RENDERING => 'Making the video', self::FINAL => 'Approve the video', self::READY => 'Ready to upload',
+            self::PUBLISHED => 'Published, review it', self::REVIEWED => 'Done', self::DROPPED => 'Dropped',
+        ][$status] ?? $status;
+    }
+}

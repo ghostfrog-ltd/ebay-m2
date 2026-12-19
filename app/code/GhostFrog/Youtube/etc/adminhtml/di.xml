@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_youtube_outliers_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\OutlierCollection</item>
+                <item name="ghostfrog_youtube_rising_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\RisingCollection</item>
+                <item name="ghostfrog_youtube_channels_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\ChannelCollection</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\Youtube\Model\ResourceModel\Grid\VideoCollection">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">ghostfrog_yt_video</argument>
+            <argument name="identifierName" xsi:type="string">video_id</argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\Youtube\Model\ResourceModel\Grid\ChannelCollection">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">ghostfrog_yt_channel</argument>
+            <argument name="identifierName" xsi:type="string">channel_id</argument>
+        </arguments>
+    </type>
+
+    <!-- The grids' keyword search looks for each word in the title instead of using MySQL full-text. -->
+    <virtualType name="GhostFrogYoutubeFilterPool" type="Magento\Framework\View\Element\UiComponent\DataProvider\FilterPool">
+        <arguments>
+            <argument name="appliers" xsi:type="array">
+                <item name="regular" xsi:type="object">Magento\Framework\View\Element\UiComponent\DataProvider\RegularFilter</item>
+                <item name="fulltext" xsi:type="object">GhostFrog\Youtube\Model\ResourceModel\Grid\TitleSearch</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GhostFrogYoutubeReporting" type="Magento\Framework\View\Element\UiComponent\DataProvider\Reporting">
+        <arguments>
+            <argument name="filterPool" xsi:type="object">GhostFrogYoutubeFilterPool</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GhostFrogYoutubeDataProvider" type="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider">
+        <arguments>
+            <argument name="reporting" xsi:type="object">GhostFrogYoutubeReporting</argument>
+        </arguments>
+    </virtualType>
+</config>

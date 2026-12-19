@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="ghostfrog_youtube">
+        <job name="ghostfrog_youtubestudio_sync" instance="GhostFrog\YoutubeStudio\Cron\Sync" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="ghostfrog_youtubestudio_write" instance="GhostFrog\YoutubeStudio\Cron\Write" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

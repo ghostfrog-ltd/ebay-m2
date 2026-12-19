@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="ghostfrog_youtube_collect" xsi:type="object">GhostFrog\Youtube\Console\Command\Collect</item>
+                <item name="ghostfrog_youtube_demo" xsi:type="object">GhostFrog\Youtube\Console\Command\Demo</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Commands are built for every bin/magento call, so what they need is only built when one runs. -->
+    <type name="GhostFrog\Youtube\Console\Command\Collect">
+        <arguments>
+            <argument name="collector" xsi:type="object">GhostFrog\Youtube\Model\Collector\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="GhostFrog\Youtube\Console\Command\Demo">
+        <arguments>
+            <argument name="demo" xsi:type="object">GhostFrog\Youtube\Model\Demo\Proxy</argument>
+        </arguments>
+    </type>
+</config>

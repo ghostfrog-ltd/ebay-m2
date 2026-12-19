@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_youtube_channels.ghostfrog_youtube_channels_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <spinner>ghostfrog_youtube_channels_columns</spinner>
+        <deps>
+            <dep>ghostfrog_youtube_channels.ghostfrog_youtube_channels_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_youtube_channels_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">channel_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>GhostFrog_Youtube::data</aclResource>
+        <dataProvider class="GhostFrogYoutubeDataProvider" name="ghostfrog_youtube_channels_data_source">
+            <settings>
+                <requestFieldName>channel_id</requestFieldName>
+                <primaryFieldName>channel_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filterSearch name="fulltext">
+            <settings>
+                <placeholder translate="true">Words in the channel name</placeholder>
+            </settings>
+        </filterSearch>
+        <filters name="listing_filters"/>
+        <massaction name="listing_massaction">
+            <action name="active">
+                <settings>
+                    <url path="ghostfrog_youtube/channels/massStatus">
+                        <param name="status">active</param>
+                    </url>
+                    <type>active</type>
+                    <label translate="true">Follow</label>
+                </settings>
+            </action>
+            <action name="paused">
+                <settings>
+                    <url path="ghostfrog_youtube/channels/massStatus">
+                        <param name="status">paused</param>
+                    </url>
+                    <type>paused</type>
+                    <label translate="true">Pause</label>
+                </settings>
+            </action>
+            <action name="excluded">
+                <settings>
+                    <confirm>
+                        <message translate="true">Remove these channels&#039; videos and never add them again?</message>
+                        <title translate="true">Exclude</title>
+                    </confirm>
+                    <url path="ghostfrog_youtube/channels/massStatus">
+                        <param name="status">excluded</param>
+                    </url>
+                    <type>excluded</type>
+                    <label translate="true">Exclude</label>
+                </settings>
+            </action>
+        </massaction>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="ghostfrog_youtube_channels_columns">
+        <selectionsColumn name="ids" sortOrder="0">
+            <settings>
+                <indexField>channel_id</indexField>
+            </settings>
+        </selectionsColumn>
+        <column name="title" class="GhostFrog\Youtube\Ui\Component\Column\YoutubeLink" sortOrder="10">
+            <settings>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+                <filter>text</filter>
+                <label translate="true">Channel</label>
+            </settings>
+        </column>
+        <column name="niche_id" component="Magento_Ui/js/grid/columns/select" sortOrder="20">
+            <settings>
+                <options class="GhostFrog\Youtube\Model\Source\Niches"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Niche</label>
+            </settings>
+        </column>
+        <column name="subscribers" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="30">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <sorting>asc</sorting>
+                <label translate="true">Subscribers</label>
+            </settings>
+        </column>
+        <column name="long_median" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="40">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Usual Views, Long</label>
+            </settings>
+        </column>
+        <column name="short_median" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="50">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="decimals" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">Usual Views, Short</label>
+            </settings>
+        </column>
+        <column name="videos" sortOrder="60">
+            <settings>
+                <sortable>false</sortable>
+                <label translate="true">Videos Held</label>
+            </settings>
+        </column>
+        <column name="source" sortOrder="70">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Added By</label>
+            </settings>
+        </column>
+        <column name="status" component="Magento_Ui/js/grid/columns/select" sortOrder="80">
+            <settings>
+                <options class="GhostFrog\Youtube\Model\Source\ChannelStatuses"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Status</label>
+            </settings>
+        </column>
+        <column name="last_polled_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="90">
+            <settings>
+                <timezone>false</timezone>
+                <dateFormat>d MMM yyyy HH:mm</dateFormat>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Uploads Read</label>
+            </settings>
+        </column>
+    </columns>
+</listing>

@@ -1,0 +1,27 @@
+.gfs-steps { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0 0 2rem; padding: 0; }
+.gfs-steps li { background: #f1f1f1; color: #666; margin: 0; padding: .8rem 1.8rem; }
+.gfs-steps .gfs-done { background: #d0e5a9; color: #185b00; }
+.gfs-steps .gfs-now { background: #41362f; color: #fff; font-weight: 600; }
+.gfs .gfs-wide { max-width: 90rem; }
+.gfs-buttons { display: flex; flex-wrap: wrap; gap: 1rem; margin: 2rem 0; }
+.gfs-redo { border-top: 1px solid #d6d6d6; margin-top: 2rem; padding-top: 2rem; }
+.gfs-drop { border-top: 1px solid #d6d6d6; margin-top: 4rem; padding-top: 1rem; }
+.gfs details { margin: 1.6rem 0; }
+.gfs summary { cursor: pointer; font-weight: 600; }
+.gfs-script p { line-height: 1.6; margin-top: 1rem; max-width: 80rem; }
+.gfs-sources { max-width: 110rem; }
+.gfs-sources td { width: 50%; }
+.gfs progress { height: 1.2rem; vertical-align: middle; width: 24rem; }
+.gfs-shots { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fill, minmax(38rem, 1fr)); margin: 2rem 0; }
+.gfs-shot { background: #fff; border: 1px solid #d6d6d6; padding: 1.4rem 1.6rem; }
+.gfs-shot h3 { font-size: 1.5rem; font-weight: 600; margin: 0 0 .8rem; }
+.gfs-shot label { display: block; font-size: 1.3rem; margin-top: 1rem; }
+.gfs-shot .admin__control-text, .gfs-shot .admin__control-textarea { display: block; margin-top: .3rem; width: 100%; }
+.gfs-pictures { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1rem; }
+.gfs-shot .gfs-picture { cursor: pointer; margin: 0; position: relative; }
+.gfs-picture input { left: .6rem; position: absolute; top: .6rem; }
+.gfs-picture img { border: 3px solid transparent; display: block; height: 16rem; width: auto; }
+.gfs-picture input:checked + img { border-color: #007bdb; }
+.gfs-video { background: #000; display: block; margin: 1rem 0; max-width: 100%; }
+.gfs-video.gfs-long { width: 96rem; }
+.gfs-video.gfs-short { height: 70rem; }

@@ -1,0 +1,207 @@
+<?php
+use GhostFrog\YoutubeStudio\Model\Episodes;
+use GhostFrog\YoutubeStudio\Model\Workflow;
+
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$episode = $block->episode();
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$a = static fn($value): string => $escaper->escapeHtmlAttr((string)$value);
+if ($episode === null): ?>
+    <div class="message message-error"><?= $e(__('That episode does not exist.')) ?></div>
+<?php return; endif;
+$status = $episode['status'];
+$failed = $episode['error'] !== null;
+$working = in_array($status, Workflow::WORKING, true);
+$notes = $episode['script_notes'];
+$job = $block->job();
+$reached = false;
+?>
+<div class="gfy gfs">
+    <ol class="gfs-steps">
+        <?php foreach (Workflow::STEPS as $name => $statuses): $now = in_array($status, $statuses, true); $reached = $reached || $now; ?>
+            <li class="<?= $now ? 'gfs-now' : ($reached || $status === Workflow::DROPPED ? '' : 'gfs-done') ?>"<?= $now ? ' aria-current="step"' : '' ?>><?= $e(__($name)) ?></li>
+        <?php endforeach; ?>
+    </ol>
+    <p class="gfy-lead"><span class="gfy-tag <?= $failed && $working ? 'gfy-bad' : 'gfy-wait' ?>"><?= $e(__(Workflow::label($status, $failed))) ?></span>
+        <?= $e($episode['niche'] ?? '') ?> <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Short') : __('Long')) ?></span></p>
+
+    <form method="post" enctype="multipart/form-data" class="gfs-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/act', ['id' => $episode['episode_id']])) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <?php /* Enter in a text field presses the first button, which must never be an approval. */ ?>
+        <button type="submit" name="do" value="save" hidden tabindex="-1" aria-hidden="true"></button>
+
+        <?php if ($failed): ?>
+            <div class="message message-error"><?= $e($episode['error']) ?></div>
+        <?php endif; ?>
+        <?php if ($working): ?>
+            <?php if (!$failed): ?>
+                <p><?php if (in_array($status, [Workflow::WRITING, Workflow::PLANNING], true)): ?>
+                    <?= $e(__('This takes a few minutes. The page refreshes by itself.')) ?>
+                <?php elseif ($job !== null): ?>
+                    <progress max="100" value="<?= (int)$job['progress'] ?>"></progress> <?= $e($job['log'] ?: __('Waiting for the renderer.')) ?>
+                <?php endif; ?></p>
+            <?php endif; ?>
+            <div class="gfs-buttons">
+                <?= $failed ? $block->button('retry', (string)__('Try again'), 'action-primary') : '' ?>
+                <?php if ($status === Workflow::DRAWING): ?><?= $block->button('back_to_images', (string)__('Use my own pictures instead')) ?><?php endif; ?>
+                <?php if ($status === Workflow::RENDERING): ?><?= $block->button('back_to_images', (string)__('Back to the pictures')) ?><?php endif; ?>
+                <?php if ($block->can('back_to_script')): ?><?= $block->button('back_to_script', (string)__('Back to the script')) ?><?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::TOPIC): ?>
+            <div class="gfy-form">
+                <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
+                <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"><?= $e($episode['topic']) ?></textarea></label>
+                <label><?= $e(__('What ours does differently')) ?><textarea name="angle" class="admin__control-textarea" rows="7"><?= $e($episode['angle']) ?></textarea></label>
+                <label><?= $e(__('Niche')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
+                    <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
+                <label><?= $e(__('Format')) ?><select name="format" class="admin__control-select"><?php foreach (['long' => __('Long'), 'short' => __('Short')] as $value => $name): ?><option value="<?= $a($value) ?>"<?= $episode['format'] === $value ? ' selected' : '' ?>><?= $e($name) ?></option><?php endforeach; ?></select></label>
+                <label><?= $e(__('Look')) ?><select name="look" class="admin__control-select"><?php foreach (Episodes::LOOKS as $look => $name): ?><option value="<?= $a($look) ?>"<?= $episode['look'] === $look ? ' selected' : '' ?>><?= $e(__($name)) ?></option><?php endforeach; ?></select></label>
+            </div>
+            <div class="gfs-buttons">
+                <?= $block->button('approve_topic', (string)__('Approve the topic'), 'action-primary') ?>
+                <?= $block->button('save', (string)__('Save')) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::SCRIPT): ?>
+            <div class="gfy-form gfs-wide">
+                <label><?= $e(__('Title')) ?><input type="text" name="working_title" list="gfs-titles" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
+                <datalist id="gfs-titles"><?php foreach ($notes['titles'] ?? [] as $title): ?><option value="<?= $a($title) ?>"></option><?php endforeach; ?></datalist>
+                <?php if (!empty($notes['titles'])): ?><p class="gfy-help"><?= $e(__('Claude\'s titles:')) ?> <?= $e(implode(' / ', $notes['titles'])) ?></p><?php endif; ?>
+                <label><?= $e(__('Script: exactly what the narrator says (%1 words, aiming for about %2)', $block->words(), $block->targetWords())) ?>
+                    <textarea name="script" class="admin__control-textarea" rows="<?= $episode['format'] === Workflow::SHORT ? 14 : 32 ?>"><?= $e($episode['script']) ?></textarea></label>
+            </div>
+            <?php if (!empty($notes['notes'])): ?><div class="message message-notice"><?= nl2br($e($notes['notes'])) ?></div><?php endif; ?>
+        <?php elseif ((string)$episode['script'] !== ''): ?>
+            <details class="gfs-script"><summary><?= $e(__('Script')) ?></summary><p><?= nl2br($e($episode['script'])) ?></p></details>
+        <?php endif; ?>
+
+        <?php if ($episode['sources'] !== []): ?>
+            <?php if ($status === Workflow::SCRIPT): ?><h2><?= $e(__('Check these before approving')) ?></h2><?php else: ?><details><summary><?= $e(__('Sources')) ?></summary><?php endif; ?>
+            <table class="gfy-table gfs-sources"><thead><tr><th><?= $e(__('What the script says')) ?></th><th><?= $e(__('Source')) ?></th></tr></thead><tbody>
+            <?php foreach ($episode['sources'] as $source): ?>
+                <tr><td><?= $e($source['claim']) ?></td>
+                    <td><?php if ($source['url'] !== ''): ?><a href="<?= $escaper->escapeUrl($source['url']) ?>" target="_blank" rel="noopener noreferrer"><?= $e($source['title'] ?: $source['url']) ?></a>
+                        <?php if (!$source['found']): ?><br/><span class="gfy-tag gfy-bad"><?= $e(__('Not in Claude\'s searches, so check it opens')) ?></span><?php endif; ?>
+                    <?php else: ?><span class="gfy-tag gfy-bad"><?= $e(__('No source given')) ?></span><?php endif; ?></td></tr>
+            <?php endforeach; ?></tbody></table>
+            <?php if ($status !== Workflow::SCRIPT): ?></details><?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::SCRIPT): ?>
+            <div class="gfs-buttons">
+                <?= $block->button('approve_script', (string)__('Approve the script'), 'action-primary') ?>
+                <?= $block->button('save', (string)__('Save')) ?>
+            </div>
+            <div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude rewrite it. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
+                <?= $block->button('redo_script', (string)__('Rewrite')) ?></div>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::IMAGES): ?>
+            <div class="gfs-shots">
+            <?php foreach ($block->shots() as $shot): $name = 'shot[' . $shot['id'] . ']'; ?>
+                <section class="gfs-shot">
+                    <h3><?= $e(strtoupper($shot['id'])) ?> <span class="gfy-tag"><?= $e(__($shot['type'])) ?></span></h3>
+                    <p><?= $e($shot['narration']) ?></p>
+                    <label><?= $e(__('Words on screen')) ?><input type="text" class="admin__control-text" name="<?= $a($name) ?>[screen_text]" maxlength="200" value="<?= $a($shot['screen_text']) ?>"/></label>
+                    <?php if ($shot['items'] !== []): ?><p class="gfy-help"><?= $e(implode(', ', array_map(static fn(array $item): string => $item['label'] . ($item['value'] > 0 && $shot['type'] !== 'diagram' ? ' ' . $item['value'] . ' ' . $shot['unit'] : ''), $shot['items']))) ?></p><?php endif; ?>
+                    <?php if ($shot['needs_image']): ?>
+                        <label><?= $e(__('Picture')) ?><textarea class="admin__control-textarea" rows="3" name="<?= $a($name) ?>[image_prompt]"><?= $e($shot['image_prompt']) ?></textarea></label>
+                        <div class="gfs-pictures">
+                            <?php foreach ($shot['pictures'] as $picture): ?>
+                                <label class="gfs-picture"><input type="radio" name="pick[<?= $a($shot['id']) ?>]" value="<?= (int)$picture['asset_id'] ?>"<?= $picture['picked'] ? ' checked' : '' ?>/>
+                                    <img src="<?= $escaper->escapeUrl($block->fileUrl($picture['path'])) ?>" alt="<?= $a(__('Choice for %1', $shot['id'])) ?>" loading="lazy"/></label>
+                            <?php endforeach; ?>
+                            <?php if ($shot['pictures'] === []): ?><span class="gfy-tag gfy-bad"><?= $e(__('No picture yet')) ?></span><?php endif; ?>
+                        </div>
+                        <label class="gfs-upload"><?= $e(__('Use my own')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp"/></label>
+                        <label class="gfy-check"><input type="checkbox" name="redraw[]" value="<?= $a($shot['id']) ?>"/> <?= $e(__('Draw this one again')) ?></label>
+                    <?php endif; ?>
+                </section>
+            <?php endforeach; ?>
+            </div>
+            <?php if ($music = $block->music()): ?>
+                <div class="gfy-form"><label><?= $e(__('Music')) ?><select name="music" class="admin__control-select"><option value=""><?= $e(__('None')) ?></option>
+                    <?php foreach ($music as $file): ?><option value="<?= $a($file) ?>"<?= $episode['music'] === $file ? ' selected' : '' ?>><?= $e($file) ?></option><?php endforeach; ?></select></label></div>
+            <?php endif; ?>
+            <div class="gfs-buttons">
+                <?= $block->button('approve_images', (string)__('Approve and make the video'), 'action-primary') ?>
+                <?php if ($block->missing() !== []): ?><?= $block->button('draft', (string)__('Make a draft without the missing pictures')) ?><?php endif; ?>
+                <?= $block->button('save', (string)__('Save choices')) ?>
+                <?= $block->button('redraw', (string)__('Draw the ticked ones again')) ?>
+                <?= $block->button('back_to_script', (string)__('Back to the script')) ?>
+            </div>
+            <div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude plan the shots again. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
+                <?= $block->button('redo_shots', (string)__('Plan again'), 'action-secondary', (string)__('This replaces every shot and its pictures. Carry on?')) ?></div>
+        <?php endif; ?>
+
+        <?php if (($video = $block->videoUrl()) && in_array($status, [Workflow::FINAL, Workflow::READY, Workflow::PUBLISHED, Workflow::REVIEWED], true)): ?>
+            <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
+            <p><a href="<?= $escaper->escapeUrl($video) ?>" download><?= $e(__('Download the video')) ?></a>
+                <?php if ($captions = $block->captionsUrl()): ?> &middot; <a href="<?= $escaper->escapeUrl($captions) ?>" download><?= $e(__('Download the captions')) ?></a><?php endif; ?></p>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::FINAL && ($missing = $block->missing()) !== []): ?>
+            <div class="message message-notice"><?= $e(__('This is a draft: %1 still need a picture. Check the script, voice and timing, then go back to the pictures.', implode(', ', $missing))) ?></div>
+            <div class="gfs-buttons">
+                <?= $block->button('back_to_images', (string)__('Back to the pictures'), 'action-primary') ?>
+                <?= $block->button('back_to_script', (string)__('Back to the script')) ?>
+            </div>
+        <?php elseif ($status === Workflow::FINAL): ?>
+            <p class="gfy-help"><?= $e(__('Watch it all the way through. Does it say only what the sources support, and would you be happy with your name on it?')) ?></p>
+            <div class="gfs-buttons">
+                <?= $block->button('approve_final', (string)__('Approve the video'), 'action-primary') ?>
+                <?= $block->button('back_to_images', (string)__('Back to the pictures')) ?>
+                <?= $block->button('back_to_script', (string)__('Back to the script')) ?>
+                <?= $block->button('rerender', (string)__('Make it again')) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::READY): ?>
+            <h2><?= $e(__('Upload it to YouTube')) ?></h2>
+            <div class="gfy-form gfs-wide">
+                <label><?= $e(__('Title')) ?><input type="text" readonly class="admin__control-text" value="<?= $a($episode['working_title']) ?>"/></label>
+                <label><?= $e(__('Description')) ?><textarea readonly class="admin__control-textarea" rows="12"><?= $e($block->description()) ?></textarea></label>
+                <label><?= $e(__('Tags')) ?><textarea readonly class="admin__control-textarea" rows="2"><?= $e($block->tags()) ?></textarea></label>
+                <?php if (!empty($notes['thumbnail_text'])): ?><p><?= $e(__('Thumbnail words: %1', $notes['thumbnail_text'])) ?></p><?php endif; ?>
+                <p class="gfy-help"><?= $e(__('This is drawn animation, so YouTube does not ask for its altered content label. If you used a realistic AI picture, say yes to that question when uploading.')) ?></p>
+                <label><?= $e(__('Once it is up, paste its link')) ?><input type="url" name="published_url" class="admin__control-text" placeholder="https://youtu.be/..."/></label>
+            </div>
+            <div class="gfs-buttons">
+                <?= $block->button('publish', (string)__('It is published'), 'action-primary') ?>
+                <?= $block->button('back_to_images', (string)__('Back to the pictures')) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if (in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)): $review = $block->review(); ?>
+            <p><a href="<?= $escaper->escapeUrl($episode['published_url']) ?>" target="_blank" rel="noopener"><?= $e(__('Open it on YouTube')) ?></a></p>
+            <h2><?= $e(__('How did it do?')) ?></h2>
+            <p class="gfy-help"><?= $e(__('Views and average percentage viewed are in YouTube Studio, under the video\'s Analytics. A week after publishing is a fair time to look.')) ?></p>
+            <div class="gfy-form">
+                <label><?= $e(__('Views')) ?><input type="number" min="0" name="views" class="admin__control-text" value="<?= $a($review['views'] ?? '') ?>"/></label>
+                <label><?= $e(__('Average percentage viewed')) ?><input type="number" min="0" max="500" step="0.1" name="average_viewed" class="admin__control-text" value="<?= $a($review['average_viewed'] ?? '') ?>"/></label>
+                <label><?= $e(__('How much did you enjoy making it?')) ?><select name="enjoyed" class="admin__control-select"><option value=""></option>
+                    <?php foreach ([5 => __('5, loved it'), 4 => __('4'), 3 => __('3, fine'), 2 => __('2'), 1 => __('1, a chore')] as $value => $name): ?><option value="<?= (int)$value ?>"<?= (int)($review['enjoyed'] ?? 0) === $value ? ' selected' : '' ?>><?= $e($name) ?></option><?php endforeach; ?></select></label>
+                <label><?= $e(__('What would you change next time?')) ?><textarea name="notes" class="admin__control-textarea" rows="3"><?= $e($review['notes'] ?? '') ?></textarea></label>
+            </div>
+            <div class="gfs-buttons"><?= $block->button('review', (string)__('Save the review'), 'action-primary') ?></div>
+        <?php endif; ?>
+
+        <?php if ($status === Workflow::DROPPED): ?>
+            <div class="gfs-buttons"><?= $block->button('restore', (string)__('Bring it back'), 'action-primary') ?></div>
+        <?php elseif ($block->can('drop')): ?>
+            <div class="gfs-buttons gfs-drop"><?= $block->button('drop', (string)__('Drop this episode'), 'action-tertiary', (string)__('Drop this episode? You can bring it back later.')) ?></div>
+        <?php endif; ?>
+    </form>
+</div>
+<?php
+$script = 'document.querySelectorAll(".gfs-form button[data-ask]").forEach(function (button) {'
+    . 'button.addEventListener("click", function (event) { if (!window.confirm(button.dataset.ask)) { event.preventDefault(); } }); });';
+if ($working && !$failed) {
+    $script .= 'window.setTimeout(function () { window.location.reload(); }, 15000);';
+}
+echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);

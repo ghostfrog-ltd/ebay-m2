@@ -1,0 +1,85 @@
+<?php
+use GhostFrog\Youtube\Model\Metrics\NicheReport;
+use GhostFrog\Youtube\Model\Videos;
+
+/** @var \GhostFrog\Youtube\Block\Adminhtml\NichePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$rows = $block->rows();
+$config = $block->config();
+$days = $block->daysCollected();
+$best = max([0.1, ...array_column($rows, 'score')]);
+$edited = $block->edited();
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$n = static fn($value, int $decimals = 0): string => $value === null ? '-' : number_format((float)$value, $decimals);
+?>
+<div class="gfy">
+    <?php if ($config->canCollect() && $days < NicheReport::DAYS_NEEDED): ?>
+        <p class="gfy-lead"><?= $e(__('%1 of 7 days collected. Wait for the full week before choosing.', $n($days, 1))) ?></p>
+    <?php endif; ?>
+    <table class="gfy-table">
+        <thead><tr>
+            <th><?= $e(__('Niche')) ?></th>
+            <th><?= $e(__('Open score')) ?></th>
+            <th class="gfy-num"><?= $e(__('Outliers')) ?></th>
+            <th class="gfy-num"><?= $e(__('Per 100 videos')) ?></th>
+            <th class="gfy-num"><?= $e(__('Others on topic')) ?></th>
+            <th class="gfy-num"><?= $e(__('Channels')) ?></th>
+            <th class="gfy-num"><?= $e(__('Videos')) ?></th>
+            <th><?= $e(__('Biggest outliers')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($rows as $row): ?>
+            <tr>
+                <td><strong><?= $e($row['niche']['name']) ?></strong><br/>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/*', ['niche_id' => $row['niche']['niche_id']])) ?>#gfy-niche"><?= $e(__('Edit')) ?></a></td>
+                <td class="gfy-score"><strong><?= $n($row['score'], 1) ?></strong>
+                    <span class="gfy-bar"><span style="width: <?= (int)round(100 * $row['score'] / $best) ?>%"></span></span></td>
+                <td class="gfy-num"><?= $n($row['outliers']) ?><br/><small><?= $e(__('from %1 channels', $row['outlier_channels'])) ?></small></td>
+                <td class="gfy-num"><?= $n($row['rate'], 1) ?></td>
+                <td class="gfy-num"><?= $n($row['covered'], 0) ?></td>
+                <td class="gfy-num"><?= $n($row['channels']) ?><br/><small><?= $e(__('%1 small', $row['small'])) ?></small></td>
+                <td class="gfy-num"><?= $n($row['videos']) ?></td>
+                <td><?php foreach ($row['top'] as $video): ?>
+                    <div class="gfy-top"><strong><?= $n($video['outlier_score'], 1) ?>×</strong>
+                        <?php if (str_starts_with((string)$video['yt_video_id'], 'DEMO-')): ?><?= $e($video['title']) ?>
+                        <?php else: ?><a href="<?= $escaper->escapeUrl(Videos::url((string)$video['yt_video_id'])) ?>" target="_blank" rel="noopener"><?= $e($video['title']) ?></a><?php endif; ?>
+                        <small><?= $e($video['channel']) ?></small></div>
+                <?php endforeach; ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <p class="gfy-help">
+        <?= $e(__('An outlier has at least %1 times its channel\'s median views. Only channels up to %2 subscribers count, over the last %3 days.',
+            $n($config->outlierFrom(), 1), $n($config->smallChannel()), $config->windowDays())) ?>
+        <?= $e(__('Others on topic is how many decent recent videos from other channels cover the same thing. The open score adds up the outliers, each worth less the more others cover it, so higher means more demand that is not being met.')) ?>
+        <?= $e(__('If two are close, pick the one you would enjoy making 50 videos about.')) ?>
+    </p>
+    <?php if ($block->canLoadDemo()): ?>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/demo')) ?>">
+            <?= $block->getBlockHtml('formkey') ?>
+            <button type="submit" class="action-secondary"><?= $e(__('Try it with demo data')) ?></button>
+        </form>
+    <?php endif; ?>
+
+    <h2 id="gfy-niche"><?= $e($edited['niche_id'] ? __('Edit %1', $edited['name']) : __('Add a niche')) ?></h2>
+    <form method="post" class="gfy-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/save')) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="niche_id" value="<?= (int)$edited['niche_id'] ?>"/>
+        <label><?= $e(__('Name')) ?>
+            <input type="text" name="name" class="admin__control-text" required maxlength="128" value="<?= $escaper->escapeHtmlAttr($edited['name']) ?>"/></label>
+        <label><?= $e(__('What it is about (Claude reads this)')) ?>
+            <textarea name="brief" class="admin__control-textarea" rows="2"><?= $e($edited['brief']) ?></textarea></label>
+        <label><?= $e(__('Searches for finding channels, one a line')) ?>
+            <textarea name="queries" class="admin__control-textarea" rows="8"><?= $e(implode("\n", $edited['queries'])) ?></textarea></label>
+        <label class="gfy-check"><input type="checkbox" name="active" value="1"<?= $edited['active'] ? ' checked' : '' ?>/>
+            <?= $e(__('Collect and compare this niche')) ?></label>
+        <button type="submit" class="action-primary"><?= $e(__('Save niche')) ?></button>
+    </form>
+    <?php if ($off = $block->switchedOff()): ?>
+        <p class="gfy-help"><?= $e(__('Switched off:')) ?>
+        <?php foreach ($off as $niche): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/*', ['niche_id' => $niche['niche_id']])) ?>#gfy-niche"><?= $e($niche['name']) ?></a>
+        <?php endforeach; ?></p>
+    <?php endif; ?>
+</div>

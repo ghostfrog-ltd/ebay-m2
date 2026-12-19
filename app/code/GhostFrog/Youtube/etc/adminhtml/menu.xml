@@ -3,9 +3,24 @@
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
     <menu>
         <add id="GhostFrog_Youtube::youtube" title="YouTube" translate="title" module="GhostFrog_Youtube"
-             sortOrder="80" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_Youtube::config"/>
+             sortOrder="80" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_Youtube::youtube"/>
+        <add id="GhostFrog_Youtube::niches" title="Niches" translate="title" module="GhostFrog_Youtube"
+             sortOrder="10" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/niches/index"
+             resource="GhostFrog_Youtube::data"/>
+        <add id="GhostFrog_Youtube::outliers" title="Outliers" translate="title" module="GhostFrog_Youtube"
+             sortOrder="20" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/outliers/index"
+             resource="GhostFrog_Youtube::data"/>
+        <add id="GhostFrog_Youtube::rising" title="Rising" translate="title" module="GhostFrog_Youtube"
+             sortOrder="30" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/rising/index"
+             resource="GhostFrog_Youtube::data"/>
+        <add id="GhostFrog_Youtube::channels" title="Channels" translate="title" module="GhostFrog_Youtube"
+             sortOrder="40" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/channels/index"
+             resource="GhostFrog_Youtube::data"/>
+        <add id="GhostFrog_Youtube::ideas" title="Ideas" translate="title" module="GhostFrog_Youtube"
+             sortOrder="50" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/ideas/index"
+             resource="GhostFrog_Youtube::data"/>
         <add id="GhostFrog_Youtube::configuration" title="Configuration" translate="title" module="GhostFrog_Youtube"
-             sortOrder="10" parent="GhostFrog_Youtube::youtube"
+             sortOrder="90" parent="GhostFrog_Youtube::youtube"
              action="adminhtml/system_config/edit/section/ghostfrog_youtube" resource="GhostFrog_Youtube::config"/>
     </menu>
 </config>

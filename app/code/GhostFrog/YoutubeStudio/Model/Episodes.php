@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Model;
+
+use GhostFrog\Youtube\Model\Ideas\Reports;
+use InvalidArgumentException;
+use Magento\Framework\App\ResourceConnection;
+
+/** Reads and changes episodes and their pictures. */
+class Episodes
+{
+    public const TABLE = 'ghostfrog_yt_episode';
+    public const ASSET = 'ghostfrog_yt_episode_asset';
+    public const REVIEW = 'ghostfrog_yt_episode_review';
+    /** The renderer's looks, see renderer/ghostfrog_renderer/style.py. */
+    public const LOOKS = ['explainer' => 'Explainer (warm paper)', 'blueprint' => 'Blueprint (for machines)',
+        'sepia' => 'Sepia sketch (for tales)'];
+    private const JSON = ['script_notes', 'sources', 'shot_list'];
+
+    public function __construct(private readonly ResourceConnection $resource, private readonly Reports $reports)
+    {
+    }
+
+    public function create(array $data): int
+    {
+        $row = self::brief($data) + ['status' => Workflow::TOPIC, 'niche_id' => (int)($data['niche_id'] ?? 0) ?: null];
+        $db = $this->resource->getConnection();
+        $db->insert($this->table(), $row);
+        return (int)$db->lastInsertId($this->table());
+    }
+
+    public function createFromIdea(int $reportId, int $index): int
+    {
+        $idea = $this->reports->idea($reportId, $index);
+        if ($idea === null) {
+            throw new InvalidArgumentException('That idea is gone.');
+        }
+        return $this->create([
+            'working_title' => $idea['working_title'], 'topic' => $idea['topic'], 'format' => $idea['format'],
+            'angle' => trim($idea['angle'] . "\n\nCheck first: " . $idea['check_first']), 'niche_id' => $idea['niche_id'],
+        ]);
+    }
+
+    /** @return array The episode with its JSON decoded. */
+    public function get(int $id): array
+    {
+        $db = $this->resource->getConnection();
+        $row = $db->fetchRow($db->select()->from(['e' => $this->table()])
+            ->joinLeft(['n' => $this->resource->getTableName('ghostfrog_yt_niche')], 'n.niche_id = e.niche_id',
+                ['niche' => 'name', 'niche_brief' => 'brief'])->where('e.episode_id = ?', $id));
+        if (!$row) {
+            throw new InvalidArgumentException('That episode does not exist.');
+        }
+        foreach (self::JSON as $field) {
+            $row[$field] = json_decode((string)$row[$field], true) ?: [];
+        }
+        return $row;
+    }
+
+    /** @return list<array> Open ones first, newest first. */
+    public function all(): array
+    {
+        $db = $this->resource->getConnection();
+        return $db->fetchAll($db->select()->from(['e' => $this->table()], ['episode_id', 'working_title', 'status', 'format',
+            'error', 'published_url', 'published_at', 'updated_at'])
+            ->joinLeft(['n' => $this->resource->getTableName('ghostfrog_yt_niche')], 'n.niche_id = e.niche_id', ['niche' => 'name'])
+            ->joinLeft(['r' => $this->resource->getTableName(self::REVIEW)], 'r.episode_id = e.episode_id',
+                ['views', 'average_viewed', 'enjoyed'])
+            ->order([new \Magento\Framework\DB\Sql\Expression(
+                "FIELD(e.status, 'dropped', 'reviewed', 'published') ASC"), 'e.episode_id DESC']));
+    }
+
+    /** Working episodes that have not stopped, oldest first. @return int[] */
+    public function waiting(string $status): array
+    {
+        $db = $this->resource->getConnection();
+        return array_map('intval', $db->fetchCol($db->select()->from($this->table(), ['episode_id'])
+            ->where('status = ?', $status)->where('error IS NULL')->order('updated_at ASC')));
+    }
+
+    /** Moves an episode on if it is still where we think it is, so two clicks or a late job cannot both move it. */
+    public function move(int $id, string $from, string $to, array $data = []): bool
+    {
+        return $this->update($id, ['status' => $to, 'error' => null] + $data, $from);
+    }
+
+    public function change(int $id, array $data): void
+    {
+        $this->update($id, $data);
+    }
+
+    public function changeBrief(int $id, array $data): void
+    {
+        $this->update($id, self::brief($data) + ['niche_id' => (int)($data['niche_id'] ?? 0) ?: null], Workflow::TOPIC);
+    }
+
+    public function failed(int $id, string $step, string $error): void
+    {
+        $this->update($id, ['error' => mb_substr($error, 0, 2000)], $step);
+    }
+
+    /** @return array<string, list<array>> Shot ID => its pictures. */
+    public function pictures(int $id): array
+    {
+        $db = $this->resource->getConnection();
+        $pictures = [];
+        foreach ($db->fetchAll($db->select()->from($this->resource->getTableName(self::ASSET))
+            ->where('episode_id = ?', $id)->order('asset_id ASC')) as $row) {
+            $pictures[$row['shot_id']][] = $row;
+        }
+        return $pictures;
+    }
+
+    /** Adds a picture. The first for a shot, and your own uploads, are picked. */
+    public function addPicture(int $id, string $shotId, string $path, ?string $prompt, bool $own = false): void
+    {
+        $db = $this->resource->getConnection();
+        $table = $this->resource->getTableName(self::ASSET);
+        $has = (bool)$db->fetchOne($db->select()->from($table, ['asset_id'])->where('episode_id = ?', $id)
+            ->where('shot_id = ?', $shotId)->where('picked = 1'));
+        $db->insert($table, ['episode_id' => $id, 'shot_id' => $shotId, 'type' => $own ? 'upload' : 'image',
+            'path' => $path, 'prompt' => $prompt, 'picked' => (int)(!$has || $own)]);
+        if ($own) {
+            $this->pick($id, $shotId, (int)$db->lastInsertId($table));
+        }
+    }
+
+    public function pick(int $id, string $shotId, int $assetId): void
+    {
+        $this->resource->getConnection()->update($this->resource->getTableName(self::ASSET),
+            ['picked' => new \Magento\Framework\DB\Sql\Expression('asset_id = ' . $assetId)],
+            ['episode_id = ?' => $id, 'shot_id = ?' => $shotId]);
+    }
+
+    /** Forgets generated pictures, for all shots or the given ones. Your own uploads stay unless the shots change. */
+    public function clearPictures(int $id, ?array $shotIds = null): void
+    {
+        $where = ['episode_id = ?' => $id];
+        if ($shotIds !== null) {
+            $where['shot_id IN (?)'] = $shotIds === [] ? [''] : $shotIds;
+            $where['type = ?'] = 'image';
+        }
+        $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), $where);
+    }
+
+    public function review(int $id, ?int $views, ?float $averageViewed, ?int $enjoyed, string $notes): void
+    {
+        $this->resource->getConnection()->insertOnDuplicate($this->resource->getTableName(self::REVIEW), [
+            'episode_id' => $id, 'views' => $views, 'average_viewed' => $averageViewed, 'enjoyed' => $enjoyed,
+            'notes' => $notes, 'reviewed_at' => gmdate('Y-m-d H:i:s'),
+        ], ['views', 'average_viewed', 'enjoyed', 'notes', 'reviewed_at']);
+    }
+
+    public function reviewed(int $id): array
+    {
+        $db = $this->resource->getConnection();
+        return $db->fetchRow($db->select()->from($this->resource->getTableName(self::REVIEW))
+            ->where('episode_id = ?', $id)) ?: [];
+    }
+
+    private function update(int $id, array $data, ?string $from = null): bool
+    {
+        foreach (self::JSON as $field) {
+            if (isset($data[$field]) && is_array($data[$field])) {
+                $data[$field] = json_encode($data[$field],
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+        }
+        return $this->resource->getConnection()->update($this->table(),
+            $data + ['updated_at' => gmdate('Y-m-d H:i:s')],
+            ['episode_id = ?' => $id] + ($from === null ? [] : ['status = ?' => $from])) > 0;
+    }
+
+    private static function brief(array $data): array
+    {
+        $title = mb_substr(trim((string)($data['working_title'] ?? '')), 0, 255);
+        if ($title === '') {
+            throw new InvalidArgumentException('Give the episode a title.');
+        }
+        $look = (string)($data['look'] ?? '');
+        return [
+            'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')),
+            'angle' => trim((string)($data['angle'] ?? '')),
+            'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
+            'look' => isset(self::LOOKS[$look]) ? $look : 'explainer',
+        ];
+    }
+
+    private function table(): string
+    {
+        return $this->resource->getTableName(self::TABLE);
+    }
+}

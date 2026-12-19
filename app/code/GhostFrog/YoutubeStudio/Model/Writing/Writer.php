@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Model\Writing;
+
+use GhostFrog\Youtube\Model\Claude\Client;
+use GhostFrog\YoutubeStudio\Model\Config;
+use GhostFrog\YoutubeStudio\Model\Episodes;
+use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Workflow;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use Throwable;
+
+/** Claude's two jobs for an episode: the script with its sources, then the shot list for the approved script. */
+class Writer
+{
+    public function __construct(
+        private readonly Episodes $episodes,
+        private readonly Client $claude,
+        private readonly Config $config,
+        private readonly Jobs $jobs,
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function runWaiting(): void
+    {
+        foreach ([Workflow::WRITING => $this->script(...), Workflow::PLANNING => $this->shots(...)] as $step => $work) {
+            foreach ($this->episodes->waiting($step) as $id) {
+                try {
+                    $work($this->episodes->get($id));
+                } catch (Throwable $error) {
+                    $this->logger->warning("GhostFrog YouTube Studio episode $id: " . $error->getMessage());
+                    $this->episodes->failed($id, $step, $error->getMessage());
+                }
+            }
+        }
+    }
+
+    private function script(array $episode): void
+    {
+        $result = $this->claude->ask('script', ScriptPrompt::SYSTEM, ScriptPrompt::question($episode,
+            $this->config->words($episode['format']), $this->config->voiceNotes()), ScriptPrompt::schema(),
+            $this->config->searches());
+        $answer = $result['answer'];
+        $narration = trim((string)($answer['narration'] ?? ''));
+        if ($narration === '') {
+            throw new RuntimeException('Claude wrote no narration.');
+        }
+        $this->episodes->move((int)$episode['episode_id'], Workflow::WRITING, Workflow::SCRIPT, [
+            'script' => $narration,
+            'sources' => ScriptPrompt::sources((array)($answer['claims'] ?? []), $result['found']),
+            'script_notes' => ['titles' => $answer['titles'] ?? [], 'description' => $answer['description'] ?? '',
+                'tags' => $answer['tags'] ?? [], 'thumbnail_text' => $answer['thumbnail_text'] ?? '',
+                'notes' => $answer['notes'] ?? ''],
+            'feedback' => null,
+        ]);
+    }
+
+    private function shots(array $episode): void
+    {
+        $id = (int)$episode['episode_id'];
+        $sentences = Sentences::split((string)$episode['script']);
+        $result = $this->claude->ask('shots', ShotPrompt::SYSTEM, ShotPrompt::question($episode, $sentences),
+            ShotPrompt::schema());
+        $shots = ShotList::build((array)($result['answer']['shots'] ?? []), $sentences, count($episode['sources']));
+        // The shots are new, so pictures for the old ones no longer fit.
+        if ($this->episodes->move($id, Workflow::PLANNING, Workflow::DRAWING, ['shot_list' => $shots, 'feedback' => null])) {
+            $this->episodes->clearPictures($id);
+            $this->jobs->draw($id);
+        }
+    }
+}

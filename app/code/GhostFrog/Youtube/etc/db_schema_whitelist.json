@@ -1,0 +1,158 @@
+{
+    "ghostfrog_yt_niche": {
+        "column": {
+            "niche_id": true,
+            "name": true,
+            "seed_queries": true,
+            "brief": true,
+            "active": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_NICHE_NAME": true
+        }
+    },
+    "ghostfrog_yt_channel": {
+        "column": {
+            "channel_id": true,
+            "yt_channel_id": true,
+            "niche_id": true,
+            "title": true,
+            "subscribers": true,
+            "uploads_playlist_id": true,
+            "source": true,
+            "status": true,
+            "last_checked_at": true,
+            "last_polled_at": true,
+            "created_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_CHANNEL_NICHE_ID_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_CHANNEL_YT_CHANNEL_ID": true,
+            "GHOSTFROG_YT_CHANNEL_NICHE_ID_GHOSTFROG_YT_NICHE_NICHE_ID": true
+        }
+    },
+    "ghostfrog_yt_video": {
+        "column": {
+            "video_id": true,
+            "yt_video_id": true,
+            "channel_id": true,
+            "title": true,
+            "published_at": true,
+            "duration_seconds": true,
+            "is_short": true,
+            "views": true,
+            "likes": true,
+            "comments": true,
+            "last_refreshed_at": true,
+            "created_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_VIDEO_CHANNEL_ID_PUBLISHED_AT": true,
+            "GHOSTFROG_YT_VIDEO_PUBLISHED_AT": true,
+            "GHOSTFROG_YT_VIDEO_LAST_REFRESHED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_VIDEO_YT_VIDEO_ID": true,
+            "GHOSTFROG_YT_VIDEO_CHANNEL_ID_GHOSTFROG_YT_CHANNEL_CHANNEL_ID": true
+        }
+    },
+    "ghostfrog_yt_video_snapshot": {
+        "column": {
+            "video_id": true,
+            "captured_at": true,
+            "views": true,
+            "likes": true,
+            "comments": true
+        },
+        "index": {
+            "GHOSTFROG_YT_VIDEO_SNAPSHOT_CAPTURED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_VIDEO_SNAPSHOT_VIDEO_ID_GHOSTFROG_YT_VIDEO_VIDEO_ID": true
+        }
+    },
+    "ghostfrog_yt_channel_baseline": {
+        "column": {
+            "channel_id": true,
+            "format": true,
+            "median_views": true,
+            "sample_size": true,
+            "computed_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_31E909DA3D9F41878399C62CF78083D7": true
+        }
+    },
+    "ghostfrog_yt_score": {
+        "column": {
+            "video_id": true,
+            "outlier_score": true,
+            "velocity_48h": true,
+            "engagement_rate": true,
+            "computed_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_SCORE_OUTLIER_SCORE": true,
+            "GHOSTFROG_YT_SCORE_VELOCITY_48H": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_SCORE_VIDEO_ID_GHOSTFROG_YT_VIDEO_VIDEO_ID": true
+        }
+    },
+    "ghostfrog_yt_idea_report": {
+        "column": {
+            "report_id": true,
+            "niche_id": true,
+            "status": true,
+            "payload": true,
+            "error": true,
+            "created_at": true,
+            "finished_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_IDEA_REPORT_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_IDEA_REPORT_NICHE_ID_GHOSTFROG_YT_NICHE_NICHE_ID": true
+        }
+    },
+    "ghostfrog_yt_api_usage": {
+        "column": {
+            "day": true,
+            "bucket": true,
+            "used": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "ghostfrog_yt_claude_call": {
+        "column": {
+            "call_id": true,
+            "purpose": true,
+            "model": true,
+            "input_tokens": true,
+            "output_tokens": true,
+            "searches": true,
+            "cost_usd": true,
+            "error": true,
+            "created_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_CLAUDE_CALL_CREATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="ghostfrog_youtube">
+        <!-- Every hour, but each video is only due every 6 hours when new and once a day after two weeks. -->
+        <job name="ghostfrog_youtube_stats" instance="GhostFrog\Youtube\Cron\Stats" method="execute">
+            <schedule>10 * * * *</schedule>
+        </job>
+        <job name="ghostfrog_youtube_uploads" instance="GhostFrog\Youtube\Cron\Uploads" method="execute">
+            <schedule>25 */6 * * *</schedule>
+        </job>
+        <job name="ghostfrog_youtube_daily" instance="GhostFrog\Youtube\Cron\Daily" method="execute">
+            <schedule>40 3 * * *</schedule>
+        </job>
+        <job name="ghostfrog_youtube_weekly_ideas" instance="GhostFrog\Youtube\Cron\WeeklyIdeas" method="execute">
+            <schedule>0 6 * * 1</schedule>
+        </job>
+        <job name="ghostfrog_youtube_pending_ideas" instance="GhostFrog\Youtube\Cron\PendingIdeas" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

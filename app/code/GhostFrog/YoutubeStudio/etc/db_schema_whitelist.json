@@ -1,0 +1,83 @@
+{
+    "ghostfrog_yt_episode": {
+        "column": {
+            "episode_id": true,
+            "niche_id": true,
+            "status": true,
+            "format": true,
+            "look": true,
+            "working_title": true,
+            "topic": true,
+            "angle": true,
+            "script": true,
+            "script_notes": true,
+            "sources": true,
+            "shot_list": true,
+            "feedback": true,
+            "error": true,
+            "music": true,
+            "output_path": true,
+            "published_url": true,
+            "published_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_EPISODE_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_EPISODE_NICHE_ID_GHOSTFROG_YT_NICHE_NICHE_ID": true
+        }
+    },
+    "ghostfrog_yt_episode_asset": {
+        "column": {
+            "asset_id": true,
+            "episode_id": true,
+            "shot_id": true,
+            "type": true,
+            "path": true,
+            "prompt": true,
+            "picked": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_DFAB0DA2C90B5C0D4D7673EA5C59B21A": true
+        }
+    },
+    "ghostfrog_yt_render_job": {
+        "column": {
+            "job_id": true,
+            "episode_id": true,
+            "kind": true,
+            "status": true,
+            "progress": true,
+            "log": true,
+            "created_at": true,
+            "started_at": true,
+            "finished_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_RENDER_JOB_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_8975D336F19D70CC1235A5516EDEE92A": true
+        }
+    },
+    "ghostfrog_yt_episode_review": {
+        "column": {
+            "episode_id": true,
+            "views": true,
+            "average_viewed": true,
+            "enjoyed": true,
+            "notes": true,
+            "reviewed_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_38D3A2763D9B1E0816329C3FD1FD9B26": true
+        }
+    }
+}

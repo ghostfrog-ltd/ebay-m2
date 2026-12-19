@@ -1,0 +1,169 @@
+"""Watches the folder shared with Magento for work, does one job at a time and reports back in a status file."""
+import fcntl
+import json
+import re
+import shutil
+import threading
+import time
+import traceback
+from pathlib import Path
+
+from . import drawthings, voice
+from .render import render
+
+VERSION = 1
+
+
+class Cancelled(Exception):
+    pass
+
+
+def write(path: Path, data: dict) -> None:
+    """Whole or not at all, as Magento may read it at any moment."""
+    part = path.with_name(path.name + ".part")
+    part.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    part.replace(path)
+
+
+class Job:
+    def __init__(self, root: Path, number: int, spec: dict):
+        self.root, self.number, self.spec = root, number, spec
+        self.jobs = root / "jobs"
+        self.last = 0.0
+
+    def check(self) -> None:
+        if (self.jobs / f"{self.number}.cancel").exists():
+            raise Cancelled()
+
+    def progress(self, share: float, message: str) -> None:
+        self.check()
+        # Often enough to look alive, not so often that it slows the work.
+        if time.time() - self.last > .5:
+            self.last = time.time()
+            self.report("running", share, message)
+
+    def report(self, state: str, share: float, message: str, result: dict | None = None) -> None:
+        write(self.jobs / f"{self.number}.status.json", {"state": state, "progress": round(share, 3), "message": message,
+                                                         "result": result, "updated_at": int(time.time())})
+
+    def run(self) -> None:
+        spec = self.spec
+        self.report("running", 0, "Starting")
+        if spec.get("version") != VERSION:
+            raise RuntimeError("This job is for another version of the renderer.")
+        if not re.fullmatch(r"episodes/\d+", spec.get("folder", "")) or spec.get("format") not in ("short", "long"):
+            raise RuntimeError("This job is not one the renderer understands.")
+        if spec["kind"] == "images":
+            result = self.images()
+        elif spec["kind"] == "render":
+            result = render(spec, self.root, progress=self.progress, check=self.check)
+        else:
+            raise RuntimeError(f"Unknown kind of job: {spec['kind']}")
+        self.check()
+        self.report("done", 1, "Done", result)
+
+    def images(self) -> dict:
+        spec = self.spec
+        if not drawthings.ready():
+            raise RuntimeError(drawthings.HELP)
+        folder = self.root / spec["folder"] / "images"
+        folder.mkdir(parents=True, exist_ok=True)
+        wanted = [(shot, n) for shot in spec["shots"] for n in range(int(spec["count"]))]
+        made = []
+        for i, (shot, n) in enumerate(wanted):
+            if not re.fullmatch(r"s\d{2,3}", shot["id"]):
+                raise RuntimeError("A shot has an odd name.")
+            self.last = 0
+            self.progress(i / len(wanted), f"Drawing picture {i + 1} of {len(wanted)}")
+            seed = (self.number * 7919 + i * 104729) % 2 ** 31
+            data = drawthings.draw(shot["prompt"], spec["negative"], int(spec["width"]), int(spec["height"]), seed,
+                                   int(spec.get("steps", 0)))
+            name = f"{shot['id']}-{self.number}-{n + 1}.png"
+            (folder / name).write_bytes(data)
+            made.append({"shot": shot["id"], "path": f"{spec['folder']}/images/{name}", "prompt": shot["prompt"]})
+        return {"images": made}
+
+
+def claim(root: Path) -> Job | None:
+    """Takes the oldest waiting job by renaming it, so it cannot be taken twice."""
+    waiting = sorted((int(path.stem), path) for path in (root / "jobs").glob("*.json") if path.stem.isdigit())
+    for number, path in waiting:
+        taken = path.with_name(f"{number}.running.json")
+        try:
+            path.rename(taken)
+            return Job(root, number, json.loads(taken.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            continue  # Cancelled in the meantime.
+        except ValueError:
+            Job(root, number, {}).report("failed", 0, "The job file could not be read.")
+            taken.unlink(missing_ok=True)
+    return None
+
+
+def recover(root: Path) -> int:
+    """Puts back jobs that were cut off when the renderer last stopped."""
+    found = 0
+    for taken in (root / "jobs").glob("*.running.json"):
+        number = taken.name.split(".")[0]
+        if (root / "jobs" / f"{number}.cancel").exists():
+            taken.unlink()
+        else:
+            taken.rename(taken.with_name(f"{number}.json"))
+            found += 1
+    return found
+
+
+def run_one(root: Path, log=print) -> bool:
+    job = claim(root)
+    if job is None:
+        return False
+    log(f"Job {job.number}: {job.spec.get('kind')} for episode {job.spec.get('episode_id')}")
+    try:
+        job.run()
+        log(f"Job {job.number}: done")
+    except Cancelled:
+        job.report("cancelled", 0, "Cancelled")
+        log(f"Job {job.number}: cancelled")
+    except KeyboardInterrupt:
+        # Put it back for next time.
+        (job.jobs / f"{job.number}.running.json").rename(job.jobs / f"{job.number}.json")
+        raise
+    except Exception as error:
+        traceback.print_exc()
+        job.report("failed", 0, str(error) or type(error).__name__)
+    (job.jobs / f"{job.number}.running.json").unlink(missing_ok=True)
+    (job.jobs / f"{job.number}.cancel").unlink(missing_ok=True)
+    return True
+
+
+def _heartbeat(root: Path, stop: threading.Event) -> None:
+    """Tells Magento the renderer is there, also in the middle of a long job."""
+    has_voice = voice.available()
+    while True:
+        write(root / "renderer.json", {"seen_at": int(time.time()), "images": drawthings.ready(), "voice": has_voice})
+        if stop.wait(15):
+            return
+
+
+def watch(root: Path, log=print) -> None:
+    (root / "jobs").mkdir(parents=True, exist_ok=True)
+    if shutil.which("ffmpeg") is None:
+        raise SystemExit("ffmpeg is missing. Install it with: brew install ffmpeg")
+    lock = open(root / "renderer.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("The renderer is already running.")
+    again = recover(root)
+    stop = threading.Event()
+    threading.Thread(target=_heartbeat, args=(root, stop), daemon=True).start()
+    log(f"Watching {root}. Leave this open; Ctrl-C stops it." + (f" Picking up {again} unfinished job(s)." if again else ""))
+    try:
+        while True:
+            if not run_one(root, log):
+                time.sleep(2)
+    except KeyboardInterrupt:
+        log("Stopped.")
+    finally:
+        stop.set()
+        (root / "renderer.json").unlink(missing_ok=True)

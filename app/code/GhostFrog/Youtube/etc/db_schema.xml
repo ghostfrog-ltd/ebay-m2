@@ -1,0 +1,175 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!-- Times are UTC. Titles, names and counts come from the YouTube API and are refreshed or deleted within 30 days. -->
+    <table name="ghostfrog_yt_niche" resource="default" engine="innodb" comment="YouTube niches being compared">
+        <column xsi:type="int" name="niche_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="128" comment="Name"/>
+        <column xsi:type="text" name="seed_queries" nullable="true" comment="Discovery searches, JSON list"/>
+        <column xsi:type="text" name="brief" nullable="true" comment="What the niche is about, told to Claude"/>
+        <column xsi:type="smallint" name="active" unsigned="true" nullable="false" default="1" comment="Collected and compared"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="niche_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_YT_NICHE_NAME">
+            <column name="name"/>
+        </constraint>
+    </table>
+
+    <table name="ghostfrog_yt_channel" resource="default" engine="innodb" comment="YouTube channels being tracked">
+        <column xsi:type="int" name="channel_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="yt_channel_id" nullable="false" length="64" comment="YouTube channel ID"/>
+        <column xsi:type="int" name="niche_id" unsigned="true" nullable="false" comment="Niche"/>
+        <column xsi:type="varchar" name="title" nullable="true" length="255" comment="Channel name"/>
+        <column xsi:type="bigint" name="subscribers" unsigned="true" nullable="true" comment="Subscribers, null when hidden"/>
+        <column xsi:type="varchar" name="uploads_playlist_id" nullable="true" length="64" comment="Uploads playlist"/>
+        <column xsi:type="varchar" name="source" nullable="false" length="16" default="seed" comment="seed, discovered or demo"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="active" comment="active, paused, excluded or gone"/>
+        <column xsi:type="datetime" name="last_checked_at" nullable="true" on_update="false" comment="Channel details last refreshed"/>
+        <column xsi:type="datetime" name="last_polled_at" nullable="true" on_update="false" comment="Uploads last read"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Added at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="channel_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_YT_CHANNEL_YT_CHANNEL_ID">
+            <column name="yt_channel_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_CHANNEL_NICHE_ID_NICHE" table="ghostfrog_yt_channel"
+                    column="niche_id" referenceTable="ghostfrog_yt_niche" referenceColumn="niche_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_CHANNEL_NICHE_ID_STATUS" indexType="btree">
+            <column name="niche_id"/>
+            <column name="status"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_video" resource="default" engine="innodb" comment="Videos of tracked channels">
+        <column xsi:type="int" name="video_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="yt_video_id" nullable="false" length="32" comment="YouTube video ID"/>
+        <column xsi:type="int" name="channel_id" unsigned="true" nullable="false" comment="Channel"/>
+        <column xsi:type="varchar" name="title" nullable="true" length="255" comment="Title"/>
+        <column xsi:type="datetime" name="published_at" nullable="false" on_update="false" comment="Published at"/>
+        <column xsi:type="int" name="duration_seconds" unsigned="true" nullable="true" comment="Length in seconds"/>
+        <column xsi:type="smallint" name="is_short" unsigned="true" nullable="true" comment="1 Short, 0 long-form, null unknown or live"/>
+        <column xsi:type="bigint" name="views" unsigned="true" nullable="true" comment="Latest views"/>
+        <column xsi:type="bigint" name="likes" unsigned="true" nullable="true" comment="Latest likes, null when hidden"/>
+        <column xsi:type="bigint" name="comments" unsigned="true" nullable="true" comment="Latest comments, null when off"/>
+        <column xsi:type="datetime" name="last_refreshed_at" nullable="true" on_update="false" comment="Details and counts last refreshed"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Found at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="video_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_YT_VIDEO_YT_VIDEO_ID">
+            <column name="yt_video_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_VIDEO_CHANNEL_ID_CHANNEL" table="ghostfrog_yt_video"
+                    column="channel_id" referenceTable="ghostfrog_yt_channel" referenceColumn="channel_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_VIDEO_CHANNEL_ID_PUBLISHED_AT" indexType="btree">
+            <column name="channel_id"/>
+            <column name="published_at"/>
+        </index>
+        <index referenceId="GHOSTFROG_YT_VIDEO_PUBLISHED_AT" indexType="btree">
+            <column name="published_at"/>
+        </index>
+        <index referenceId="GHOSTFROG_YT_VIDEO_LAST_REFRESHED_AT" indexType="btree">
+            <column name="last_refreshed_at"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_video_snapshot" resource="default" engine="innodb" comment="Video counts over time">
+        <column xsi:type="int" name="video_id" unsigned="true" nullable="false" comment="Video"/>
+        <column xsi:type="datetime" name="captured_at" nullable="false" on_update="false" comment="Captured at"/>
+        <column xsi:type="bigint" name="views" unsigned="true" nullable="false" comment="Views"/>
+        <column xsi:type="bigint" name="likes" unsigned="true" nullable="true" comment="Likes"/>
+        <column xsi:type="bigint" name="comments" unsigned="true" nullable="true" comment="Comments"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="video_id"/>
+            <column name="captured_at"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_VIDEO_SNAPSHOT_VIDEO_ID_VIDEO" table="ghostfrog_yt_video_snapshot"
+                    column="video_id" referenceTable="ghostfrog_yt_video" referenceColumn="video_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_VIDEO_SNAPSHOT_CAPTURED_AT" indexType="btree">
+            <column name="captured_at"/>
+        </index>
+    </table>
+
+    <!-- Worked out here, not YouTube data: only filled once the analytics amendment is accepted, or for demo channels. -->
+    <table name="ghostfrog_yt_channel_baseline" resource="default" engine="innodb" comment="Usual views per channel and format">
+        <column xsi:type="int" name="channel_id" unsigned="true" nullable="false" comment="Channel"/>
+        <column xsi:type="varchar" name="format" nullable="false" length="8" comment="short or long"/>
+        <column xsi:type="bigint" name="median_views" unsigned="true" nullable="false" comment="Median views"/>
+        <column xsi:type="smallint" name="sample_size" unsigned="true" nullable="false" comment="Videos in the sample"/>
+        <column xsi:type="datetime" name="computed_at" nullable="false" on_update="false" comment="Worked out at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="channel_id"/>
+            <column name="format"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_BASELINE_CHANNEL_ID_CHANNEL" table="ghostfrog_yt_channel_baseline"
+                    column="channel_id" referenceTable="ghostfrog_yt_channel" referenceColumn="channel_id" onDelete="CASCADE"/>
+    </table>
+
+    <table name="ghostfrog_yt_score" resource="default" engine="innodb" comment="Video scores">
+        <column xsi:type="int" name="video_id" unsigned="true" nullable="false" comment="Video"/>
+        <column xsi:type="decimal" name="outlier_score" precision="10" scale="2" nullable="true" comment="Views over the channel median"/>
+        <column xsi:type="decimal" name="velocity_48h" precision="14" scale="2" nullable="true" comment="Views per hour in the first 48 hours"/>
+        <column xsi:type="decimal" name="engagement_rate" precision="8" scale="5" nullable="true" comment="Likes plus comments over views"/>
+        <column xsi:type="datetime" name="computed_at" nullable="false" on_update="false" comment="Worked out at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="video_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_SCORE_VIDEO_ID_VIDEO" table="ghostfrog_yt_score"
+                    column="video_id" referenceTable="ghostfrog_yt_video" referenceColumn="video_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_SCORE_OUTLIER_SCORE" indexType="btree">
+            <column name="outlier_score"/>
+        </index>
+        <index referenceId="GHOSTFROG_YT_SCORE_VELOCITY_48H" indexType="btree">
+            <column name="velocity_48h"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_idea_report" resource="default" engine="innodb" comment="Episode ideas from Claude">
+        <column xsi:type="int" name="report_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="niche_id" unsigned="true" nullable="false" comment="Niche"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="pending" comment="pending, running, ready or failed"/>
+        <column xsi:type="mediumtext" name="payload" nullable="true" comment="Claude answer, JSON. Holds video IDs, never titles"/>
+        <column xsi:type="text" name="error" nullable="true" comment="Why it failed"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" comment="Asked for at"/>
+        <column xsi:type="datetime" name="finished_at" nullable="true" on_update="false" comment="Finished at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="report_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_IDEA_REPORT_NICHE_ID_NICHE" table="ghostfrog_yt_idea_report"
+                    column="niche_id" referenceTable="ghostfrog_yt_niche" referenceColumn="niche_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_IDEA_REPORT_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_api_usage" resource="default" engine="innodb" comment="YouTube API quota used per day">
+        <column xsi:type="varchar" name="day" nullable="false" length="10" comment="Day in Pacific time, when the quota resets"/>
+        <column xsi:type="varchar" name="bucket" nullable="false" length="16" comment="units or search"/>
+        <column xsi:type="int" name="used" unsigned="true" nullable="false" default="0" comment="Used"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="day"/>
+            <column name="bucket"/>
+        </constraint>
+    </table>
+
+    <table name="ghostfrog_yt_claude_call" resource="default" engine="innodb" comment="Claude calls made for YouTube">
+        <column xsi:type="int" name="call_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="purpose" nullable="false" length="32" comment="What it was for"/>
+        <column xsi:type="varchar" name="model" nullable="true" length="64" comment="Model that answered"/>
+        <column xsi:type="int" name="input_tokens" unsigned="true" nullable="false" default="0" comment="Input tokens"/>
+        <column xsi:type="int" name="output_tokens" unsigned="true" nullable="false" default="0" comment="Output tokens"/>
+        <column xsi:type="int" name="searches" unsigned="true" nullable="false" default="0" comment="Web searches"/>
+        <column xsi:type="decimal" name="cost_usd" precision="10" scale="4" nullable="false" default="0" comment="Estimated cost in USD"/>
+        <column xsi:type="text" name="error" nullable="true" comment="Error"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" comment="Called at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="call_id"/>
+        </constraint>
+        <index referenceId="GHOSTFROG_YT_CLAUDE_CALL_CREATED_AT" indexType="btree">
+            <column name="created_at"/>
+        </index>
+    </table>
+</schema>

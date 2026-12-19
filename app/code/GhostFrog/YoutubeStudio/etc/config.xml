@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <ghostfrog_youtubestudio>
+            <script>
+                <words_short>130</words_short>
+                <words_long>1200</words_long>
+                <searches>8</searches>
+                <voice_notes>Calm, dry, warm British narrator. Short sentences. Explains like a mate in the garage, never like an advert.</voice_notes>
+            </script>
+            <images>
+                <character>A small round frog in a flat cap and round glasses, simple friendly shapes, consistent design</character>
+                <style>hand-drawn editorial illustration, clean ink outlines, flat muted colours, plain light background, no text</style>
+                <negative>text, letters, watermark, logo, signature, photo, photorealistic, blurry, extra limbs</negative>
+                <per_shot>3</per_shot>
+                <steps>0</steps>
+            </images>
+            <video>
+                <channel_name>GhostFrog</channel_name>
+                <voice>bm_george</voice>
+                <speed>1.0</speed>
+                <captions>both</captions>
+                <music_volume>12</music_volume>
+                <description_footer></description_footer>
+            </video>
+        </ghostfrog_youtubestudio>
+    </default>
+</config>

@@ -1,0 +1,57 @@
+<?php
+use GhostFrog\Youtube\Model\Videos;
+
+/** @var \GhostFrog\Youtube\Block\Adminhtml\IdeaPage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+?>
+<div class="gfy">
+    <form method="post" class="gfy-inline" action="<?= $escaper->escapeUrl($block->getUrl('*/*/generate')) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <label><?= $e(__('Niche')) ?>
+            <select name="niche_id" class="admin__control-select">
+                <?php foreach ($block->niches() as $niche): ?>
+                    <option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+        <button type="submit" class="action-primary"<?= $block->canAsk() ? '' : ' disabled' ?>><?= $e(__('Get ideas now')) ?></button>
+        <small><?= $e(__('Claude has cost about $%1 of this month\'s $%2 for YouTube.', number_format($block->spent(), 2), number_format($block->budget(), 2))) ?></small>
+    </form>
+    <?php $reports = $block->reports(); ?>
+    <?php if ($reports === []): ?>
+        <p class="gfy-lead"><?= $e(__('No ideas yet. They arrive every Monday, or ask for some now.')) ?></p>
+    <?php endif; ?>
+    <?php foreach ($reports as $report): $videos = $block->evidence($report); ?>
+        <section class="gfy-report">
+            <h2><?= $e($report['niche']) ?> <small><?= $e($block->formatDate($report['created_at'], \IntlDateFormatter::MEDIUM, true)) ?></small></h2>
+            <?php if ($report['status'] === 'failed'): ?>
+                <div class="message message-error"><?= $e($report['error']) ?></div>
+            <?php elseif ($report['status'] !== 'ready'): ?>
+                <p><?= $e(__('Claude is working on it. Refresh in a minute or two.')) ?></p>
+            <?php else: ?>
+                <p class="gfy-lead"><?= $e($report['payload']['verdict'] ?? '') ?></p>
+                <?php foreach ($report['payload']['ideas'] ?? [] as $index => $idea): ?>
+                    <article class="gfy-idea">
+                        <h3><?= $e($idea['working_title']) ?>
+                            <span class="gfy-tag"><?= $e($idea['format'] === 'short' ? __('Short') : __('Long')) ?></span>
+                            <span class="gfy-tag"><?= $e(__('%1 effort', $idea['effort'])) ?></span></h3>
+                        <dl>
+                            <dt><?= $e(__('Angle')) ?></dt><dd><?= $e($idea['angle']) ?></dd>
+                            <dt><?= $e(__('Why now')) ?></dt><dd><?= $e($idea['why_now']) ?></dd>
+                            <dt><?= $e(__('Check first')) ?></dt><dd><?= $e($idea['check_first']) ?></dd>
+                            <dt><?= $e(__('Evidence')) ?></dt><dd><?php foreach ($idea['evidence'] as $id): ?>
+                                <?php if (isset($videos[$id])): $video = $videos[$id]; ?>
+                                    <div><?php if ($video['source'] === 'demo'): ?><?= $e($video['title']) ?><?php else: ?><a href="<?= $escaper->escapeUrl(Videos::url($id)) ?>" target="_blank" rel="noopener"><?= $e($video['title']) ?></a><?php endif; ?>
+                                        <small><?= $e($video['channel_title']) ?><?= $video['outlier_score'] === null ? '' : $e(', ' . number_format((float)$video['outlier_score'], 1) . '× usual') ?></small></div>
+                                <?php else: ?>
+                                    <div><small><?= $e(__('A video we no longer hold')) ?></small></div>
+                                <?php endif; ?>
+                            <?php endforeach; ?></dd>
+                        </dl>
+                        <?= /* @noEscape */ $block->actions((int)$report['report_id'], $index) ?>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+</div>

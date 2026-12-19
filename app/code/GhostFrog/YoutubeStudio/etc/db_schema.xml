@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="ghostfrog_yt_episode" resource="default" engine="innodb" comment="YouTube episodes being made">
+        <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="niche_id" unsigned="true" nullable="true" comment="Niche"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="topic" comment="Step, see Workflow"/>
+        <column xsi:type="varchar" name="format" nullable="false" length="8" default="long" comment="long or short"/>
+        <column xsi:type="varchar" name="look" nullable="false" length="16" default="explainer" comment="Drawing style"/>
+        <column xsi:type="varchar" name="working_title" nullable="false" length="255" comment="Title"/>
+        <column xsi:type="text" name="topic" nullable="true" comment="What it is about"/>
+        <column xsi:type="text" name="angle" nullable="true" comment="What ours does differently, and what to check"/>
+        <column xsi:type="mediumtext" name="script" nullable="true" comment="Narration only"/>
+        <column xsi:type="mediumtext" name="script_notes" nullable="true" comment="Title options, description and tags, JSON"/>
+        <column xsi:type="mediumtext" name="sources" nullable="true" comment="Claims and where they were checked, JSON"/>
+        <column xsi:type="mediumtext" name="shot_list" nullable="true" comment="Shots, JSON"/>
+        <column xsi:type="text" name="feedback" nullable="true" comment="What to change on the next try"/>
+        <column xsi:type="text" name="error" nullable="true" comment="Why the current step stopped"/>
+        <column xsi:type="varchar" name="music" nullable="true" length="255" comment="Music file name"/>
+        <column xsi:type="varchar" name="output_path" nullable="true" length="255" comment="Finished video, under media"/>
+        <column xsi:type="varchar" name="published_url" nullable="true" length="255" comment="Where it is on YouTube"/>
+        <column xsi:type="datetime" name="published_at" nullable="true" on_update="false" comment="Published at"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Last changed at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="episode_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_EPISODE_NICHE_ID_NICHE" table="ghostfrog_yt_episode"
+                    column="niche_id" referenceTable="ghostfrog_yt_niche" referenceColumn="niche_id" onDelete="SET NULL"/>
+        <index referenceId="GHOSTFROG_YT_EPISODE_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_episode_asset" resource="default" engine="innodb" comment="Pictures made for episodes">
+        <column xsi:type="int" name="asset_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" comment="Episode"/>
+        <column xsi:type="varchar" name="shot_id" nullable="false" length="16" comment="Shot it is for"/>
+        <column xsi:type="varchar" name="type" nullable="false" length="16" default="image" comment="image, or upload for your own"/>
+        <column xsi:type="varchar" name="path" nullable="false" length="255" comment="File, under media"/>
+        <column xsi:type="text" name="prompt" nullable="true" comment="Prompt it was made from"/>
+        <column xsi:type="smallint" name="picked" unsigned="true" nullable="false" default="0" comment="Used in the video"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Made at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="asset_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_EPISODE_ASSET_EPISODE_ID_EPISODE" table="ghostfrog_yt_episode_asset"
+                    column="episode_id" referenceTable="ghostfrog_yt_episode" referenceColumn="episode_id" onDelete="CASCADE"/>
+    </table>
+
+    <table name="ghostfrog_yt_render_job" resource="default" engine="innodb" comment="Work for the renderer on the Mac">
+        <column xsi:type="int" name="job_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" comment="Episode"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="images or render"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="queued" comment="queued, running, done, failed or cancelled"/>
+        <column xsi:type="smallint" name="progress" unsigned="true" nullable="false" default="0" comment="Percent"/>
+        <column xsi:type="text" name="log" nullable="true" comment="Last message"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Queued at"/>
+        <column xsi:type="datetime" name="started_at" nullable="true" on_update="false" comment="Started at"/>
+        <column xsi:type="datetime" name="finished_at" nullable="true" on_update="false" comment="Finished at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="job_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_RENDER_JOB_EPISODE_ID_EPISODE" table="ghostfrog_yt_render_job"
+                    column="episode_id" referenceTable="ghostfrog_yt_episode" referenceColumn="episode_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_RENDER_JOB_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_episode_review" resource="default" engine="innodb" comment="How published episodes did">
+        <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" comment="Episode"/>
+        <column xsi:type="int" name="views" unsigned="true" nullable="true" comment="Views, typed in from YouTube Studio"/>
+        <column xsi:type="decimal" name="average_viewed" precision="5" scale="1" nullable="true" comment="Average percentage viewed"/>
+        <column xsi:type="smallint" name="enjoyed" unsigned="true" nullable="true" comment="How much making it was enjoyed, 1 to 5"/>
+        <column xsi:type="text" name="notes" nullable="true" comment="What to do differently"/>
+        <column xsi:type="datetime" name="reviewed_at" nullable="false" on_update="false" comment="Reviewed at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="episode_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_EPISODE_REVIEW_EPISODE_ID_EPISODE" table="ghostfrog_yt_episode_review"
+                    column="episode_id" referenceTable="ghostfrog_yt_episode" referenceColumn="episode_id" onDelete="CASCADE"/>
+    </table>
+</schema>

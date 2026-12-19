@@ -1,0 +1,12 @@
+#!/bin/bash
+# Runs the renderer on the Mac. Its Python packages live outside the project, so DDEV does not copy them into the
+# container. The first run installs them, and the first video downloads the voice (about 315 MB).
+#   ./run check            what is installed and working
+#   ./run watch            wait for work from Magento; leave it running
+#   ./run sample out.mp4   a short sample video
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export UV_PROJECT_ENVIRONMENT="${GHOSTFROG_RENDERER_ENV:-$HOME/.cache/ghostfrog-renderer/venv}"
+export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$here" TOKENIZERS_PARALLELISM=false PYTHONWARNINGS=ignore
+command -v uv >/dev/null || { echo "uv is missing. Install it with: brew install uv"; exit 1; }
+exec uv run --quiet --project "$here" --extra voice --no-dev python -m ghostfrog_renderer "$@"

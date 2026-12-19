@@ -1,0 +1,191 @@
+"""Makes the video: speak, time the shots, draw them side by side on several cores, then join and mix."""
+import multiprocessing
+import os
+import subprocess
+import wave
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import cv2
+import numpy as np
+import skia
+
+from . import captions, draw, shots, voice
+from .style import FPS, LOOKS, frame
+
+# Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
+# quicker, as people swipe away from a pause.
+PACE = {"long": (.12, .28, .5), "short": (.06, .14, .2)}
+SHORTEST = 1.4                 # No shot flashes by quicker than this.
+LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11"  # What YouTube plays at.
+
+
+def timeline(shot_list: list, narrator, format_: str, progress=lambda share, message: None) -> tuple:
+    """Speaks every shot. Returns the shots with their frames and words, and the whole narration."""
+    lead, after, read = PACE[format_]
+    placed, sound, start = [], [], 0
+    for n, shot in enumerate(shot_list):
+        progress(n / len(shot_list), f"Recording shot {n + 1} of {len(shot_list)}")
+        audio, words = narrator.speak(shot["narration"]) if shot["narration"].strip() else (np.zeros(0, np.float32), [])
+        tail = after + (read if shot["type"] in ("diagram", "bars", "gears", "source") else 0)
+        length = max(shot.get("seconds", SHORTEST), len(audio) / voice.RATE + (lead + tail if words else 0))
+        frames = max(1, round(length * FPS))
+        samples = np.zeros(round(frames / FPS * voice.RATE), np.float32)
+        at = round(lead * voice.RATE)
+        samples[at:at + len(audio)] = audio[: max(0, len(samples) - at)]
+        placed.append({"shot": shot, "start": start, "frames": frames,
+                       "words": [(text, s + lead, e + lead) for text, s, e in words]})
+        sound.append(samples)
+        start += frames
+    return placed, np.concatenate(sound) if sound else np.zeros(0, np.float32)
+
+
+def _encoder(path: Path, width: int, height: int) -> subprocess.Popen:
+    return subprocess.Popen(
+        ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{width}x{height}", "-r", str(FPS),
+         "-i", "-", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-maxrate", "14M", "-bufsize", "28M",
+         "-pix_fmt", "yuv420p",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-g", str(FPS * 2), "-threads", "2", str(path)],
+        stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def draw_shot(task: dict) -> tuple:
+    """Draws one shot to its own file. Runs in its own process."""
+    cv2.setNumThreads(1)
+    look, size = LOOKS[task["look"]], frame(task["format"], task["captions"])
+    page = draw.paper(look, size.width, size.height)
+    finish = draw.Finish(look, size.width, size.height)
+    picture = draw.load_picture(task["picture"]) if task["picture"] else None
+    scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
+    encoder = _encoder(Path(task["path"]), size.width, size.height)
+    try:
+        for index in range(task["frames"]):
+            image = shots.render(scene, page.copy(), index)
+            image = np.ascontiguousarray(finish.apply(image, index))
+            if task["captions"] and task["words"]:
+                captions.overlay(skia.Surface(image).getCanvas(), size, look, task["words"], index / FPS)
+            encoder.stdin.write(image.tobytes())
+    except BrokenPipeError:
+        pass
+    finally:
+        encoder.stdin.close()
+    message = encoder.stderr.read().decode(errors="replace")
+    if encoder.wait() != 0:
+        raise RuntimeError(f"ffmpeg failed on shot {task['shot']['id']}: {message[-400:]}")
+    return task["number"], task["frames"]
+
+
+def still(task: dict, index: int) -> np.ndarray:
+    """One finished frame, for checking a shot without making a video."""
+    look, size = LOOKS[task["look"]], frame(task["format"], task["captions"])
+    picture = draw.load_picture(task["picture"]) if task["picture"] else None
+    scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
+    image = shots.render(scene, draw.paper(look, size.width, size.height), index)
+    image = np.ascontiguousarray(draw.Finish(look, size.width, size.height).apply(image, index))
+    if task["captions"] and task["words"]:
+        captions.overlay(skia.Surface(image).getCanvas(), size, look, task["words"], index / FPS)
+    return image
+
+
+def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
+    result = []
+    for n, item in enumerate(placed):
+        picture = item["shot"].get("image")
+        result.append({"number": n, "look": job.get("look", "explainer"), "format": job["format"],
+                       "captions": bool(job.get("captions")), "channel": job.get("channel", ""), "shot": item["shot"],
+                       "words": item["words"], "frames": item["frames"],
+                       "picture": str(inside(root, picture)) if picture else None,
+                       "path": str(folder / f"shot-{n:03d}.mp4")})
+    return result
+
+
+def inside(root: Path, name: str) -> Path:
+    """A file under the shared folder; a job can never name one outside it."""
+    path = (root / name).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise RuntimeError(f"That file is outside the episode folder: {name}")
+    if not path.is_file():
+        raise RuntimeError(f"A file is missing: {name}")
+    return path
+
+
+def render(job: dict, root: Path, narrator=None, progress=lambda share, message: None, check=lambda: None) -> dict:
+    """The whole video. `check` raises to stop early."""
+    if job.get("look", "explainer") not in LOOKS:
+        raise RuntimeError(f"Unknown look: {job['look']}")
+    output = root / job["folder"] / "render"
+    parts = output / "parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    for old in parts.glob("*"):
+        old.unlink()
+    narrator = narrator or voice.narrator(job.get("voice", "bm_george"), float(job.get("speed", 1)))
+    size = frame(job["format"], bool(job.get("captions")))
+
+    def speaking(share, message):
+        check()
+        progress(share * .15, message)
+
+    placed, narration = timeline([*job["shots"], shots.end_shot(size)], narrator, job["format"], speaking)
+    work = tasks(job, placed, root, parts)
+    total = sum(item["frames"] for item in work)
+    done = 0
+    # Leaves cores free for everything else the Mac is doing.
+    workers = max(1, min(6, (os.cpu_count() or 4) // 2, len(work)))
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        # Longest first, so one long shot is not left to finish alone.
+        running = [pool.submit(draw_shot, task) for task in sorted(work, key=lambda task: -task["frames"])]
+        try:
+            for finished in as_completed(running):
+                done += finished.result()[1]
+                check()
+                progress(.15 + .75 * done / total, f"Drawing, {done // FPS} of {total // FPS} seconds done")
+        except BaseException:
+            for future in running:
+                future.cancel()
+            raise
+
+    progress(.92, "Joining and mixing")
+    video = output / "video.mp4"
+    words = [(text, item["start"] / FPS + s, item["start"] / FPS + e) for item in placed for text, s, e in item["words"]]
+    (output / "video.srt").write_text(captions.srt(words), encoding="utf-8")
+    _join(work, narration, total / FPS, job, root, parts, video)
+    for part in parts.glob("*"):
+        part.unlink()
+    parts.rmdir()
+    return {"video": f"{job['folder']}/render/video.mp4", "captions": f"{job['folder']}/render/video.srt",
+            "seconds": round(total / FPS, 1),
+            "summary": f"{total / FPS:.0f} seconds, {len(job['shots'])} shots, "
+                       + ("no voice installed" if narrator.name == "silent" else f"voice {narrator.name}")}
+
+
+def _join(work: list, narration: np.ndarray, length: float, job: dict, root: Path, parts: Path, video: Path) -> None:
+    (parts / "list.txt").write_text("".join(f"file '{Path(task['path']).name}'\n" for task in work))
+    speech = parts / "speech.wav"
+    with wave.open(str(speech), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(voice.RATE)
+        file.writeframes((np.clip(narration, -1, 1) * 32767).astype("<i2").tobytes())
+    command = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", str(parts / "list.txt"), "-i", str(speech)]
+    silent = not narration.size or float(np.abs(narration).max()) < 1e-4
+    music = job.get("music")
+    if music:
+        command += ["-stream_loop", "-1", "-i", str(inside(root, music))]
+        # The music drops while the narrator speaks and fades at the end.
+        mix = (f"[1:a]aresample=48000,aformat=channel_layouts=stereo,asplit[say][key];"
+               f"[2:a]aresample=48000,aformat=channel_layouts=stereo,volume={float(job.get('music_volume', .12)):.3f}[tune];"
+               f"[tune][key]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=500[low];"
+               f"[say][low]amix=inputs=2:duration=first:normalize=0,"
+               f"afade=t=out:st={max(0, length - 1.5):.2f}:d=1.5,{LOUDNESS}[out]")
+    else:
+        # Evening out the loudness of pure silence only adds hiss.
+        mix = "[1:a]aresample=48000,aformat=channel_layouts=stereo" + ("" if silent else "," + LOUDNESS) + "[out]"
+    unfinished = video.with_suffix(".part.mp4")
+    command += ["-filter_complex", mix, "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-ar", "48000", "-t", f"{length:.3f}", "-movflags", "+faststart", str(unfinished)]
+    result = subprocess.run(command, capture_output=True)
+    if result.returncode != 0:
+        raise RuntimeError("ffmpeg could not join the video: " + result.stderr.decode(errors="replace")[-400:])
+    # Only a finished file takes the real name.
+    unfinished.replace(video)
