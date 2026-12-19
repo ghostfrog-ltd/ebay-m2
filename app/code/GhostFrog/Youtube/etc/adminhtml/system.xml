@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="ghostfrog_youtube" translate="label" sortOrder="30" showInDefault="1">
+            <label>YouTube</label>
+            <tab>ghostfrog</tab>
+            <resource>GhostFrog_Youtube::config</resource>
+            <group id="plan" translate="label" sortOrder="10" showInDefault="1">
+                <label>Plan</label>
+                <attribute type="expanded">1</attribute>
+                <field id="document" type="label" sortOrder="10" showInDefault="1">
+                    <frontend_model>GhostFrog\Youtube\Block\Adminhtml\System\Config\Field\Plan</frontend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

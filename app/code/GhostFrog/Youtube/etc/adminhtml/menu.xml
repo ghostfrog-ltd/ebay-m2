@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="GhostFrog_Youtube::youtube" title="YouTube" translate="title" module="GhostFrog_Youtube"
+             sortOrder="80" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_Youtube::config"/>
+        <add id="GhostFrog_Youtube::configuration" title="Configuration" translate="title" module="GhostFrog_Youtube"
+             sortOrder="10" parent="GhostFrog_Youtube::youtube"
+             action="adminhtml/system_config/edit/section/ghostfrog_youtube" resource="GhostFrog_Youtube::config"/>
+    </menu>
+</config>
