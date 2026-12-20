@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Model;
 
 use GhostFrog\Ebay\Api\SlackInterface;
+use GhostFrog\EbayShadow\Model\Email\EmailSettings;
 
-/** Shadow messages through core's Slack webhook. Every message says it is simulated. */
+/** Shadow messages through core's Slack webhook. Every message says it is simulated. None go with messages off. */
 class Alerts
 {
-    public function __construct(private readonly SlackInterface $slack)
+    public function __construct(private readonly SlackInterface $slack, private readonly EmailSettings $settings)
     {
     }
 
     public function buy(string $shadow, array $buy): void
     {
-        if (!$this->slack->available()) {
+        if (!$this->available()) {
             return;
         }
         $buyNow = ($buy['sale_type'] ?? 'auction') === 'bin';
@@ -32,6 +33,11 @@ class Alerts
 
     public function summary(string $text): bool
     {
-        return $this->slack->available() && $this->slack->sendText("[SHADOW, simulated]\n" . $text);
+        return $this->available() && $this->slack->sendText("[SHADOW, simulated]\n" . $text);
+    }
+
+    private function available(): bool
+    {
+        return $this->settings->messagesEnabled() && $this->slack->available();
     }
 }

@@ -4,6 +4,7 @@
     <default>
         <ghostfrog_ebayshadow>
             <general>
+                <messages>1</messages>
                 <mode>shadow</mode>
                 <categories></categories>
                 <decision_window_minutes>60</decision_window_minutes>

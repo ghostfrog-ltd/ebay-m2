@@ -14,6 +14,11 @@
                     <comment>The main switch: Off stops every Shadow. Each also has its own mode. Shadow simulates buying and selling and never bids, offers or buys on eBay. Picking what to buy with real money is under Live Trading.</comment>
                     <source_model>GhostFrog\EbayShadow\Model\Config\Source\Mode</source_model>
                 </field>
+                <field id="messages" translate="label comment" type="select" sortOrder="15" showInDefault="1">
+                    <label>Send Shadow Messages</label>
+                    <comment>No stops every Shadow email and Slack message: the event and hourly emails, the Slack message for a buy and the daily Slack summary. Shadow carries on as normal, and its dashboard shows the same things. What happens meanwhile is not sent later. Live Trading's messages, and the email when Claude's key or credit stops working, are not affected.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
                 <field id="categories" translate="label comment" type="multiselect" sortOrder="20" showInDefault="1">
                     <label>Enabled Categories</label>
                     <comment>GhostFrog sources shadow may buy from. None selected means all.</comment>
@@ -179,8 +184,9 @@
                     <comment>Taken off the predicted resale.</comment>
                 </field>
             </group>
-            <group id="alerts" translate="label" sortOrder="90" showInDefault="1">
+            <group id="alerts" translate="label comment" sortOrder="90" showInDefault="1">
                 <label>Alerts</label>
+                <comment>Sent only while Send Shadow Messages, under General, is Yes.</comment>
                 <field id="slack_on_buy" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Slack on Shadow Buy</label>
                     <comment>Uses core's Slack webhook.</comment>
@@ -191,8 +197,9 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
-            <group id="email" translate="label" sortOrder="95" showInDefault="1">
+            <group id="email" translate="label comment" sortOrder="95" showInDefault="1">
                 <label>Emails</label>
+                <comment>Sent only while Send Shadow Messages, under General, is Yes.</comment>
                 <field id="events_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Email When Shadow Does Something</label>
                     <comment>One email as soon as shadow places a bid, wins or loses an auction, sells, or an item stops selling or is written off. Checked every minute.</comment>

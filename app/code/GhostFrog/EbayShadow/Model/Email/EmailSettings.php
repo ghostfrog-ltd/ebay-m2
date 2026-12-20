@@ -14,6 +14,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 class EmailSettings
 {
     private const PREFIX = 'ghostfrog_ebayshadow/email/';
+    private const MESSAGES = 'ghostfrog_ebayshadow/general/messages';
 
     public function __construct(
         private readonly ScopeConfigInterface $config,
@@ -21,14 +22,20 @@ class EmailSettings
     ) {
     }
 
+    /** The switch over every Shadow email and Slack message. Live Trading and KeyAlert do not use it. */
+    public function messagesEnabled(): bool
+    {
+        return (bool)(int)($this->config->getValue(self::MESSAGES) ?? 1);
+    }
+
     public function eventsEnabled(): bool
     {
-        return (bool)(int)$this->config->getValue(self::PREFIX . 'events_enabled');
+        return $this->messagesEnabled() && (bool)(int)$this->config->getValue(self::PREFIX . 'events_enabled');
     }
 
     public function hourlyEnabled(): bool
     {
-        return (bool)(int)$this->config->getValue(self::PREFIX . 'hourly_enabled');
+        return $this->messagesEnabled() && (bool)(int)$this->config->getValue(self::PREFIX . 'hourly_enabled');
     }
 
     /** Whether $hour (local, 0–23) is inside the hourly summary window. Equal start and end means all day. */
