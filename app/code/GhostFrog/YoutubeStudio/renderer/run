@@ -4,6 +4,7 @@
 #   ./run check            what is installed and working
 #   ./run watch            wait for work from Magento; leave it running
 #   ./run sample out.mp4   a short sample video
+#   ./run styles           the samples on the Styles page; watch makes them too when it has nothing else to do
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export UV_PROJECT_ENVIRONMENT="${GHOSTFROG_RENDERER_ENV:-$HOME/.cache/ghostfrog-renderer/venv}"

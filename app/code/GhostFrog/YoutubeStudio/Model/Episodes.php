@@ -14,18 +14,18 @@ class Episodes
     public const TABLE = 'ghostfrog_yt_episode';
     public const ASSET = 'ghostfrog_yt_episode_asset';
     public const REVIEW = 'ghostfrog_yt_episode_review';
-    /** The renderer's looks, see renderer/ghostfrog_renderer/style.py. */
-    public const LOOKS = ['explainer' => 'Explainer (warm paper)', 'blueprint' => 'Blueprint (for machines)',
-        'sepia' => 'Sepia sketch (for tales)'];
     private const JSON = ['script_notes', 'sources', 'shot_list'];
 
-    public function __construct(private readonly ResourceConnection $resource, private readonly Reports $reports)
-    {
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly Reports $reports,
+        private readonly Styles $styles
+    ) {
     }
 
     public function create(array $data): int
     {
-        $row = self::brief($data) + ['status' => Workflow::TOPIC, 'niche_id' => (int)($data['niche_id'] ?? 0) ?: null];
+        $row = $this->brief($data) + ['status' => Workflow::TOPIC, 'niche_id' => (int)($data['niche_id'] ?? 0) ?: null];
         $db = $this->resource->getConnection();
         $db->insert($this->table(), $row);
         return (int)$db->lastInsertId($this->table());
@@ -93,7 +93,7 @@ class Episodes
 
     public function changeBrief(int $id, array $data): void
     {
-        $this->update($id, self::brief($data) + ['niche_id' => (int)($data['niche_id'] ?? 0) ?: null], Workflow::TOPIC);
+        $this->update($id, $this->brief($data) + ['niche_id' => (int)($data['niche_id'] ?? 0) ?: null], Workflow::TOPIC);
     }
 
     public function failed(int $id, string $step, string $error): void
@@ -173,18 +173,17 @@ class Episodes
             ['episode_id = ?' => $id] + ($from === null ? [] : ['status = ?' => $from])) > 0;
     }
 
-    private static function brief(array $data): array
+    private function brief(array $data): array
     {
         $title = mb_substr(trim((string)($data['working_title'] ?? '')), 0, 255);
         if ($title === '') {
             throw new InvalidArgumentException('Give the episode a title.');
         }
-        $look = (string)($data['look'] ?? '');
         return [
             'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')),
             'angle' => trim((string)($data['angle'] ?? '')),
             'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
-            'look' => isset(self::LOOKS[$look]) ? $look : 'explainer',
+            'look' => $this->styles->pick((string)($data['look'] ?? '')),
         ];
     }
 

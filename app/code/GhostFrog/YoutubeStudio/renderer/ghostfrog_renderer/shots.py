@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 import numpy as np
 import skia
 
-from . import draw
+from . import draw, stickmen
 from .motion import clamp, cues, ease, ease_out, gear_angles, number, pop, since
 from .style import FPS, Frame, Look, font
 
@@ -37,6 +37,9 @@ def render(scene: Scene, image: np.ndarray, index: int) -> np.ndarray:
             return _picture(scene, image, index)
         kind = "missing"
     canvas = skia.Surface(image).getCanvas()
+    if kind == "people":
+        _people(canvas, scene, index)
+        return image
     _backdrop(canvas, scene, index)
     {"title": _title, "diagram": _diagram, "gears": _gears, "bars": _bars, "source": _source,
      "missing": _missing, "end": _end}[kind](canvas, scene, index)
@@ -152,6 +155,15 @@ def _picture(scene: Scene, image: np.ndarray, index: int) -> np.ndarray:
     elif text:
         _tag(canvas, scene, text, f.width / 2, f.area[1] + u * 2, since(t, .4, .4))
     return view
+
+
+def _people(canvas, scene: Scene, index: int) -> None:
+    """Stick men doing something in a place, with the label over them."""
+    t = index / FPS
+    speaking = any(start <= t <= end for _, start, end in scene.words) or not scene.words
+    top = scene.frame.area[1] + (scene.frame.unit * 17 if scene.shot.get("screen_text") else 0)
+    stickmen.scene(canvas, scene.shot, scene.look, scene.frame, t, index, scene.duration, top, speaking)
+    _heading(canvas, scene, index)
 
 
 def _missing(canvas, scene: Scene, index: int) -> None:

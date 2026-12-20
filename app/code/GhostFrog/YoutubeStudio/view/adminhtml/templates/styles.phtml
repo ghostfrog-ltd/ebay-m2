@@ -1,0 +1,43 @@
+<?php
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\StylePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$a = static fn($value): string => $escaper->escapeHtmlAttr((string)$value);
+?>
+<div class="gfy gfs">
+    <p class="gfy-lead"><?= $e(__('How your videos can look, side by side.')) ?></p>
+    <p class="gfy-help"><?= $e(__('New episodes start with your usual style. You can change it for one episode at its first step, before you approve the topic. People recognise a channel by its look, so keep to one or two.')) ?></p>
+    <div class="gfs-styles">
+        <?php foreach ($block->styles() as $key => $style): ?>
+            <section class="gfs-style<?= $style['usual'] ? ' gfs-usual' : '' ?>">
+                <?php if ($style['sample'] !== null): ?>
+                    <video src="<?= $escaper->escapeUrl($style['sample']) ?>" autoplay muted loop playsinline preload="metadata" aria-label="<?= $a(__('Sample of %1', $style['name'])) ?>"></video>
+                <?php else: ?>
+                    <div class="gfs-none"><?= $e(__('The sample is made once the renderer runs')) ?></div>
+                <?php endif; ?>
+                <div class="gfs-about">
+                    <h3><?= $e(__($style['name'])) ?>
+                        <?php if (!$style['pictures']): ?><span class="gfy-tag gfy-go"><?= $e(__('Ready to use')) ?></span>
+                        <?php elseif (!$style['drawn']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Needs Draw Things')) ?></span><?php endif; ?></h3>
+                    <p><?= $e(__($style['about'])) ?></p>
+                    <?php if ($style['pictures'] && $style['sample'] !== null && !$style['drawn']): ?>
+                        <p class="gfs-partly"><?= $e(__('Only its words and diagrams so far. The scene is added once Draw Things can draw it.')) ?></p>
+                    <?php endif; ?>
+                    <dl><dt><?= $e(__('Good for')) ?></dt><dd><?= $e(__($style['suits'])) ?></dd>
+                        <dt><?= $e(__('Watch out')) ?></dt><dd><?= $e(__($style['watch'])) ?></dd></dl>
+                    <?php if ($style['usual']): ?>
+                        <span class="gfy-tag gfy-go"><?= $e(__('Your usual style')) ?></span>
+                    <?php else: ?>
+                        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/usual')) ?>">
+                            <?= $block->getBlockHtml('formkey') ?>
+                            <input type="hidden" name="style" value="<?= $a($key) ?>"/>
+                            <button type="submit" class="action-secondary"><?= $e(__('Make this my usual style')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </section>
+        <?php endforeach; ?>
+    </div>
+    <h2><?= $e(__('Getting the drawn styles')) ?></h2>
+    <p class="gfy-help"><?= $e(__('Stick men are drawn by our own code. The others get their pictures from Draw Things, a free Mac app. Install it from the App Store, choose a model in it, and in its settings switch on the API server (HTTP, port 7860). Then leave the renderer running, and the missing scenes appear here by themselves.')) ?></p>
+</div>

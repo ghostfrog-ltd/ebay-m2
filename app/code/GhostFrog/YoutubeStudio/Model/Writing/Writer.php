@@ -8,6 +8,7 @@ use GhostFrog\Youtube\Model\Claude\Client;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -21,6 +22,7 @@ class Writer
         private readonly Client $claude,
         private readonly Config $config,
         private readonly Jobs $jobs,
+        private readonly Styles $styles,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -63,9 +65,10 @@ class Writer
     {
         $id = (int)$episode['episode_id'];
         $sentences = Sentences::split((string)$episode['script']);
-        $result = $this->claude->ask('shots', ShotPrompt::SYSTEM, ShotPrompt::question($episode, $sentences),
-            ShotPrompt::schema());
-        $shots = ShotList::build((array)($result['answer']['shots'] ?? []), $sentences, count($episode['sources']));
+        $stickmen = !$this->styles->get((string)$episode['look'])['pictures'];
+        $result = $this->claude->ask('shots', ShotPrompt::system($stickmen), ShotPrompt::question($episode, $sentences),
+            ShotPrompt::schema($stickmen));
+        $shots = ShotList::build((array)($result['answer']['shots'] ?? []), $sentences, count($episode['sources']), $stickmen);
         // The shots are new, so pictures for the old ones no longer fit.
         if ($this->episodes->move($id, Workflow::PLANNING, Workflow::DRAWING, ['shot_list' => $shots, 'feedback' => null])) {
             $this->episodes->clearPictures($id);

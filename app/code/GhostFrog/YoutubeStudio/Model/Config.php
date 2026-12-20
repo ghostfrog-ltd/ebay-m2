@@ -33,11 +33,6 @@ class Config
         return $this->text('images/character');
     }
 
-    public function imageStyle(): string
-    {
-        return $this->text('images/style');
-    }
-
     public function imageNegative(): string
     {
         return $this->text('images/negative');

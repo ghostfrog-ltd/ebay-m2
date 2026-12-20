@@ -8,7 +8,8 @@ import time
 import traceback
 from pathlib import Path
 
-from . import drawthings, voice
+from . import drawthings, styles, voice
+from .files import write
 from .render import render
 
 VERSION = 1
@@ -16,13 +17,6 @@ VERSION = 1
 
 class Cancelled(Exception):
     pass
-
-
-def write(path: Path, data: dict) -> None:
-    """Whole or not at all, as Magento may read it at any moment."""
-    part = path.with_name(path.name + ".part")
-    part.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    part.replace(path)
 
 
 class Job:
@@ -158,10 +152,17 @@ def watch(root: Path, log=print) -> None:
     stop = threading.Event()
     threading.Thread(target=_heartbeat, args=(root, stop), daemon=True).start()
     log(f"Watching {root}. Leave this open; Ctrl-C stops it." + (f" Picking up {again} unfinished job(s)." if again else ""))
+    given_up, looked = set(), 0.0
     try:
         while True:
-            if not run_one(root, log):
-                time.sleep(2)
+            if run_one(root, log):
+                continue
+            # With nothing else to do, makes any sample the Styles page is still missing.
+            if time.time() - looked > 15:
+                if styles.catch_up(root, log, given_up):
+                    continue
+                looked = time.time()
+            time.sleep(2)
     except KeyboardInterrupt:
         log("Stopped.")
     finally:

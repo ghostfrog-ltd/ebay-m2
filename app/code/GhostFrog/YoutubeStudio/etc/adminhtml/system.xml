@@ -35,12 +35,9 @@
                     <label>Our Character</label>
                     <comment>Added to a prompt when a shot has the character in it, so it looks the same each time.</comment>
                 </field>
-                <field id="style" translate="label comment" type="textarea" sortOrder="20" showInDefault="1">
-                    <label>Drawing Style</label>
-                    <comment>Added to every prompt.</comment>
-                </field>
-                <field id="negative" translate="label" type="textarea" sortOrder="30" showInDefault="1">
+                <field id="negative" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
                     <label>Keep Out of Pictures</label>
+                    <comment>Whatever the style. How each style is drawn is on the Styles page.</comment>
                 </field>
                 <field id="per_shot" translate="label" type="text" sortOrder="40" showInDefault="1">
                     <label>Pictures to Choose From per Shot</label>

@@ -126,7 +126,8 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
         check()
         progress(share * .15, message)
 
-    placed, narration = timeline([*job["shots"], shots.end_shot(size)], narrator, job["format"], speaking)
+    ending = [shots.end_shot(size)] if job.get("end", True) else []
+    placed, narration = timeline([*job["shots"], *ending], narrator, job["format"], speaking)
     work = tasks(job, placed, root, parts)
     total = sum(item["frames"] for item in work)
     done = 0

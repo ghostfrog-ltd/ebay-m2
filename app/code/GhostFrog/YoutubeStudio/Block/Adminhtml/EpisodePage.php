@@ -9,6 +9,7 @@ use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
@@ -28,6 +29,7 @@ class EpisodePage extends Template
         private readonly Episodes $episodes,
         private readonly Niches $niches,
         private readonly Jobs $jobs,
+        private readonly Styles $styles,
         private readonly Folder $folder,
         private readonly Config $config,
         array $data = []
@@ -55,6 +57,17 @@ class EpisodePage extends Template
     public function niches(): array
     {
         return $this->niches->all();
+    }
+
+    /** @return array<string, array> */
+    public function styles(): array
+    {
+        return $this->styles->all();
+    }
+
+    public function style(): array
+    {
+        return $this->styles->get((string)$this->episode['look']);
     }
 
     public function job(): ?array

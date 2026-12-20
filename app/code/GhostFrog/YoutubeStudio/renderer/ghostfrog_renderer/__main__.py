@@ -1,11 +1,11 @@
-"""run watch | check | sample"""
+"""run watch | check | sample | styles"""
 import argparse
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
-from . import drawthings, jobs, sample, voice
+from . import drawthings, jobs, sample, styles, voice
 from .render import render
 from .style import LOOKS
 
@@ -24,6 +24,7 @@ def main() -> None:
     example.add_argument("output", type=Path)
     example.add_argument("--look", choices=sorted(LOOKS), default="explainer")
     example.add_argument("--long", action="store_true", help="wide instead of upright")
+    commands.add_parser("styles", help="make the samples missing from Magento's Styles page")
     options = parser.parse_args()
     if options.command == "watch":
         if not options.root.parent.is_dir():
@@ -31,6 +32,12 @@ def main() -> None:
         jobs.watch(options.root)
     elif options.command == "check":
         check(options.root)
+    elif options.command == "styles":
+        given_up = set()
+        while styles.catch_up(options.root, given_up=given_up):
+            pass
+        if given_up:
+            raise SystemExit(1)
     else:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

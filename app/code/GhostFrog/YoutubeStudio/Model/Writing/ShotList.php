@@ -19,7 +19,7 @@ final class ShotList
      * @param list<string> $sentences
      * @return list<array>
      */
-    public static function build(array $planned, array $sentences, int $sources): array
+    public static function build(array $planned, array $sentences, int $sources, bool $stickmen = false): array
     {
         $total = count($sentences);
         if ($total === 0) {
@@ -37,7 +37,7 @@ final class ShotList
             if ((int)($plan['last_sentence'] ?? 0) < $next) {
                 continue;
             }
-            $shots[] = self::shot($plan, implode(' ', array_slice($sentences, $next - 1, $last - $next + 1)), $sources);
+            $shots[] = self::shot($plan, implode(' ', array_slice($sentences, $next - 1, $last - $next + 1)), $sources, $stickmen);
             $next = $last + 1;
         }
         if ($shots === []) {
@@ -57,9 +57,10 @@ final class ShotList
         return in_array($shot['type'], self::NEEDS_IMAGE, true);
     }
 
-    private static function shot(array $plan, string $narration, int $sources): array
+    private static function shot(array $plan, string $narration, int $sources, bool $stickmen): array
     {
-        $type = in_array($plan['type'] ?? '', ShotPrompt::TYPES, true) ? $plan['type'] : 'title';
+        $type = in_array($plan['type'] ?? '', $stickmen ? ShotPrompt::STICKMEN_TYPES : ShotPrompt::TYPES, true)
+            ? $plan['type'] : 'title';
         $items = [];
         foreach (array_slice((array)($plan['items'] ?? []), 0, 6) as $item) {
             $items[] = ['label' => mb_substr(trim((string)($item['label'] ?? '')), 0, 60), 'value' => (float)($item['value'] ?? 0)];
@@ -68,12 +69,19 @@ final class ShotList
             'to' => (int)($link['to'] ?? -1), 'label' => mb_substr(trim((string)($link['label'] ?? '')), 0, 40)],
             (array)($plan['links'] ?? [])), static fn(array $link): bool => $link['from'] !== $link['to']
                 && isset($items[$link['from']], $items[$link['to']])));
-        $prompt = trim((string)($plan['image_prompt'] ?? ''));
+        $one = static fn(mixed $value, array $known): string => in_array($value, $known, true) ? $value : $known[0];
+        $people = array_map(static fn(array $person): array => [
+            'action' => $one($person['action'] ?? '', ShotPrompt::ACTIONS), 'mood' => $one($person['mood'] ?? '', ShotPrompt::MOODS),
+            'holds' => $one($person['holds'] ?? '', ShotPrompt::HOLDS), 'says' => mb_substr(trim((string)($person['says'] ?? '')), 0, 40),
+        ], array_slice(array_values(array_filter((array)($plan['people'] ?? []), 'is_array')), 0, ShotPrompt::MOST_PEOPLE));
+        // Stick men are never drawn by a picture, so a prompt must not turn a shot into one.
+        $prompt = $stickmen ? '' : trim((string)($plan['image_prompt'] ?? ''));
         $text = mb_substr(trim((string)($plan['screen_text'] ?? '')), 0, 200);
         $source = (int)($plan['source'] ?? 0);
 
         $works = match ($type) {
             'image', 'closeup' => $prompt !== '',
+            'people' => $people !== [],
             'diagram' => count($items) >= 2,
             'bars' => count($items) >= 2 && max(array_column($items, 'value')) > 0 && min(array_column($items, 'value')) >= 0,
             'gears' => count($items) >= 2 && count($items) <= 4 && min(array_column($items, 'value')) >= 6
@@ -82,7 +90,7 @@ final class ShotList
             default => true,
         };
         if (!$works) {
-            $type = $prompt === '' ? 'title' : 'image';
+            $type = $people !== [] && $stickmen ? 'people' : ($prompt === '' ? 'title' : 'image');
         }
         if ($type === 'title' && $text === '') {
             $text = implode(' ', array_slice(explode(' ', $narration), 0, 6));
@@ -96,6 +104,7 @@ final class ShotList
             'items' => $items, 'unit' => mb_substr(trim((string)($plan['unit'] ?? '')), 0, 20),
             'layout' => in_array($plan['layout'] ?? '', ShotPrompt::LAYOUTS, true) ? $plan['layout'] : 'row',
             'links' => $links, 'source' => $type === 'source' ? $source : null,
+            'people' => $type === 'people' ? $people : [], 'setting' => $one($plan['setting'] ?? '', ShotPrompt::SETTINGS),
         ];
     }
 }

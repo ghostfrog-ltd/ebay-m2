@@ -102,5 +102,50 @@ final class WritingTest extends TestCase
         };
         $check(ScriptPrompt::schema());
         $check(ShotPrompt::schema());
+        $check(ShotPrompt::schema(true));
+    }
+
+    public function testStickMenAreActedOutAndNeverDrawnAsPictures(): void
+    {
+        $person = static fn(string $action, string $says = ''): array =>
+            ['action' => $action, 'mood' => 'happy', 'holds' => 'book', 'says' => $says];
+        $shot = static fn(array $plan): array => ShotList::build([$plan], ['A sentence here.'], 0, true)[0];
+        $made = $shot(self::plan('people', 1, 1, ['setting' => 'street', 'people' => [$person('walk', ' Hi '), $person('moonwalk'),
+            $person('sit'), $person('jump')]]));
+        self::assertSame('people', $made['type']);
+        self::assertSame('street', $made['setting']);
+        // An unknown action stands still, and there is only room for three.
+        self::assertSame(['walk', 'stand', 'sit'], array_column($made['people'], 'action'));
+        self::assertSame('Hi', $made['people'][0]['says']);
+        self::assertFalse(ShotList::needsImage($made));
+
+        self::assertSame('title', $shot(self::plan('people', 1, 1))['type']);
+        self::assertSame('title', $shot(self::plan('image', 1, 1, ['image_prompt' => 'A frog']))['type']);
+        self::assertSame('people', $shot(self::plan('bars', 1, 1, ['people' => [$person('think')]]))['type']);
+        // And the other styles have no stick men.
+        self::assertSame('title', ShotList::build([self::plan('people', 1, 1, ['people' => [$person('walk')]])], ['One.'], 0)[0]['type']);
+    }
+
+    public function testClaudeIsOnlyOfferedWhatTheStyleCanShow(): void
+    {
+        foreach ([false, true] as $stickmen) {
+            self::assertDoesNotMatchRegularExpression('/\{\w+\}/', ShotPrompt::system($stickmen));
+            foreach ($stickmen ? ShotPrompt::STICKMEN_TYPES : ShotPrompt::TYPES as $type) {
+                self::assertStringContainsString("- $type: ", ShotPrompt::system($stickmen));
+            }
+        }
+        self::assertStringNotContainsString('image_prompt', ShotPrompt::system(true));
+        self::assertStringNotContainsString('stick men', ShotPrompt::system());
+    }
+
+    /** The renderer stops on an action it does not know. */
+    public function testTheRendererKnowsEveryAction(): void
+    {
+        $code = (string)file_get_contents(dirname(__DIR__, 3) . '/renderer/ghostfrog_renderer/stickmen.py');
+        foreach (['ACTIONS' => ShotPrompt::ACTIONS, 'MOODS' => ShotPrompt::MOODS, 'HOLDS' => ShotPrompt::HOLDS,
+            'SETTINGS' => ShotPrompt::SETTINGS] as $name => $known) {
+            self::assertSame(1, preg_match("/^$name = \\((.+)\\)$/m", $code, $found), $name);
+            self::assertSame($known, json_decode('[' . $found[1] . ']'), $name);
+        }
     }
 }

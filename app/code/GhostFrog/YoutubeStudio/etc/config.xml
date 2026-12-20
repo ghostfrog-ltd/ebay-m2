@@ -11,8 +11,7 @@
             </script>
             <images>
                 <character>A small round frog in a flat cap and round glasses, simple friendly shapes, consistent design</character>
-                <style>hand-drawn editorial illustration, clean ink outlines, flat muted colours, plain light background, no text</style>
-                <negative>text, letters, watermark, logo, signature, photo, photorealistic, blurry, extra limbs</negative>
+                <negative>text, letters, watermark, logo, signature, blurry, extra limbs</negative>
                 <per_shot>3</per_shot>
                 <steps>0</steps>
             </images>

@@ -1,0 +1,84 @@
+{
+    "stickmen": {
+        "name": "Stick men",
+        "about": "Simple figures who really walk, point, jump and react, in a street, a room or the hills.",
+        "suits": "Quick, funny explainers and everyday situations.",
+        "watch": "Simple, so the script has to carry it.",
+        "pictures": false,
+        "prompt": "",
+        "avoid": ""
+    },
+    "whiteboard": {
+        "name": "Whiteboard doodle",
+        "about": "Black marker drawings on a white board, with a touch of red and blue.",
+        "suits": "How things work, one step at a time.",
+        "watch": "Very common on YouTube.",
+        "pictures": true,
+        "prompt": "simple black marker pen doodle on a clean white whiteboard, loose confident lines, a few touches of red and blue marker, lots of empty white space, no shading",
+        "avoid": "photo, photorealistic, 3d render, background clutter, whiteboard frame, hands, pens"
+    },
+    "explainer": {
+        "name": "Flat illustration",
+        "about": "Clean ink outlines and calm flat colours on warm paper.",
+        "suits": "Almost anything.",
+        "watch": "Less distinctive.",
+        "pictures": true,
+        "prompt": "hand-drawn editorial illustration, clean ink outlines, flat muted colours, plain light background",
+        "avoid": "photo, photorealistic"
+    },
+    "blueprint": {
+        "name": "Blueprint",
+        "about": "White lines on deep blue, like an engineer's drawing.",
+        "suits": "Machines, buildings and inventions.",
+        "watch": "Cold for stories about people.",
+        "pictures": true,
+        "prompt": "technical blueprint drawing, fine white and pale blue lines on a deep navy blue background, precise drafting style, faint grid, a few amber highlights",
+        "avoid": "photo, photorealistic, paper, desk, dimensions, labels"
+    },
+    "sepia": {
+        "name": "Sepia sketch",
+        "about": "Old brown ink on aged paper, with flickering film grain.",
+        "suits": "Old tales, ghost stories and history.",
+        "watch": "Gloomy for anything cheerful.",
+        "pictures": true,
+        "prompt": "antique sepia pen and ink sketch, fine cross-hatching, brown ink on aged paper, soft wash shading, nineteenth century book engraving feel",
+        "avoid": "photo, photorealistic, bright colours, modern objects"
+    },
+    "manga": {
+        "name": "Manga",
+        "about": "Bold black ink, dots for shading and dramatic angles, with a flash of red.",
+        "suits": "Drama, history and big moments.",
+        "watch": "Hard to keep people looking the same from shot to shot.",
+        "pictures": true,
+        "prompt": "black and white manga panel, bold dynamic ink lines, screentone dot shading, dramatic viewpoint, expressive faces, strong contrast, one small accent of red",
+        "avoid": "photo, photorealistic, 3d render, speech bubbles, panel borders, full colour"
+    },
+    "storybook": {
+        "name": "Watercolour storybook",
+        "about": "Soft paint and loose pencil lines, like a children's book.",
+        "suits": "Nature, animals and gentle history.",
+        "watch": "Too soft for tech.",
+        "pictures": true,
+        "prompt": "gentle watercolour storybook illustration, soft washes, loose pencil outlines, visible paper texture, warm natural colours",
+        "avoid": "photo, photorealistic, 3d render, harsh outlines"
+    },
+    "cartoon3d": {
+        "name": "3D cartoon",
+        "about": "Rounded, shiny characters in bright soft light.",
+        "suits": "Wide appeal and younger viewers.",
+        "watch": "Can look like cheap AI.",
+        "pictures": true,
+        "prompt": "friendly 3d cartoon render, rounded shapes, soft studio lighting, bright clean colours, smooth matte materials, shallow depth of field",
+        "avoid": "photo, realistic skin, dark, gritty"
+    },
+    "realistic": {
+        "name": "Realistic",
+        "about": "Pictures like stills from a documentary, with dark, plain titles.",
+        "suits": "Serious history and nature.",
+        "watch": "The hardest to do well, and YouTube wants realistic AI scenes labelled.",
+        "pictures": true,
+        "real": true,
+        "prompt": "realistic documentary photograph, natural light, fine detail, believable materials, cinematic composition, muted colours",
+        "avoid": "cartoon, drawing, illustration, painting, 3d render, plastic skin, distorted hands"
+    }
+}

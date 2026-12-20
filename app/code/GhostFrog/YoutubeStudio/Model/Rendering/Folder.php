@@ -55,6 +55,13 @@ class Folder
         return $file === null ? null : ['age' => max(0, time() - (int)($file['seen_at'] ?? 0))] + $file;
     }
 
+    /** A style's sample clip with what the renderer says about it, or null when it is not made yet. */
+    public function sample(string $style): ?array
+    {
+        $path = self::ROOT . "/styles/$style.mp4";
+        return $this->media()->isFile($path) ? ['path' => $path] + ($this->json(self::ROOT . "/styles/$style.json") ?? []) : null;
+    }
+
     /** Checks a path the renderer sent back: inside this episode's folder and really there. */
     public function accept(int $episodeId, string $path): string
     {

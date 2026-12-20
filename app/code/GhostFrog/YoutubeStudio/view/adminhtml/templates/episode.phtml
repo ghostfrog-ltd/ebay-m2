@@ -1,5 +1,4 @@
 <?php
-use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 
 /** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage $block */
@@ -25,7 +24,8 @@ $reached = false;
         <?php endforeach; ?>
     </ol>
     <p class="gfy-lead"><span class="gfy-tag <?= $failed && $working ? 'gfy-bad' : 'gfy-wait' ?>"><?= $e(__(Workflow::label($status, $failed))) ?></span>
-        <?= $e($episode['niche'] ?? '') ?> <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Short') : __('Long')) ?></span></p>
+        <?= $e($episode['niche'] ?? '') ?> <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Short') : __('Long')) ?></span>
+        <span class="gfy-tag"><?= $e(__($block->style()['name'])) ?></span></p>
 
     <form method="post" enctype="multipart/form-data" class="gfs-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/act', ['id' => $episode['episode_id']])) ?>">
         <?= $block->getBlockHtml('formkey') ?>
@@ -59,7 +59,8 @@ $reached = false;
                 <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
                     <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
                 <label><?= $e(__('Format')) ?><select name="format" class="admin__control-select"><?php foreach (['long' => __('Long'), 'short' => __('Short')] as $value => $name): ?><option value="<?= $a($value) ?>"<?= $episode['format'] === $value ? ' selected' : '' ?>><?= $e($name) ?></option><?php endforeach; ?></select></label>
-                <label><?= $e(__('Look')) ?><select name="look" class="admin__control-select"><?php foreach (Episodes::LOOKS as $look => $name): ?><option value="<?= $a($look) ?>"<?= $episode['look'] === $look ? ' selected' : '' ?>><?= $e(__($name)) ?></option><?php endforeach; ?></select></label>
+                <label><?= $e(__('Style')) ?><select name="look" class="admin__control-select"><?php foreach ($block->styles() as $key => $style): ?><option value="<?= $a($key) ?>"<?= $episode['look'] === $key ? ' selected' : '' ?>><?= $e(__($style['name'])) ?></option><?php endforeach; ?></select></label>
+                <p class="gfy-help"><a href="<?= $escaper->escapeUrl($block->getUrl('*/styles/index')) ?>"><?= $e(__('Compare the styles')) ?></a></p>
             </div>
             <div class="gfs-buttons">
                 <?= $block->button('approve_topic', (string)__('Approve the topic'), 'action-primary') ?>
@@ -109,6 +110,7 @@ $reached = false;
                     <p><?= $e($shot['narration']) ?></p>
                     <label><?= $e(__('Words on screen')) ?><input type="text" class="admin__control-text" name="<?= $a($name) ?>[screen_text]" maxlength="200" value="<?= $a($shot['screen_text']) ?>"/></label>
                     <?php if ($shot['items'] !== []): ?><p class="gfy-help"><?= $e(implode(', ', array_map(static fn(array $item): string => $item['label'] . ($item['value'] > 0 && $shot['type'] !== 'diagram' ? ' ' . $item['value'] . ' ' . $shot['unit'] : ''), $shot['items']))) ?></p><?php endif; ?>
+                    <?php if (($shot['people'] ?? []) !== []): ?><p class="gfy-help"><?= $e(implode('; ', array_map(static fn(array $person): string => $person['action'] . ', ' . $person['mood'] . ($person['says'] === '' ? '' : ', says "' . $person['says'] . '"'), $shot['people']))) ?> (<?= $e($shot['setting']) ?>)</p><?php endif; ?>
                     <?php if ($shot['needs_image']): ?>
                         <label><?= $e(__('Picture')) ?><textarea class="admin__control-textarea" rows="3" name="<?= $a($name) ?>[image_prompt]"><?= $e($shot['image_prompt']) ?></textarea></label>
                         <div class="gfs-pictures">
@@ -168,7 +170,9 @@ $reached = false;
                 <label><?= $e(__('Description')) ?><textarea readonly class="admin__control-textarea" rows="12"><?= $e($block->description()) ?></textarea></label>
                 <label><?= $e(__('Tags')) ?><textarea readonly class="admin__control-textarea" rows="2"><?= $e($block->tags()) ?></textarea></label>
                 <?php if (!empty($notes['thumbnail_text'])): ?><p><?= $e(__('Thumbnail words: %1', $notes['thumbnail_text'])) ?></p><?php endif; ?>
-                <p class="gfy-help"><?= $e(__('This is drawn animation, so YouTube does not ask for its altered content label. If you used a realistic AI picture, say yes to that question when uploading.')) ?></p>
+                <p class="gfy-help"><?= $e($block->style()['real']
+                    ? __('This style looks real, so say yes when YouTube asks about altered content.')
+                    : __('This is drawn animation, so YouTube does not ask for its altered content label. If you used a realistic AI picture, say yes to that question when uploading.')) ?></p>
                 <label><?= $e(__('Once it is up, paste its link')) ?><input type="url" name="published_url" class="admin__control-text" placeholder="https://youtu.be/..."/></label>
             </div>
             <div class="gfs-buttons">

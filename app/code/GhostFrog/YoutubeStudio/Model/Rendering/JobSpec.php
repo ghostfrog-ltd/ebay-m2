@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model\Rendering;
 
 use GhostFrog\YoutubeStudio\Model\Config;
+use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 
@@ -14,23 +15,24 @@ class JobSpec
     public const IMAGES = 'images';
     public const RENDER = 'render';
 
-    public function __construct(private readonly Config $config)
+    public function __construct(private readonly Config $config, private readonly Styles $styles)
     {
     }
 
     /** @param string[]|null $only Shot IDs to draw, or null for every shot that has a picture. */
     public function images(array $episode, ?array $only): array
     {
+        $style = $this->styles->get((string)$episode['look']);
         $shots = [];
         foreach ($episode['shot_list'] as $shot) {
             if (ShotList::needsImage($shot) && ($only === null || in_array($shot['id'], $only, true))) {
-                $shots[] = ['id' => $shot['id'], 'prompt' => $this->prompt($shot)];
+                $shots[] = ['id' => $shot['id'], 'prompt' => $this->prompt($shot, $style['prompt'])];
             }
         }
         $upright = $episode['format'] === Workflow::SHORT;
         return $this->head($episode, self::IMAGES) + [
             'count' => $this->config->imagesPerShot(), 'steps' => $this->config->imageSteps(),
-            'negative' => $this->config->imageNegative(),
+            'negative' => implode(', ', array_filter([$this->config->imageNegative(), $style['avoid']])),
             'width' => $upright ? 768 : 1344, 'height' => $upright ? 1344 : 768, 'shots' => $shots,
         ];
     }
@@ -46,7 +48,8 @@ class JobSpec
                 'id' => $shot['id'], 'type' => $shot['type'], 'narration' => $shot['narration'],
                 'screen_text' => $shot['screen_text'], 'image_prompt' => $shot['image_prompt'], 'motion' => $shot['motion'],
                 'focus' => [$shot['focus_x'], $shot['focus_y']], 'items' => $shot['items'], 'unit' => $shot['unit'],
-                'layout' => $shot['layout'], 'links' => $shot['links'],
+                'layout' => $shot['layout'], 'links' => $shot['links'], 'character' => $shot['character'],
+                'people' => $shot['people'] ?? [], 'setting' => $shot['setting'] ?? 'plain',
                 'image' => $picked === [] ? null : substr($picked[0]['path'], strlen(Folder::ROOT) + 1),
                 'source' => $source === null ? null : ['title' => $source['title'], 'url' => $source['url']],
             ];
@@ -60,10 +63,10 @@ class JobSpec
         ];
     }
 
-    public function prompt(array $shot): string
+    private function prompt(array $shot, string $style): string
     {
         return implode('. ', array_filter([rtrim($shot['image_prompt'], '. '),
-            $shot['character'] ? rtrim($this->config->character(), '. ') : '', rtrim($this->config->imageStyle(), '. ')]));
+            $shot['character'] ? rtrim($this->config->character(), '. ') : '', $style]));
     }
 
     private function head(array $episode, string $kind): array

@@ -8,6 +8,20 @@ the renderer makes the video ✔ → you upload it → you review how it did ✔
 
 Claude's work runs in cron, within the YouTube module's monthly budget. A script costs roughly 10 to 50 US cents.
 
+## Styles
+
+**GhostFrog → YouTube → Styles** shows every way a video can look, and which one new episodes start with. An episode's
+style is chosen at its first step and sets the colours, the fonts and how its pictures are drawn. The styles are in
+`renderer/ghostfrog_renderer/styles.json`, which both Magento and the renderer read, and their colours and fonts in
+`style.py`. To add one, add it to both.
+
+**Stick men** need no pictures: `stickmen.py` draws them moving. Claude plans who does what (`ShotPrompt`), from a fixed list
+of actions, moods, things to hold and places. To add one, draw it there and add its name to both lists; a test compares
+them. The other styles get their pictures from Draw Things.
+
+The clips on the page are made by `run styles`, or by `run watch` when it has nothing else to do. A clip is made again when
+its style changes, and once Draw Things can add the drawing that was missing.
+
 ## The renderer
 
 Magento runs in a container and cannot reach the Mac's graphics or Draw Things, so drawing and rendering happen in
@@ -18,6 +32,7 @@ Magento runs in a container and cannot reach the Mac's graphics or Draw Things, 
 app/code/GhostFrog/YoutubeStudio/renderer/run check    # what is installed and working
 app/code/GhostFrog/YoutubeStudio/renderer/run watch    # leave this running while making videos
 app/code/GhostFrog/YoutubeStudio/renderer/run sample sample.mp4 --look blueprint
+app/code/GhostFrog/YoutubeStudio/renderer/run styles   # the clips on the Styles page
 ```
 
 It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python packages into
@@ -35,13 +50,14 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
 |---|---|
 | title | Words arriving one at a time |
 | image, closeup | A picture under a slow camera move; a close-up rings and names a detail |
+| people | Stick men acting something out, in that style only |
 | diagram | Boxes that appear as they are named, joined by arrows with movement along them |
 | gears | 2 to 4 gears that really mesh and turn at the right speeds |
 | bars | Bars that grow while their numbers count up |
 | source | The proof: a fact with its source |
 
 To add a kind of shot: draw it in `renderer/ghostfrog_renderer/shots.py`, then add its name to `ShotPrompt::TYPES` and
-say in that prompt when to use it. Looks (colours, fonts) are in `style.py`.
+say in that prompt when to use it.
 
 ## Tests
 
