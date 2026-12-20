@@ -27,10 +27,17 @@ $config = $escaper->escapeUrl($block->configUrl());
             </form>
         </div>
     <?php endif; ?>
-    <p class="gfy-source">
-        <?= $escaper->escapeHtml(__('Titles and counts are from YouTube')) ?>
-        (<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener"><?= $escaper->escapeHtml(__('Terms of Service')) ?></a>)<?php
-        if ($last = $block->lastCollected()): ?>, <?= $escaper->escapeHtml(__('last collected %1', $last)) ?><?php endif; ?>.
-        <?= $escaper->escapeHtml(__('Scores and usual views are worked out here, not by YouTube.')) ?>
-    </p>
+    <div class="gfy-source">
+        <p>
+            <?= $escaper->escapeHtml(__('Titles and counts are from YouTube')) ?>
+            (<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener"><?= $escaper->escapeHtml(__('Terms of Service')) ?></a>)<?php
+            if ($last = $block->lastCollected()): ?>, <?= $escaper->escapeHtml(__('last collected %1', $last)) ?><?php endif; ?>.
+            <?= $escaper->escapeHtml(__('Scores and usual views are worked out here, not by YouTube.')) ?><br/>
+            <?= $escaper->escapeHtml(__('GhostFrog Topic Research')) ?>:
+            <a href="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_youtube/legal/privacy')) ?>"><?= $escaper->escapeHtml(__('Privacy Policy')) ?></a>,
+            <a href="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_youtube/legal/terms')) ?>"><?= $escaper->escapeHtml(__('Terms of Use')) ?></a>
+        </p>
+        <a href="https://www.youtube.com/" target="_blank" rel="noopener"><img alt="<?= $escaper->escapeHtmlAttr(__('Developed with YouTube')) ?>" width="224" height="80"
+            src="https://developers.google.com/static/youtube/images/developed-with-youtube-sentence-case-light.png"/></a>
+    </div>
 </div>

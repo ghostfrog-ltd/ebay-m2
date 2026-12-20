@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<csp_whitelist xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Csp:etc/csp_whitelist.xsd">
+    <policies>
+        <!-- The "Developed with YouTube" logo, which YouTube's branding rules ask for, straight from Google. -->
+        <policy id="img-src">
+            <values>
+                <value id="youtube_logo" type="host">developers.google.com</value>
+            </values>
+        </policy>
+    </policies>
+</csp_whitelist>

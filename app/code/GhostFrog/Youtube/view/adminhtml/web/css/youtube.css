@@ -4,7 +4,12 @@
 .gfy h2 small, .gfy h3 small { color: #666; font-size: 1.3rem; font-weight: 400; }
 .gfy small { color: #666; font-size: 1.2rem; }
 .gfy-notices .message { margin-bottom: 1rem; }
-.gfy-source { color: #666; font-size: 1.2rem; margin: 0 0 1.6rem; }
+.gfy-source { align-items: center; color: #666; display: flex; flex-wrap: wrap; font-size: 1.2rem; justify-content: space-between; margin: 0 0 1.6rem; }
+.gfy-source p { margin: 0; }
+.gfy-document { font-size: 1.3rem; line-height: 1.45; }
+.gfy-document h2 { font-size: 2rem; }
+.gfy-document h3 { font-size: 1.6rem; margin: 1.6rem 0 .6rem; }
+.gfy-document p, .gfy-document ul, .gfy-document ol { margin-bottom: .6rem; }
 .gfy-demo { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
 .gfy-lead { font-size: 1.5rem; max-width: 90rem; }
 .gfy-help { color: #666; max-width: 90rem; margin: 1.2rem 0; }

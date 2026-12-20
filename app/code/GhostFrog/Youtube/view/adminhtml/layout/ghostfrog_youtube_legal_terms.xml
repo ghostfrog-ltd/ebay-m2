@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="GhostFrog_Youtube::css/plan.css"/>
+        <css src="GhostFrog_Youtube::css/youtube.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="GhostFrog\Youtube\Block\Adminhtml\Document" name="ghostfrog_youtube_terms">
+                <arguments>
+                    <argument name="file" xsi:type="string">docs/TERMS.md</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

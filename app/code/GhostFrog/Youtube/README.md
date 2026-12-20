@@ -40,6 +40,8 @@ does not matter for comparing them, but add ordinary channels by hand (Channels 
 
 ## Limits it keeps to
 
+- The [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md) that YouTube asks for are linked from every page. Keep
+  them true: change them with the code whenever what is collected, shared or kept changes.
 - YouTube gives 10,000 units and 100 searches a day, reset at midnight Pacific time. Our own lower limits are in
   Configuration.
 - Anything from the API that has not been refreshed for 28 days is deleted. Idea reports keep video IDs, never titles.
