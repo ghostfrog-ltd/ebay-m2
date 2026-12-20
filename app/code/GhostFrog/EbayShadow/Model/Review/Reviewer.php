@@ -147,6 +147,7 @@ class Reviewer
             $this->keyAlert->rejected($error->getMessage());
             return $fail(self::BAD_KEY, $error->getMessage());
         } catch (NoCreditException $error) {
+            $this->keyAlert->outOfCredit($error->getMessage());
             return $fail(self::NO_CREDIT, $error->getMessage());
         } catch (Throwable $error) {
             return $fail(self::ERROR, $error->getMessage());

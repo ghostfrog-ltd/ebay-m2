@@ -12,12 +12,17 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Emails once when the Anthropic API rejects the key, and arms again after the next call that works,
- * so a dead key means one email, not one per bid.
+ * Emails once when the Anthropic API rejects the key or the credit runs out, and arms again after the next call
+ * that works, so a dead key means one email, not one per bid.
  */
 class KeyAlert
 {
     public const SENT_FLAG = 'ghostfrog_ebayshadow_claude_key_alerted';
+    public const CREDIT_FLAG = 'ghostfrog_ebayshadow_claude_credit_alerted';
+
+    /** What stops while Claude cannot answer. Live never picks without it; Shadow has a setting for that. */
+    private const EFFECT = 'Until this is fixed, Live Trading sends you nothing new to bid on, and Shadow only bids '
+        . 'on what Claude has already checked (unless it is set to bid without an answer).';
 
     public function __construct(
         private readonly EmailSettings $emails,
@@ -30,31 +35,48 @@ class KeyAlert
 
     public function rejected(string $error): void
     {
-        if ($this->flags->getFlagData(self::SENT_FLAG)) {
+        $this->alert(self::SENT_FLAG, 'Claude API key stopped working', [
+            'The Anthropic API rejected the key used for Claude\'s second opinion.',
+            self::EFFECT,
+            'Error: ' . $error,
+            'Create a new key at platform.claude.com (in the Console organisation linked to your Max plan) and '
+                . 'paste it into Stores → Configuration → GhostFrog → Shadow Trading → Claude Second Opinion.',
+        ]);
+    }
+
+    public function outOfCredit(string $error): void
+    {
+        $this->alert(self::CREDIT_FLAG, 'Claude API credit has run out', [
+            'Claude can no longer check listings, because the API credit has run out.',
+            self::EFFECT,
+            'Error: ' . $error,
+            'The free credit in your plan comes back each month: see Billing at platform.claude.com. To make it last '
+                . 'longer, set Questions per Day under Stores → Configuration → GhostFrog → Shadow '
+                . 'Trading → Claude Second Opinion.',
+        ]);
+    }
+
+    /** @param list<string> $lines */
+    private function alert(string $flag, string $subject, array $lines): void
+    {
+        if ($this->flags->getFlagData($flag)) {
             return;
         }
         $recipients = $this->emails->recipients();
         if ($recipients === []) {
-            $this->logger->warning('GhostFrog shadow: Claude API key rejected and no email recipients set.');
+            $this->logger->warning("GhostFrog shadow: $subject and no email recipients set.");
             return;
         }
-        $lines = [
-            'The Anthropic API rejected the key Shadow uses for Claude\'s second opinion, so bids are going '
-                . 'ahead without it.',
-            'Error: ' . $error,
-            'Create a new key at platform.claude.com (in the Console organisation linked to your Max plan) and '
-                . 'paste it into Stores → Configuration → GhostFrog → Shadow Trading → Claude Second Opinion.',
-            'You will not get this email again until a call has worked.',
-        ];
+        $lines[] = 'You will not get this email again until a call has worked.';
         try {
-            $this->send($recipients, 'Shadow: Claude API key stopped working',
+            $this->send($recipients, $subject,
                 $this->format->page(implode('', array_map(
                     fn (string $line): string => '<p style="font-size:14px">' . $this->format->e($line) . '</p>',
                     $lines))),
                 implode("\n\n", $lines) . "\n");
-            $this->flags->saveFlag(self::SENT_FLAG, 1);
+            $this->flags->saveFlag($flag, 1);
         } catch (Throwable $mailError) {
-            $this->logger->warning('GhostFrog shadow: could not email about the Claude API key.', [
+            $this->logger->warning('GhostFrog shadow: could not email that Claude stopped answering.', [
                 'error' => $mailError->getMessage(),
             ]);
         }
@@ -67,8 +89,10 @@ class KeyAlert
 
     public function working(): void
     {
-        if ($this->flags->getFlagData(self::SENT_FLAG)) {
-            $this->flags->deleteFlag(self::SENT_FLAG);
+        foreach ([self::SENT_FLAG, self::CREDIT_FLAG] as $flag) {
+            if ($this->flags->getFlagData($flag)) {
+                $this->flags->deleteFlag($flag);
+            }
         }
     }
 }

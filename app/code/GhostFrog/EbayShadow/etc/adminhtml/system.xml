@@ -284,7 +284,7 @@
                 </field>
                 <field id="daily_limit" translate="label comment" type="text" sortOrder="80" showInDefault="1">
                     <label>Questions per Day</label>
-                    <comment>The most new questions Claude is asked in any 24 hours by all Shadows together, to keep within your API credit (each costs roughly 5-10p). Shared equally between the Shadows that are trading, unless one sets its own number. Once reached, a Shadow skips new picks (reason: Claude's daily limit) until the oldest question is a day old. Earlier answers, from any Shadow, are reused without a new question.</comment>
+                    <comment>Blank is no limit: Claude is asked whenever it is needed, until the API credit runs out, and you get an email when it does. A number is the most new questions in any 24 hours by Live and all Shadows together (each costs roughly 4-13 cents), shared equally between the Shadows that are trading unless one sets its own. Once reached, new picks are skipped (reason: Claude's daily limit) until the oldest question is a day old. Earlier answers are reused without a new question.</comment>
                 </field>
             </group>
         </section>

@@ -72,6 +72,15 @@ final class ShadowSettingsTest extends TestCase
         self::assertArrayNotHasKey('claude/repairs_enabled', $working);
     }
 
+    public function testABlankQuestionLimitIsNoLimitAndZeroIsNone(): void
+    {
+        foreach (['' => ReviewSettings::NO_LIMIT, '0' => 0, '30' => 30] as $value => $limit) {
+            $value = (string)$value;
+            self::assertSame($limit, $this->review(['claude/daily_limit' => $value])->dailyLimit());
+            self::assertSame($value === '' ? null : $limit, Settings::cast($value, 'limit'));
+        }
+    }
+
     public function testNoKeySwitchesClaudeOffForEveryShadow(): void
     {
         $own = (new Settings($this->config()))->resolve(['claude/must_agree' => '1']);

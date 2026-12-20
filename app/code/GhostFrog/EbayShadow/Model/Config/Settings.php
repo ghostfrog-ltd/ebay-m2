@@ -60,7 +60,7 @@ class Settings
         'claude/use_claude_bid' => 'bool',
         'claude/repairs_enabled' => 'bool',
         'claude/repair_buffer' => 'float',
-        'claude/daily_limit' => 'int',
+        'claude/daily_limit' => 'limit',
     ];
 
     /**
@@ -148,6 +148,7 @@ class Settings
     {
         return match ($type) {
             'int' => (int)$value,
+            'limit' => trim((string)$value) === '' ? null : (int)$value,
             'float' => (float)$value,
             'bool' => (bool)(int)$value,
             'list' => array_values(array_filter(array_map('trim', is_array($value) ? $value : explode(',', (string)$value)),

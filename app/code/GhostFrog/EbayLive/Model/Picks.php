@@ -77,8 +77,9 @@ class Picks
                 $choice = $selected[$id] ?? ['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']];
                 $this->save($listings[$id], $evaluation, $choice, $settings, $existing[$id] ?? null, $now);
                 $picked += $choice['outcome'] === Selector::BOUGHT ? 1 : 0;
-                // A copy of an answer a Shadow already has is not worth keeping twice.
-                if (isset($reviews[$id]) && $reviews[$id]['reused_from'] === null) {
+                // Neither a copy of an answer a Shadow has nor a question Claude's account refused is worth keeping.
+                if (isset($reviews[$id]) && $reviews[$id]['reused_from'] === null
+                    && !in_array($reviews[$id]['status'], [Reviewer::NO_CREDIT, Reviewer::BAD_KEY], true)) {
                     $this->reviewer->store(null, $reviews[$id]);
                 }
             }

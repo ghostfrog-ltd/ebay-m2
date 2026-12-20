@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Test\Unit\Model\Review;
 
 use GhostFrog\EbayShadow\Model\Review\Allowance;
+use GhostFrog\EbayShadow\Model\Review\ReviewSettings;
 use PHPUnit\Framework\TestCase;
 
 final class AllowanceTest extends TestCase
@@ -31,6 +32,15 @@ final class AllowanceTest extends TestCase
         self::assertSame([1 => 0, 2 => 25], Allowance::shares(25, [1 => null, 2 => 40]));
         self::assertSame([], Allowance::shares(25, []));
         self::assertSame([1 => 0], Allowance::shares(0, [1 => null]));
+    }
+
+    public function testNoLimitLeavesEveryShadowFreeToAsk(): void
+    {
+        $shares = Allowance::shares(ReviewSettings::NO_LIMIT, [1 => null, 2 => null, 3 => 5]);
+        self::assertSame(5, $shares[3]);
+        self::assertGreaterThan(1000000, Allowance::left(ReviewSettings::NO_LIMIT, 5000, $shares[1], 4000));
+        self::assertGreaterThan(1000000, Allowance::left(ReviewSettings::NO_LIMIT, 5000, $shares[2], 4000));
+        self::assertSame(1, Allowance::left(ReviewSettings::NO_LIMIT, 5000, $shares[3], 4));
     }
 
     public function testLeftStopsAtTheShareAndAtTheTotal(): void

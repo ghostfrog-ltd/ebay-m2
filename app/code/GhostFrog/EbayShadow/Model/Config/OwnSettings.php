@@ -44,12 +44,12 @@ final class OwnSettings
             if ($value === '' || $value === []) {
                 continue;
             }
-            if ($type === 'int' || $type === 'float') {
+            if (in_array($type, ['int', 'limit', 'float'], true)) {
                 [$min, $max] = self::RANGES[$key];
-                if (!is_numeric($value) || ($type === 'int' && (float)$value !== floor((float)$value))
+                if (!is_numeric($value) || ($type !== 'float' && (float)$value !== floor((float)$value))
                     || $value < $min || ($max !== null && $value > $max)) {
                     throw new InvalidArgumentException(sprintf('%s must be a %snumber %s.', $label,
-                        $type === 'int' ? 'whole ' : '', $max === null ? "of $min or more" : "from $min to $max"));
+                        $type === 'float' ? '' : 'whole ', $max === null ? "of $min or more" : "from $min to $max"));
                 }
             } elseif ($type === 'bool' && !in_array($value, ['0', '1'], true)) {
                 throw new InvalidArgumentException("$label must be yes or no.");

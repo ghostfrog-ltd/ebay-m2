@@ -57,10 +57,13 @@ class DataProvider extends AbstractDataProvider
         $main = $this->settings->resolve();
         foreach (array_keys(Settings::SHADOW_OVERRIDABLE) as $key) {
             $field = OwnSettings::field($key);
-            $notice = $key === 'claude/daily_limit'
-                ? __('Blank gives an equal share of the main limit (%1 for all Shadows together). 0 asks no new '
-                    . 'questions, and only uses answers another Shadow already has.', $main[$key])
-                : __('Main setting: %1', OwnSettings::value($key, $main[$key]));
+            $notice = match (true) {
+                $key !== 'claude/daily_limit' => __('Main setting: %1', OwnSettings::value($key, $main[$key])),
+                $main[$key] === null => __('Blank is no limit, as in the main settings. 0 asks no new questions, and '
+                    . 'only uses answers another Shadow already has.'),
+                default => __('Blank gives an equal share of the main limit (%1 for all Shadows together). 0 asks no '
+                    . 'new questions, and only uses answers another Shadow already has.', $main[$key]),
+            };
             $meta[strstr($key, '/', true)]['children'][$field]['arguments']['data']['config']['notice'] = $notice;
         }
         return $meta;

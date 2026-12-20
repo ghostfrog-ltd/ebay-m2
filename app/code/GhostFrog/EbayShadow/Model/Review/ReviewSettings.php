@@ -14,6 +14,8 @@ use Magento\Framework\Encryption\EncryptorInterface;
  */
 class ReviewSettings
 {
+    public const NO_LIMIT = PHP_INT_MAX;
+
     private const PREFIX = 'ghostfrog_ebayshadow/claude/';
 
     public function __construct(
@@ -72,11 +74,14 @@ class ReviewSettings
             ?: 'A home repairer with basic tools who follows online repair guides. No micro-soldering.';
     }
 
-    /** The most new questions Claude is asked in any 24 hours, by all Shadows together. Earlier answers are reused free. */
+    /**
+     * The most new questions Claude is asked in any 24 hours, by Live and all Shadows together. Blank is NO_LIMIT.
+     * Earlier answers are reused free.
+     */
     public function dailyLimit(): int
     {
         $value = $this->config->getValue(self::PREFIX . 'daily_limit');
-        return $value === null || $value === '' ? 25 : max(0, (int)$value);
+        return $value === null || $value === '' ? self::NO_LIMIT : max(0, (int)$value);
     }
 
     public function model(): string
