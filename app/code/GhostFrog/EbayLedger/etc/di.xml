@@ -3,6 +3,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="GhostFrog\EbayLedger\Api\PurchaseResultsInterface"
                 type="GhostFrog\EbayLedger\Model\Profit\PurchaseResults"/>
+    <preference for="GhostFrog\EbayLedger\Api\MyBidsInterface" type="GhostFrog\EbayLedger\Model\Bid\TradingBids"/>
     <type name="Magento\Framework\Console\CommandListInterface">
         <arguments>
             <argument name="commands" xsi:type="array">

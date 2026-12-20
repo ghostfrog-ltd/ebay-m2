@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace GhostFrog\EbayLive\Model;
 
 /**
- * Where one pick has got to, and its money, from the pick itself and what Ledger says about that eBay item. Nothing
- * here is stored: Ledger is the only record of what was really bought and sold. Pure, for tests.
+ * Where one pick has got to, and its money, from the pick itself, the bid eBay showed on it and what Ledger says
+ * about that eBay item. Nothing here is stored: Ledger is the only record of what was really bought and sold.
+ * Pure, for tests.
  */
 final class Position
 {
     public const BIDDING = 'bidding';
+    public const BID_PLACED = 'bid_placed';
     public const CHECKING = 'checking';
     public const LOST = 'lost';
+    public const NO_BID = 'no_bid';
+    /** A Buy It Now you left, or an auction eBay could not be asked about. */
+    public const NOT_BOUGHT = 'not_bought';
     public const CANCELLED = 'cancelled';
     public const INBOUND = 'inbound';
     public const RECEIVED = 'received';
@@ -25,8 +30,11 @@ final class Position
 
     public const LABELS = [
         self::BIDDING => 'Bid now',
-        self::CHECKING => 'Ended, waiting for the Ledger',
-        self::LOST => 'Not bought',
+        self::BID_PLACED => 'You have bid',
+        self::CHECKING => 'Ended, waiting for the result',
+        self::LOST => 'You bid and lost',
+        self::NO_BID => 'You did not bid',
+        self::NOT_BOUGHT => 'Not bought',
         self::CANCELLED => 'Order cancelled',
         self::INBOUND => 'On its way to you',
         self::RECEIVED => 'Arrived, to list',
@@ -39,7 +47,9 @@ final class Position
     ];
 
     /** Still waiting to know whether you bought it, so its cash is held. */
-    public const OPEN = [self::BIDDING, self::CHECKING];
+    public const OPEN = [self::BIDDING, self::BID_PLACED, self::CHECKING];
+    /** Over without you buying it, so its cash is back in the pot. */
+    public const UNBOUGHT = [self::LOST, self::NO_BID, self::NOT_BOUGHT];
     /** Bought and not finished with. */
     public const HOLDING = [self::INBOUND, self::RECEIVED, self::LISTED, self::PART_SOLD];
     /** Finished: sold, sent back or written off. */
@@ -50,6 +60,8 @@ final class Position
      * bought": eBay can take a few minutes to make the order.
      */
     public const LEDGER_MARGIN_SECONDS = 600;
+    /** How long after an auction ends to wait for eBay to say whether you bid, when Ledger has no order for it. */
+    public const BID_ANSWER_SECONDS = 7200;
 
     private const STAGES = [
         'purchased' => self::INBOUND, 'in_transit' => self::INBOUND,
@@ -59,7 +71,8 @@ final class Position
     ];
 
     /**
-     * @param array $pick A picked row: pick_id, decided_at, act_by, reserve, cautious_profit, cautious_net, repair_cost.
+     * @param array $pick A picked row: pick_id, decided_at, act_by, sale_type, reserve, cautious_profit, cautious_net,
+     *     repair_cost, bid_status and bid_checked_at.
      * @param list<array> $units PurchaseResultsInterface's units for its eBay item.
      * @param string|null $knownUntil PurchaseResultsInterface::purchasesKnownUntil().
      * @return array The pick, with stage, held, cost (with costs you entered), stock, owed, paid_out, sold_for,
@@ -80,7 +93,7 @@ final class Position
         $stage = match (true) {
             $kept !== [] => self::boughtStage($kept, $money['owed']),
             $units !== [] => self::CANCELLED,
-            default => self::unboughtStage((string)$pick['act_by'], $knownUntil, $now),
+            default => self::unboughtStage($pick, $knownUntil, $now),
         };
         $expected = $pick['cautious_profit'] === null ? null : (float)$pick['cautious_profit'];
         if ($kept !== [] && $pick['cautious_net'] !== null) {
@@ -128,7 +141,7 @@ final class Position
             'open' => $count(self::OPEN),
             'picks' => count($positions),
             'bought' => $count([...self::HOLDING, ...self::DONE]),
-            'lost' => $count([self::LOST]),
+            'lost' => $count(self::UNBOUGHT),
             'done' => $count(self::DONE),
         ];
     }
@@ -142,13 +155,22 @@ final class Position
         return $stages[0] === self::SOLD && $owed < 0.005 ? self::PAID : $stages[0];
     }
 
-    private static function unboughtStage(string $actBy, ?string $knownUntil, int $now): string
+    private static function unboughtStage(array $pick, ?string $knownUntil, int $now): string
     {
-        $end = (int)strtotime($actBy . ' UTC');
+        $end = (int)strtotime($pick['act_by'] . ' UTC');
+        $placed = Bids::placed($pick['bid_status']);
         if ($now < $end) {
-            return self::BIDDING;
+            return $placed ? self::BID_PLACED : self::BIDDING;
         }
         $known = $knownUntil === null ? 0 : (int)strtotime($knownUntil . ' UTC');
-        return $known >= $end + self::LEDGER_MARGIN_SECONDS ? self::LOST : self::CHECKING;
+        return match (true) {
+            // When eBay says you won, its order is on the way to Ledger, and the money is spent.
+            $known < $end + self::LEDGER_MARGIN_SECONDS, $pick['bid_status'] === Bids::WON => self::CHECKING,
+            $pick['sale_type'] === 'bin' => self::NOT_BOUGHT,
+            $placed => self::LOST,
+            Bids::settled($pick) => self::NO_BID,
+            $now < $end + self::BID_ANSWER_SECONDS => self::CHECKING,
+            default => self::NOT_BOUGHT,
+        };
     }
 }

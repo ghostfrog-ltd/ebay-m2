@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayLive\Model\Email;
 
+use GhostFrog\EbayLive\Model\Bids;
 use GhostFrog\EbayLive\Model\Position;
 use GhostFrog\EbayShadow\Model\Email\Format;
 
@@ -31,7 +32,7 @@ final class Events
         $stage = $position['stage'];
         $types = match (true) {
             $stage === Position::BIDDING => [self::PICK],
-            $stage === Position::LOST => [self::LOST],
+            in_array($stage, Position::UNBOUGHT, true) => [self::LOST],
             $stage === Position::CANCELLED => [self::CANCELLED],
             in_array($stage, Position::HOLDING, true) => [self::WON],
             in_array($stage, [Position::SOLD, Position::PAID], true) => [self::WON, self::SOLD],
@@ -70,7 +71,11 @@ final class Events
                     $m($i['cost']), $i['reference']),
                 sprintf('Expected resale %s, cautious profit %s.', $m($i['predicted_resale']), $m($i['expected_profit'])),
             ]],
-            self::LOST => ['not bought', [self::lostLine($i)]],
+            self::LOST => [match ($i['stage']) {
+                Position::LOST => 'you bid and lost',
+                Position::NO_BID => 'you did not bid',
+                default => 'not bought',
+            }, [self::lostLine($i), sprintf('Its %s is back in the pot.', $m($i['reserve']))]],
             self::CANCELLED => ['order cancelled', [
                 sprintf('eBay shows the order as cancelled, so its %s went back to the pot.', $m($i['reserve'])),
             ]],
@@ -86,20 +91,48 @@ final class Events
         };
     }
 
-    /** Why an item was not bought, as far as eBay's final price can tell. */
+    /** Why an item was not bought, from your bid on eBay and the final price. */
     public static function lostLine(array $item): string
     {
         $max = Format::money($item['max_bid']);
+        $wentFor = $item['went_for'] === null ? null : Format::money($item['went_for']);
+        if ($item['stage'] === Position::NO_BID) {
+            return 'eBay shows no bid from you. ' . ($wentFor === null ? "Live's limit was $max."
+                : "It went for $wentFor, and Live's limit was $max.");
+        }
+        if ($item['stage'] === Position::LOST) {
+            $bid = $wentFor === null || $item['bid_price_share'] === null ? null
+                : Format::money((float)$item['bid_price_share'] * (float)$item['went_for']);
+            return match (true) {
+                $bid !== null => "You bid $bid and it went for $wentFor. Live's limit was $max.",
+                $wentFor !== null => "You bid, and it went for $wentFor. Live's limit was $max.",
+                default => "You bid, and somebody bid higher. Live's limit was $max.",
+            };
+        }
         if ($item['sale_type'] === 'bin') {
             return "You did not buy it at $max in time.";
         }
         if ($item['went_for'] === null) {
             return "Ledger shows no order for it. The max bid was $max.";
         }
-        $price = Format::money($item['went_for']);
         return (float)$item['went_for'] > (float)$item['max_bid']
-            ? "It went for $price, above the max bid of $max."
-            : "It went for $price and the max bid was $max: either no bid was placed, or somebody had bid higher.";
+            ? "It went for $wentFor, above the max bid of $max."
+            : "It went for $wentFor and the max bid was $max: either no bid was placed, or somebody had bid higher.";
+    }
+
+    /** Your bid as eBay last showed it, in a word or two. */
+    public static function bidWords(array $item): string
+    {
+        return match ($item['bid_status']) {
+            null => 'Not checked yet',
+            Bids::NONE => 'None',
+            Bids::PLACED => 'Placed',
+            Bids::WINNING => 'Highest bid',
+            Bids::OUTBID => 'Outbid',
+            Bids::WON => 'You won it',
+            Bids::LOST => 'You lost it',
+            default => (string)$item['bid_status'],
+        };
     }
 
     private static function valueLine(array $item): string

@@ -14,7 +14,7 @@ final class EventsTest extends TestCase
         return $changes + ['pick_id' => 7, 'stage' => $stage, 'sale_type' => 'auction', 'max_bid' => '82.00',
             'reserve' => '90.00', 'current_price' => '60.00', 'act_by' => '2026-12-20 14:00:00',
             'predicted_resale' => '130.00', 'cautious_profit' => '20.00', 'condition_grade' => 'B', 'comp_count' => 22,
-            'went_for' => null, 'profit' => 27.5, 'cost' => 87.5, 'sold_for' => 130.0, 'owed' => 115.0,
+            'went_for' => null, 'bid_status' => null, 'bid_price_share' => null, 'profit' => 27.5, 'cost' => 87.5, 'sold_for' => 130.0, 'owed' => 115.0,
             'expected_profit' => 22.5, 'price_paid' => 75.0, 'reference' => 'GF-000003'];
     }
 
@@ -27,7 +27,9 @@ final class EventsTest extends TestCase
     {
         self::assertSame(['pick'], self::types('bidding'));
         self::assertSame([], self::types('checking'));
-        self::assertSame(['lost'], self::types('lost'));
+        self::assertSame([], self::types('bid_placed'));
+        self::assertSame([['lost'], ['lost'], ['lost']],
+            [self::types('lost'), self::types('no_bid'), self::types('not_bought')]);
         self::assertSame('pick:7', Events::of(self::item('bidding'))[0]['key']);
     }
 
@@ -49,8 +51,27 @@ final class EventsTest extends TestCase
 
     public function testNotBoughtSaysWhyWhenTheFinalPriceIsKnown(): void
     {
-        self::assertStringContainsString('above the max bid', Events::lostLine(self::item('lost', ['went_for' => '95.00'])));
-        self::assertStringContainsString('no bid was placed', Events::lostLine(self::item('lost', ['went_for' => '70.00'])));
-        self::assertStringContainsString('no order', Events::lostLine(self::item('lost')));
+        $line = static fn(array $changes): string => Events::lostLine(self::item('not_bought', $changes));
+        self::assertStringContainsString('above the max bid', $line(['went_for' => '95.00']));
+        self::assertStringContainsString('no bid was placed', $line(['went_for' => '70.00']));
+        self::assertStringContainsString('no order', $line([]));
+    }
+
+    public function testALostBidSaysWhatYouBidInPounds(): void
+    {
+        $line = static fn(array $changes): string => Events::lostLine(self::item('lost', $changes));
+        self::assertSame('You bid £50.00 and it went for £80.00. Live\'s limit was £82.00.',
+            $line(['went_for' => '80.00', 'bid_price_share' => '0.625000']));
+        self::assertSame('You bid, and it went for £80.00. Live\'s limit was £82.00.', $line(['went_for' => '80.00']));
+        self::assertSame('You bid, and somebody bid higher. Live\'s limit was £82.00.', $line(['bid_price_share' => '0.625']));
+    }
+
+    public function testNoBidIsSaidPlainly(): void
+    {
+        self::assertSame('eBay shows no bid from you. It went for £70.00, and Live\'s limit was £82.00.',
+            Events::lostLine(self::item('no_bid', ['went_for' => '70.00'])));
+        [$headline, $lines] = Events::describe(Events::of(self::item('no_bid'))[0], static fn(): string => '');
+        self::assertSame('you did not bid', $headline);
+        self::assertSame('Its £90.00 is back in the pot.', $lines[1]);
     }
 }

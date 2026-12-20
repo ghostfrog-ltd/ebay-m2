@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
-    Live Trading stores only what it told you to buy, and why. Whether you bought it, what it cost and what it sold
-    for come from GhostFrog_EbayLedger every time, so the two can never disagree.
+    Live Trading stores only what it told you to buy, why, and whether eBay showed a bid from you. Whether you bought
+    it, what it cost and what it sold for come from GhostFrog_EbayLedger every time, so the two can never disagree.
 -->
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
@@ -30,6 +30,9 @@
         <column xsi:type="int" name="evaluations" nullable="false" default="1" comment="Times looked at before the final outcome"/>
         <column xsi:type="datetime" name="act_by" nullable="true" on_update="false" comment="Auction end, or when a Buy It Now pick lapses, in UTC"/>
         <column xsi:type="datetime" name="decided_at" nullable="false" on_update="false" comment="Decision time in UTC"/>
+        <column xsi:type="varchar" name="bid_status" nullable="true" length="16" comment="Your bid when eBay was last asked: none, placed, winning, outbid, won or lost"/>
+        <column xsi:type="decimal" name="bid_price_share" nullable="true" precision="12" scale="6" comment="Your maximum bid divided by the price then"/>
+        <column xsi:type="datetime" name="bid_checked_at" nullable="true" on_update="false" comment="When eBay was last asked, in UTC"/>
         <column xsi:type="json" name="settings_snapshot" nullable="false" comment="Effective settings at decision"/>
         <column xsi:type="json" name="evidence" nullable="false" comment="Evidence at decision"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">

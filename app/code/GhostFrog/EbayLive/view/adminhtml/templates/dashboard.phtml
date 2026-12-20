@@ -9,7 +9,7 @@ $lines = $block->chartLines();
 ?>
 <?= /* @noEscape */ $block->part('style') ?>
 <div class="gfs-dash">
-    <p class="gfs-note"><?= $e(__('This is real money. Live tells you what to buy; you place each bid on eBay yourself. What you bought, paid and sold comes from the Ledger.')) ?></p>
+    <p class="gfs-note"><?= $e(__('This is real money. Live tells you what to buy; you place each bid on eBay yourself. Live asks eBay whether you bid. What you bought, paid and sold comes from the Ledger.')) ?></p>
     <div class="gfs-head">
         <h2><?= $e(__('Live')) ?></h2>
         <span class="gfs-badge<?= $stopped === null ? ' gfs-on' : '' ?>"><?= $e($stopped === null ? __('Picking') : __($stopped)) ?></span>

@@ -15,7 +15,8 @@ final class PositionTest extends TestCase
     {
         return $changes + ['pick_id' => 7, 'decided_at' => '2026-12-20 13:05:00', 'act_by' => self::END,
             'reserve' => '90.00', 'cautious_profit' => '20.00', 'cautious_net' => '110.00', 'repair_cost' => '0',
-            'max_bid' => '82.00', 'category' => 'ebay-consoles'];
+            'max_bid' => '82.00', 'category' => 'ebay-consoles', 'sale_type' => 'auction',
+            'bid_status' => 'none', 'bid_checked_at' => '2026-12-20 14:10:00'];
     }
 
     private static function unit(array $changes = []): array
@@ -48,9 +49,51 @@ final class PositionTest extends TestCase
             self::assertSame('checking', $position['stage']);
             self::assertSame(90.0, $position['held']);
         }
-        $lost = Position::of(self::pick(), [], '2026-12-20 14:30:00', $now);
-        self::assertSame('lost', $lost['stage']);
-        self::assertSame(500.0, Position::pot(500.0, [$lost])['cash']);
+        $noBid = Position::of(self::pick(), [], '2026-12-20 14:30:00', $now);
+        self::assertSame('no_bid', $noBid['stage']);
+        self::assertSame(500.0, Position::pot(500.0, [$noBid])['cash']);
+    }
+
+    public function testABidKeepsItsMoneyHeldUntilTheAuctionIsLost(): void
+    {
+        $outbid = self::pick(['bid_status' => 'outbid', 'bid_checked_at' => '2026-12-20 13:30:00']);
+        $running = Position::of($outbid, [], null, self::at('2026-12-20 13:31:00'));
+        self::assertSame(['bid_placed', 90.0], [$running['stage'], $running['held']]);
+
+        $ended = self::at('2026-12-20 14:40:00');
+        foreach (['outbid', 'winning', 'placed', 'lost'] as $status) {
+            $pick = ['bid_status' => $status] + $outbid;
+            self::assertSame('checking', Position::of($pick, [], '2026-12-20 14:00:00', $ended)['stage']);
+            $lost = Position::of($pick, [], '2026-12-20 14:30:00', $ended);
+            self::assertSame(['lost', 0.0], [$lost['stage'], $lost['held']]);
+            self::assertSame(1, Position::pot(500.0, [$lost])['lost']);
+        }
+    }
+
+    public function testAWinKeepsItsMoneyHeldUntilLedgerHasTheOrder(): void
+    {
+        $won = self::pick(['bid_status' => 'won']);
+        $position = Position::of($won, [], '2026-12-20 18:00:00', self::at('2026-12-20 18:05:00'));
+        self::assertSame(['checking', 90.0], [$position['stage'], $position['held']]);
+        self::assertSame('inbound', Position::of($won, [self::unit()], null, self::at('2026-12-20 18:05:00'))['stage']);
+    }
+
+    public function testNoBidIsOnlySaidOnceEbayWasAskedAfterTheEnd(): void
+    {
+        foreach ([null, '2026-12-20 13:55:00', '2026-12-20 14:05:00'] as $checked) {
+            $pick = self::pick(['bid_status' => $checked === null ? null : 'none', 'bid_checked_at' => $checked]);
+            self::assertSame('checking',
+                Position::of($pick, [], '2026-12-20 14:30:00', self::at('2026-12-20 14:40:00'))['stage']);
+            self::assertSame('not_bought',
+                Position::of($pick, [], '2026-12-20 16:00:00', self::at('2026-12-20 16:05:00'))['stage']);
+        }
+    }
+
+    public function testABuyItNowYouLeftWasNotBought(): void
+    {
+        $pick = self::pick(['sale_type' => 'bin', 'bid_status' => null, 'bid_checked_at' => null]);
+        self::assertSame('not_bought',
+            Position::of($pick, [], '2026-12-20 14:30:00', self::at('2026-12-20 14:40:00'))['stage']);
     }
 
     public function testBuyingTakesWhatLedgerSaysItCost(): void

@@ -14,6 +14,8 @@ class Pot
 {
     /** Ledger imports every half hour, so purchases older than this mean it has stopped. */
     private const LEDGER_LATE_SECONDS = 7200;
+    /** eBay is asked about your bids every five minutes. */
+    private const BIDS_LATE_SECONDS = 1800;
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -31,6 +33,7 @@ class Pot
             'pick_id', 'listing_id', 'ebay_item_id', 'title', 'url', 'category', 'sale_type', 'model_key',
             'condition_grade', 'comp_count', 'current_price', 'max_bid', 'reserve', 'predicted_resale',
             'cautious_profit', 'cautious_net', 'act_by', 'decided_at',
+            'bid_status', 'bid_price_share', 'bid_checked_at',
             'repair_cost' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.costs.repair_cost'))"),
         ])->where('outcome = ?', Picks::PICKED)->order('pick_id ASC'));
         if ($picks === []) {
@@ -60,6 +63,23 @@ class Pot
         return ($now ?? time()) - (int)strtotime($known . ' UTC') > self::LEDGER_LATE_SECONDS
             ? "The Ledger last imported your eBay purchases at $known UTC, so newer ones are not shown yet."
             : null;
+    }
+
+    /**
+     * What stops Live seeing your bids, in words, or null when nothing does.
+     *
+     * @param list<array> $positions From positions().
+     */
+    public function bidProblem(array $positions, ?int $now = null): ?string
+    {
+        $late = gmdate('Y-m-d H:i:s', ($now ?? time()) - self::BIDS_LATE_SECONDS);
+        foreach ($positions as $position) {
+            if ($position['sale_type'] !== 'bin' && in_array($position['stage'], Position::OPEN, true)
+                && !Bids::settled($position) && ($position['bid_checked_at'] ?? $position['decided_at']) < $late) {
+                return 'eBay has not said which items you have bid on for over half an hour, so a bid may be missing here.';
+            }
+        }
+        return null;
     }
 
     /**

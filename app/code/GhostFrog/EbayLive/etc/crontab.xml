@@ -6,6 +6,9 @@
         <job name="ghostfrog_ebaylive_decide" instance="GhostFrog\EbayLive\Cron\Decide" method="execute">
             <schedule>*/5 * * * *</schedule>
         </job>
+        <job name="ghostfrog_ebaylive_check_bids" instance="GhostFrog\EbayLive\Cron\CheckBids" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
         <job name="ghostfrog_ebaylive_messages" instance="GhostFrog\EbayLive\Cron\Messages" method="execute">
             <schedule>* * * * *</schedule>
         </job>

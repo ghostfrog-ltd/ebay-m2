@@ -51,7 +51,7 @@
                 <label>Messages</label>
                 <field id="events_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
                     <label>Email When Something Happens</label>
-                    <comment>An email as soon as there is something to bid on, and when the Ledger shows you bought it, did not, or sold it.</comment>
+                    <comment>An email as soon as there is something to bid on, and when you bought it, lost it, did not bid, or sold it.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="slack_enabled" translate="label comment" type="select" sortOrder="20" showInDefault="1">
