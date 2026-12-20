@@ -23,6 +23,9 @@ class Generate extends Change
         if ($this->niches->get($nicheId) === null) {
             throw new InvalidArgumentException('Choose an area.');
         }
+        if ($this->reports->needApproval()) {
+            throw new InvalidArgumentException('Ideas start once Google approves the analytics form.');
+        }
         if ($this->reports->request($nicheId)) {
             $this->messageManager->addSuccessMessage(__('Claude has been asked. It takes a few minutes; refresh this page.'));
         } else {

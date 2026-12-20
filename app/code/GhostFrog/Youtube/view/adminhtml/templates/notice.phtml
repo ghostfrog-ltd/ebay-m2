@@ -11,7 +11,7 @@ $config = $escaper->escapeUrl($block->configUrl());
         </div>
     <?php elseif (!$block->isScored() && !$block->getData('popular')): ?>
         <div class="message message-notice">
-            <?= $escaper->escapeHtml(__('Counts are being collected, but YouTube does not allow scores until you accept its analytics amendment. The form is in')) ?>
+            <?= $escaper->escapeHtml(__('Waiting for Google to approve the analytics form. YouTube does not allow scores before then, so Outliers, Rising and Ideas have nothing to show. Once it is approved, set Analytics Amendment Accepted to Yes in')) ?>
             <a href="<?= $config ?>"><?= $escaper->escapeHtml(__('Configuration')) ?></a>.
         </div>
     <?php endif; ?>

@@ -19,7 +19,9 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
     </form>
     <?php $reports = $block->reports(); ?>
     <?php if ($reports === []): ?>
-        <p class="gfy-lead"><?= $e(__('No ideas yet. They arrive every Monday, or ask for some now.')) ?></p>
+        <p class="gfy-lead"><?= $e($block->needApproval()
+            ? __('No ideas yet. They start once Google approves the form, then arrive every Monday or when you ask.')
+            : __('No ideas yet. They arrive every Monday, or ask for some now.')) ?></p>
     <?php endif; ?>
     <?php foreach ($reports as $report): $videos = $block->evidence($report); ?>
         <section class="gfy-report">

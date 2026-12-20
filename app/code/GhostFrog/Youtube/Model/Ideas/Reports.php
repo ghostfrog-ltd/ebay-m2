@@ -7,6 +7,7 @@ namespace GhostFrog\Youtube\Model\Ideas;
 use GhostFrog\Ebay\Api\SlackInterface;
 use GhostFrog\Youtube\Model\Claude\Client;
 use GhostFrog\Youtube\Model\Config;
+use GhostFrog\Youtube\Model\Demo;
 use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\Youtube\Model\Tables;
 use GhostFrog\Youtube\Model\Videos;
@@ -31,9 +32,16 @@ class Reports
         private readonly Videos $videos,
         private readonly Client $claude,
         private readonly Config $config,
+        private readonly Demo $demo,
         private readonly SlackInterface $slack,
         private readonly LoggerInterface $logger
     ) {
+    }
+
+    /** Ideas rest on scores, which YouTube does not allow before it approves them. Made-up channels are always scored. */
+    public function needApproval(): bool
+    {
+        return !$this->config->amendmentAccepted() && !$this->demo->loaded();
     }
 
     /** @return bool False when one is already waiting for this area. */

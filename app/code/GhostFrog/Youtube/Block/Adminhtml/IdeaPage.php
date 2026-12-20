@@ -48,7 +48,12 @@ class IdeaPage extends Template
 
     public function canAsk(): bool
     {
-        return $this->config->claudeEnabled();
+        return $this->config->claudeEnabled() && !$this->needApproval();
+    }
+
+    public function needApproval(): bool
+    {
+        return $this->reports->needApproval();
     }
 
     public function spent(): float
