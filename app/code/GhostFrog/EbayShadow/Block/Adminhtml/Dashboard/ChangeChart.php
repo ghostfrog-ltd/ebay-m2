@@ -159,7 +159,7 @@ final class ChangeChart
 
     private static function day(string $day): string
     {
-        return date('j M', (int)strtotime($day . ' UTC'));
+        return gmdate('j M', (int)strtotime($day . ' UTC'));
     }
 
     private static function summary(array $lines): string
