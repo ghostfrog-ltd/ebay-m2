@@ -92,7 +92,8 @@ class Format
     {
         $title = $this->e($item['title'] ?: 'Untitled listing');
         return $item['url']
-            ? '<a href="' . $this->e($item['url']) . '" style="color:#1a56db">' . $title . '</a>'
+            ? '<a href="' . $this->e($item['url']) . '" target="_blank" rel="noopener noreferrer" style="color:#1a56db">'
+                . $title . '</a>'
             : $title;
     }
 
