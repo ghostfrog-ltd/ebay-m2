@@ -6,15 +6,14 @@ namespace GhostFrog\Youtube\Model\Collect;
 
 use GhostFrog\Youtube\Model\Api\Client;
 use GhostFrog\Youtube\Model\Api\QuotaException;
-use GhostFrog\Youtube\Model\Config;
 use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\Youtube\Model\Status;
 use GhostFrog\Youtube\Model\Tables;
 use Magento\Framework\App\ResourceConnection;
 
 /**
- * What people are watching now: once a day, the most viewed recent videos in each area, in English and from channels
- * that are not big, so the topic pulled people in and not the channel's name. Only YouTube's own counts are kept.
+ * What people are watching now: once a day, the most viewed recent videos in English, across all of YouTube and in each
+ * of its categories. Only YouTube's own counts are kept.
  */
 class Popular
 {
@@ -30,7 +29,6 @@ class Popular
         private readonly ResourceConnection $resource,
         private readonly Client $client,
         private readonly Niches $niches,
-        private readonly Config $config,
         private readonly Status $status
     ) {
     }
@@ -38,39 +36,39 @@ class Popular
     /** @return int New popular videos. */
     public function run(): int
     {
-        $this->refresh();
+        $areas = array_column($this->niches->all(true), 'niche_id', 'category');
+        $this->refresh($areas);
         $searched = $this->status->get(self::SEARCHED);
         $added = 0;
-        foreach (self::due($this->niches->all(true), $searched, time()) as $key => [$nicheId, $category, $query, $days]) {
+        foreach (self::due(array_keys($areas), $searched, time()) as $key => [$category, $days]) {
             try {
-                $ids = $this->client->popular($query, $category, $days);
+                $ids = $this->client->popular($category, $days);
             } catch (QuotaException) {
                 // The rest are first in line tomorrow.
                 break;
             }
             $searched[$key] = time();
             $this->status->set(self::SEARCHED, $searched);
-            $added += $this->add($ids, $nicheId);
+            $added += $this->add($ids, $areas);
         }
         return $added;
     }
 
     /**
-     * The searches not made lately, longest ago first.
+     * The searches not made lately, longest ago first: all of YouTube, then each category.
      *
-     * @param array<int, array> $niches From Niches::all().
+     * @param int[] $categories
      * @param array<string, int> $searched Key => when.
-     * @return array<string, array{0: int, 1: ?int, 2: string, 3: int}> Key => area ID, category, words, days back.
+     * @return array<string, array{0: ?int, 1: int}> Key => category, or null for all of them, and days back.
      */
-    public static function due(array $niches, array $searched, int $now): array
+    public static function due(array $categories, array $searched, int $now): array
     {
         $due = [];
-        foreach ($niches as $id => $niche) {
-            foreach ($niche['queries'] as $query) {
-                foreach (self::SEARCH_DAYS as $days) {
-                    if (($searched["$id:$query:$days"] ?? 0) <= $now - self::DUE_SECONDS) {
-                        $due["$id:$query:$days"] = [$id, $niche['category'], $query, $days];
-                    }
+        foreach ([null, ...$categories] as $category) {
+            foreach (self::SEARCH_DAYS as $days) {
+                $key = ($category ?? 'all') . ':' . $days;
+                if (($searched[$key] ?? 0) <= $now - self::DUE_SECONDS) {
+                    $due[$key] = [$category, $days];
                 }
             }
         }
@@ -78,15 +76,22 @@ class Popular
         return $due;
     }
 
-    /** In English, by its maker's word and its title's letters, and from a channel known to be no bigger than $biggest. */
-    public static function suitable(array $video, ?array $channel, int $biggest): bool
+    /** When the newest counts here were read (UTC), or null when there are none. */
+    public function lastRead(): ?string
     {
-        return str_starts_with($video['language'], 'en')
-            && !preg_match('/(?![\p{Latin}\p{Common}])\p{L}/u', $video['title'])
-            && ($channel['subscribers'] ?? null) !== null && $channel['subscribers'] <= $biggest;
+        $db = $this->resource->getConnection();
+        return $db->fetchOne($db->select()->from($this->table(), ['MAX(last_refreshed_at)'])) ?: null;
     }
 
-    private function add(array $ids, int $nicheId): int
+    /** In English, by its maker's word and its title's letters. */
+    public static function suitable(array $video): bool
+    {
+        return str_starts_with($video['language'], 'en')
+            && !preg_match('/(?![\p{Latin}\p{Common}])\p{L}/u', $video['title']);
+    }
+
+    /** @param array<int, int> $areas YouTube category => area ID. */
+    private function add(array $ids, array $areas): int
     {
         $db = $this->resource->getConnection();
         $known = $ids === [] ? [] : $db->fetchCol($db->select()->from($this->table(), ['yt_video_id'])
@@ -97,20 +102,23 @@ class Popular
         $rows = [];
         foreach ($videos as $video) {
             $channel = $channels[$video['yt_channel_id']] ?? null;
-            if (self::suitable($video, $channel, $this->config->maxSubscribers())
-                && !in_array($video['yt_channel_id'], $unwanted, true)) {
-                $rows[] = ['niche_id' => $nicheId, 'yt_video_id' => $video['yt_video_id']] + self::row($video, $channel);
+            if ($channel !== null && self::suitable($video) && !in_array($video['yt_channel_id'], $unwanted, true)) {
+                $rows[] = ['yt_video_id' => $video['yt_video_id']] + self::row($video, $channel, $areas);
             }
         }
         return $rows === [] ? 0 : (int)$db->insertMultiple($this->table(), $rows);
     }
 
-    /** Brings the counts of the videos we have up to date. Ones that have left YouTube are removed. */
-    private function refresh(): void
+    /**
+     * Brings the videos we have up to date, and looks again at any without an area. Ones that have left YouTube are removed.
+     *
+     * @param array<int, int> $areas YouTube category => area ID.
+     */
+    private function refresh(array $areas): void
     {
         $db = $this->resource->getConnection();
         $due = $db->fetchCol($db->select()->from($this->table(), ['yt_video_id'])
-            ->where('last_refreshed_at <= ?', gmdate('Y-m-d H:i:s', time() - self::DUE_SECONDS)));
+            ->where('niche_id IS NULL OR last_refreshed_at <= ?', gmdate('Y-m-d H:i:s', time() - self::DUE_SECONDS)));
         foreach (array_chunk($due, Client::BATCH) as $ids) {
             [$videos, $channels] = $this->read($ids);
             foreach ($ids as $id) {
@@ -118,7 +126,7 @@ class Popular
                 if ($channel === null) {
                     $db->delete($this->table(), ['yt_video_id = ?' => $id]);
                 } else {
-                    $db->update($this->table(), self::row($videos[$id], $channel), ['yt_video_id = ?' => $id]);
+                    $db->update($this->table(), self::row($videos[$id], $channel, $areas), ['yt_video_id = ?' => $id]);
                 }
             }
         }
@@ -132,12 +140,14 @@ class Popular
         return [$videos, $channels === [] ? [] : $this->client->channels($channels)];
     }
 
-    private static function row(array $video, array $channel): array
+    /** The area is YouTube's own category for the video, whichever search found it. */
+    private static function row(array $video, array $channel, array $areas): array
     {
-        return ['title' => $video['title'], 'yt_channel_id' => $video['yt_channel_id'],
-            'channel_title' => $channel['title'], 'subscribers' => $channel['subscribers'],
-            'duration_seconds' => $video['duration_seconds'], 'views' => $video['views'],
-            'published_at' => $video['published_at'], 'last_refreshed_at' => gmdate('Y-m-d H:i:s')];
+        return ['niche_id' => $areas[$video['category'] ?? 0] ?? null, 'title' => $video['title'],
+            'yt_channel_id' => $video['yt_channel_id'], 'channel_title' => $channel['title'],
+            'subscribers' => $channel['subscribers'], 'duration_seconds' => $video['duration_seconds'],
+            'views' => $video['views'], 'published_at' => $video['published_at'],
+            'last_refreshed_at' => gmdate('Y-m-d H:i:s')];
     }
 
     private function table(): string

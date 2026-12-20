@@ -32,16 +32,20 @@ All run in the `ghostfrog_youtube` cron group and take one lock, so they never o
 - **Views an hour**: at the last reading in a video's first 48 hours. Needs one at least 3 hours in.
 - **Shorts** are told from long videos by length (up to 3 minutes) and upright shape.
 
-**Popular Now** needs no amendment, because it only shows YouTube's own counts. Six broad areas (`AddAreas`; the code
-and tables call them niches) are each searched once a day, over the last 7 and the last 30 days: 12 searches. A search
-asks one YouTube category for "why|how" by most views, 4 to 20 minutes long. History has no category, so it is searched
-by name. Without those limits the results are adverts, famous channels and Shorts. A video is kept when its maker says
-it is in English, its title is in Latin letters and its channel has at most 100,000 subscribers (Configuration), until
-it is 30 days old. Hindi videos marked as English get through. Excluding a channel on the Channels page takes its videos
-off Popular Now too.
+**Popular Now** needs no amendment, because it only shows YouTube's own counts. All of YouTube, and each of its 14
+categories (`AddCategories`), are searched once a day for the most viewed videos of the last 7 and the last 30 days: 30
+searches, with no words in them, as words leave out whatever does not use them. Only 4 to 20 minutes long, or Shorts
+would fill it. A video is kept when its maker says it is in English and its title is in Latin letters, until it is 30
+days old. Hindi videos marked as English get through. Its area is YouTube's own category for it, whichever search found
+it (the code and tables call areas niches). Channels of any size are shown; the Channel Size filter hides the big ones.
+Excluding a channel on the Channels page takes its videos off Popular Now too.
 
-The channels behind popular videos are followed, up to 40 an area, so their other videos can be scored. Once an area is
-full, channels found this way with nothing popular for 30 days make way for new ones. Ones added by hand stay.
+YouTube's own most popular chart was tried on 20 December 2026 and is no use here: 134 of its 193 UK videos were gaming,
+and most of the rest music and trailers.
+
+The channels of up to 100,000 subscribers (Configuration) behind popular videos are followed, up to 40 an area, so their
+other videos can be scored. Once an area is full, channels found this way with nothing popular for 30 days make way for
+new ones. Ones added by hand stay.
 
 ## Limits it keeps to
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\Youtube\Block\Adminhtml;
 
+use GhostFrog\Youtube\Model\Collect\Popular;
 use GhostFrog\Youtube\Model\Config;
 use GhostFrog\Youtube\Model\Demo;
 use GhostFrog\Youtube\Model\Status;
@@ -21,6 +22,7 @@ class Notice extends Template
         private readonly Config $config,
         private readonly Demo $demo,
         private readonly Status $status,
+        private readonly Popular $popular,
         private readonly TimezoneInterface $timezone,
         array $data = []
     ) {
@@ -60,10 +62,11 @@ class Notice extends Template
         return $problems;
     }
 
+    /** On Popular Now, when its own counts were read: the other jobs run far more often and do not touch them. */
     public function lastCollected(): ?string
     {
-        $times = array_filter(array_map(fn(string $job): ?string => $this->status->last($job)['at'] ?? null,
-            ['stats', 'uploads', 'daily']));
+        $times = array_filter($this->getData('popular') ? [$this->popular->lastRead()] : array_map(
+            fn(string $job): ?string => $this->status->last($job)['at'] ?? null, ['stats', 'uploads', 'daily']));
         return $times === [] ? null : $this->timezone->formatDateTime(
             new \DateTime(max($times), new \DateTimeZone('UTC')), \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT);
     }

@@ -40,13 +40,13 @@ final class ClientTest extends TestCase
     {
         $videos = $this->client(200, ['items' => [[
             'id' => 'abc', 'snippet' => ['title' => 'A title', 'publishedAt' => '2026-12-01T10:00:00Z',
-                'channelId' => 'UC1', 'defaultLanguage' => 'fr', 'defaultAudioLanguage' => 'en-GB'],
+                'channelId' => 'UC1', 'categoryId' => '27', 'defaultLanguage' => 'fr', 'defaultAudioLanguage' => 'en-GB'],
             'contentDetails' => ['duration' => 'PT1M30S'], 'statistics' => ['viewCount' => '1200', 'likeCount' => '30'],
             'player' => ['embedWidth' => '607', 'embedHeight' => '1080'],
         ]]])->videos(['abc', 'gone']);
         self::assertSame(['abc'], array_keys($videos));
         self::assertSame(['yt_video_id' => 'abc', 'title' => 'A title', 'yt_channel_id' => 'UC1',
-            'language' => 'en-GB', 'published_at' => '2026-12-01 10:00:00',
+            'category' => 27, 'language' => 'en-GB', 'published_at' => '2026-12-01 10:00:00',
             'duration_seconds' => 90, 'is_short' => 1, 'views' => 1200, 'likes' => 30, 'comments' => null], $videos['abc']);
         $request = $this->sent[0]['request'];
         self::assertStringNotContainsString('secret-key', (string)$request->getUri());
@@ -57,18 +57,20 @@ final class ClientTest extends TestCase
     public function testPopularSearchUsesItsOwnQuotaAndAsksForTheMostViewed(): void
     {
         $ids = $this->client(200, ['items' => [['id' => ['videoId' => 'A']], ['id' => ['videoId' => 'A']],
-            ['id' => ['videoId' => 'B']]]])->popular('why|how', 28, 7);
+            ['id' => ['videoId' => 'B']]]])->popular(28, 7);
         self::assertSame(['A', 'B'], $ids);
         self::assertSame([Quota::SEARCH], $this->spent);
         parse_str($this->sent[0]['request']->getUri()->getQuery(), $query);
-        self::assertSame(['why|how', 'viewCount', 'medium', '28'],
-            [$query['q'], $query['order'], $query['videoDuration'], $query['videoCategoryId']]);
+        self::assertSame(['viewCount', 'medium', '28'],
+            [$query['order'], $query['videoDuration'], $query['videoCategoryId']]);
+        // Words would leave out whatever does not use them.
+        self::assertArrayNotHasKey('q', $query);
         self::assertEqualsWithDelta(time() - 7 * 86400, strtotime($query['publishedAfter']), 5);
     }
 
-    public function testAnAreaWithoutACategorySearchesThemAll(): void
+    public function testWithoutACategoryAllOfYoutubeIsSearched(): void
     {
-        $this->client(200, [])->popular('history', null, 30);
+        $this->client(200, [])->popular(null, 30);
         self::assertStringNotContainsString('videoCategoryId', $this->sent[0]['request']->getUri()->getQuery());
     }
 

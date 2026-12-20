@@ -9,7 +9,7 @@ $config = $escaper->escapeUrl($block->configUrl());
             <?= $escaper->escapeHtml(__('Nothing is being collected yet. Add your YouTube API key in')) ?>
             <a href="<?= $config ?>"><?= $escaper->escapeHtml(__('Configuration')) ?></a>.
         </div>
-    <?php elseif (!$block->isScored() && !$block->getData('no_scores')): ?>
+    <?php elseif (!$block->isScored() && !$block->getData('popular')): ?>
         <div class="message message-notice">
             <?= $escaper->escapeHtml(__('Counts are being collected, but YouTube does not allow scores until you accept its analytics amendment. The form is in')) ?>
             <a href="<?= $config ?>"><?= $escaper->escapeHtml(__('Configuration')) ?></a>.

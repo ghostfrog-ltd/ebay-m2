@@ -8,7 +8,7 @@
                 <key></key>
                 <analytics_amendment>0</analytics_amendment>
                 <daily_units>9000</daily_units>
-                <daily_searches>20</daily_searches>
+                <daily_searches>50</daily_searches>
                 <region>GB</region>
             </api>
             <collect>
@@ -19,7 +19,6 @@
             </collect>
             <score>
                 <outlier_from>3</outlier_from>
-                <small_channel>50000</small_channel>
                 <window_days>90</window_days>
             </score>
             <claude>

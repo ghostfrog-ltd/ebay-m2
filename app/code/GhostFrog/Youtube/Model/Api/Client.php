@@ -82,10 +82,13 @@ class Client
         return $rows;
     }
 
-    /** @return string[] YouTube IDs of the last few days' most viewed videos of 4 to 20 minutes, the most viewed first. */
-    public function popular(string $query, ?int $category, int $days): array
+    /**
+     * @param int|null $category A YouTube video category, or null for all of them.
+     * @return string[] YouTube IDs of the last few days' most viewed videos of 4 to 20 minutes, the most viewed first.
+     */
+    public function popular(?int $category, int $days): array
     {
-        $data = $this->get('search', ['part' => 'snippet', 'type' => 'video', 'q' => $query, 'order' => 'viewCount',
+        $data = $this->get('search', ['part' => 'snippet', 'type' => 'video', 'order' => 'viewCount',
             'publishedAfter' => gmdate('Y-m-d\TH:i:s\Z', time() - $days * 86400), 'videoDuration' => 'medium',
             'maxResults' => self::BATCH, 'relevanceLanguage' => 'en', 'regionCode' => $this->config->region()]
             + ($category === null ? [] : ['videoCategoryId' => $category]), Quota::SEARCH);

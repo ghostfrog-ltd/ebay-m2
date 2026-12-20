@@ -38,7 +38,16 @@
                 <placeholder translate="true">Words in the title</placeholder>
             </settings>
         </filterSearch>
-        <filters name="listing_filters"/>
+        <filters name="listing_filters">
+            <filterSelect name="channel_size" provider="${ $.parentName }">
+                <settings>
+                    <options class="GhostFrog\Youtube\Model\Source\ChannelSizes"/>
+                    <caption translate="true">All</caption>
+                    <label translate="true">Channel Size</label>
+                    <dataScope>channel_size</dataScope>
+                </settings>
+            </filterSelect>
+        </filters>
         <paging name="listing_paging">
             <settings>
                 <pageSize>50</pageSize>

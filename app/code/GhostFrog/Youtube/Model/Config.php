@@ -70,6 +70,7 @@ class Config
         return $this->int('collect/min_subscribers', 0, PHP_INT_MAX);
     }
 
+    /** Channels with more are big: shown on Popular Now, where a filter hides them, but not followed. */
     public function maxSubscribers(): int
     {
         return $this->int('collect/max_subscribers', 1, PHP_INT_MAX);
@@ -86,11 +87,6 @@ class Config
     public function outlierFrom(): float
     {
         return max(1.0, (float)$this->value('score/outlier_from') ?: 3.0);
-    }
-
-    public function smallChannel(): int
-    {
-        return $this->int('score/small_channel', 1, PHP_INT_MAX);
     }
 
     public function windowDays(): int

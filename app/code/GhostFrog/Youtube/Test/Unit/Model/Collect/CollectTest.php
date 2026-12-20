@@ -39,35 +39,23 @@ final class CollectTest extends TestCase
         Channels::parse('https://example.com/some page');
     }
 
-    public function testEachAreaIsSearchedOnceADayLongestUnusedFirst(): void
+    public function testAllOfYoutubeAndEachCategoryAreSearchedOnceADayLongestUnusedFirst(): void
     {
         $now = 1_000_000;
-        $niches = [1 => ['category' => null, 'queries' => ['history']], 2 => ['category' => 28, 'queries' => ['why|how']]];
-        $due = Popular::due($niches, ['1:history:7' => $now - 100000, '1:history:30' => $now - 3600,
-            '2:why|how:7' => $now - 200000], $now);
-        self::assertSame([
-            '2:why|how:30' => [2, 28, 'why|how', 30],
-            '2:why|how:7' => [2, 28, 'why|how', 7],
-            '1:history:7' => [1, null, 'history', 7],
-        ], $due);
+        self::assertSame(['all:7' => [null, 7], 'all:30' => [null, 30], '28:7' => [28, 7], '28:30' => [28, 30]],
+            Popular::due([28], [], $now));
+        self::assertSame(['28:30' => [28, 30], '28:7' => [28, 7], 'all:7' => [null, 7]], Popular::due([28],
+            ['all:7' => $now - 100000, 'all:30' => $now - 3600, '28:7' => $now - 200000], $now));
     }
 
-    #[TestWith([true, 'How Gold Forms: Why It’s in Quartz 🪙', 'en-GB', 5000])]
-    #[TestWith([true, '𝗪𝗵𝘆 café walls crack', 'en', 100000])]
-    #[TestWith([false, 'How Gold Forms', 'en', 100001])]
-    #[TestWith([false, 'How Gold Forms', 'en', null])]
-    #[TestWith([false, 'How Gold Forms', 'hi', 5000])]
-    #[TestWith([false, 'How Gold Forms', '', 5000])]
-    #[TestWith([false, '1920 की सर्दी | How people slept', 'en', 5000])]
-    public function testPopularVideosAreEnglishAndNotFromBigChannels(bool $kept, string $title, string $language, ?int $subscribers): void
+    #[TestWith([true, 'How Gold Forms: Why It’s in Quartz 🪙', 'en-GB'])]
+    #[TestWith([true, '𝗪𝗵𝘆 café walls crack', 'en'])]
+    #[TestWith([false, 'How Gold Forms', 'hi'])]
+    #[TestWith([false, 'How Gold Forms', ''])]
+    #[TestWith([false, '1920 की सर्दी | How people slept', 'en'])]
+    public function testPopularVideosAreEnglish(bool $kept, string $title, string $language): void
     {
-        self::assertSame($kept, Popular::suitable(['title' => $title, 'language' => $language],
-            ['subscribers' => $subscribers], 100000));
-    }
-
-    public function testAVideoWithoutItsChannelIsLeftOut(): void
-    {
-        self::assertFalse(Popular::suitable(['title' => 'How Gold Forms', 'language' => 'en'], null, 100000));
+        self::assertSame($kept, Popular::suitable(['title' => $title, 'language' => $language]));
     }
 
     public function testChannelsToFollowNeedABackCatalogueSmallestFirst(): void

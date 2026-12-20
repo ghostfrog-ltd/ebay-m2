@@ -8,7 +8,7 @@ This tool uses **YouTube API Services**. By using it you agree to the [YouTube T
 
 ## What is collected
 
-- **From YouTube, public data only:** channel names and subscriber counts, and video titles, publish dates, lengths, views, likes and comment counts.
+- **From YouTube, public data only:** channel names and subscriber counts, and video titles, categories, publish dates, lengths, views, likes and comment counts.
 - **About the person using the tool:** the name, email address and password for signing in. The password is stored scrambled. A cookie keeps them signed in.
 - **Never:** Google or YouTube account sign-ins, private YouTube data, the text of comments, or anything about the people who watch or comment.
 

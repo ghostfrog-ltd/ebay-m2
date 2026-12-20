@@ -30,7 +30,7 @@
                 </field>
                 <field id="daily_searches" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Most Searches a Day</label>
-                    <comment>YouTube gives 100, counted separately. Popular Now needs 12.</comment>
+                    <comment>YouTube gives 100, counted separately. Popular Now needs 30.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="region" translate="label comment" type="text" sortOrder="60" showInDefault="1">
@@ -43,7 +43,7 @@
                 <label>Popular Videos and Channels</label>
                 <field id="channels_per_niche" translate="label comment" type="text" sortOrder="20" showInDefault="1">
                     <label>Channels to Follow per Area</label>
-                    <comment>The channels behind popular videos. Once an area is full, ones with nothing popular for 30 days make way.</comment>
+                    <comment>The smaller channels behind popular videos. Once an area is full, ones with nothing popular for 30 days make way.</comment>
                     <validate>required-entry validate-digits validate-greater-than-zero</validate>
                 </field>
                 <field id="min_subscribers" translate="label comment" type="text" sortOrder="30" showInDefault="1">
@@ -52,8 +52,8 @@
                     <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="max_subscribers" translate="label comment" type="text" sortOrder="40" showInDefault="1">
-                    <label>Biggest Channel</label>
-                    <comment>Subscribers. Bigger ones are left off Popular Now, as people may be watching the channel and not the topic.</comment>
+                    <label>Biggest Channel to Follow</label>
+                    <comment>Subscribers. Popular Now shows bigger ones too, and its Channel Size filter hides them.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="keep_days" translate="label comment" type="text" sortOrder="50" showInDefault="1">
@@ -68,10 +68,6 @@
                     <label>Outlier From (Times Usual)</label>
                     <comment>A video with this many times its channel's median views, at 7 days old or more.</comment>
                     <validate>required-entry validate-number validate-greater-than-zero</validate>
-                </field>
-                <field id="small_channel" translate="label" type="text" sortOrder="20" showInDefault="1">
-                    <label>Small Channel (Subscribers, at Most)</label>
-                    <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="window_days" translate="label" type="text" sortOrder="30" showInDefault="1">
                     <label>Look Back Days</label>

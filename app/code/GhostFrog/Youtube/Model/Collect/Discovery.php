@@ -11,8 +11,9 @@ use GhostFrog\Youtube\Model\Tables;
 use Magento\Framework\App\ResourceConnection;
 
 /**
- * Follows the channels behind the popular videos, so their other videos can show what is usual for them. Each area
- * has a set number of places. When it is full, channels with nothing popular lately make way for new ones.
+ * Follows the smaller channels behind the popular videos, so their other videos can show what is usual for them. Big
+ * ones say little about a topic. Each area has a set number of places. When it is full, channels with nothing popular
+ * lately make way for new ones.
  */
 class Discovery
 {
@@ -64,6 +65,7 @@ class Discovery
             ->joinLeft(['c' => $this->resource->getTableName(Tables::CHANNEL)], 'c.yt_channel_id = p.yt_channel_id', [])
             ->where('p.niche_id = ?', $nicheId)->where('c.channel_id IS NULL')
             ->where('p.subscribers >= ?', $this->config->minSubscribers())
+            ->where('p.subscribers <= ?', $this->config->maxSubscribers())
             ->group('p.yt_channel_id')->order('MAX(p.views) DESC')->limit(Client::BATCH));
     }
 
