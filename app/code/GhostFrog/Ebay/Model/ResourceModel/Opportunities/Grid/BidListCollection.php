@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace GhostFrog\Ebay\Model\ResourceModel\Opportunities\Grid;
 
 use GhostFrog\Ebay\Model\Comps\FinishingPrice;
-use GhostFrog\Ebay\Model\Comps\Pricing;
 use GhostFrog\Ebay\Model\Opportunities\ListingUrl;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Data\Collection\Db\FetchStrategyInterface as FetchStrategy;
@@ -69,8 +68,8 @@ class BidListCollection extends SearchResult
     }
 
     /**
-     * Profit if won at the max bid: the expected profit at the current bid less the extra paid, including the
-     * extra Buyer Protection fee, since the resale side does not change with the price paid.
+     * Profit if won at the max bid: the expected profit at the current bid less the extra paid, since the resale
+     * side does not change with the price paid.
      */
     protected function beforeAddLoadedItem(DataObject $item): DataObject
     {
@@ -81,8 +80,7 @@ class BidListCollection extends SearchResult
         $bid = (float)$item->getData('current_price');
         $max = (float)$item->getData('max_safe_buy');
         $item->setData('profit_if_won', number_format(
-            (float)$item->getData('expected_profit') - ($max - $bid)
-                - (Pricing::buyerProtection($max) - Pricing::buyerProtection($bid)),
+            (float)$item->getData('expected_profit') - ($max - $bid),
             2,
             '.',
             ''

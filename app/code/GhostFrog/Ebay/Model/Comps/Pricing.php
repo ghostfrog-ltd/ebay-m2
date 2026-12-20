@@ -16,8 +16,9 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
  * outbound leg costs at least as much again, or half the source estimate when the seller posts cheaper or free.
  * Without listing postage the source's combined inbound and outbound estimate applies.
  *
- * Buys are assumed to come from private sellers, so eBay's Buyer Protection fee is added to the price paid.
- * Seller account type isn't stored, and assuming the fee keeps business-seller buys on the safe side.
+ * The price of a live listing is what the buyer pays before postage: eBay shows private sellers' prices with its
+ * Buyer Protection fee already in them, and a bid or an offer includes it too. So nothing is added to a price here.
+ * A final price is stored without the fee; withBuyerProtection() turns it into the price a buyer saw.
  */
 final class Pricing
 {
@@ -36,7 +37,7 @@ final class Pricing
         self::OFFER_DISCOUNT => 10.0,
     ];
     private const PACKAGING_AND_RESERVE = 5.0;
-    // eBay UK Buyer Protection fee: a flat £0.10 plus a rate on each band of the item price.
+    // eBay UK Buyer Protection fee: a flat £0.10 plus a rate on each band of the price before the fee.
     private const BUYER_PROTECTION_FLAT = 0.10;
     private const BUYER_PROTECTION_BANDS = [[0.0, 0.07], [20.0, 0.04], [300.0, 0.02], [4000.0, 0.0]];
 
@@ -53,11 +54,8 @@ final class Pricing
         [$minProfit, $minRoi] = $this->targets($source);
         $shipping = $this->shippingFor($source);
         $net = $median * (1 - $this->sellingFee($source) / 100) - $shipping - self::PACKAGING_AND_RESERVE;
-        $profit = round($net - $price - self::buyerProtection($price), 2);
-        $ceiling = max(0.0, round(min(
-            self::maxPrice(1.0, $net - $minProfit),
-            self::maxPrice(1 + $minRoi / 100, $net)
-        ), 2));
+        $profit = round($net - $price, 2);
+        $ceiling = max(0.0, round(min($net - $minProfit, $net / (1 + $minRoi / 100)), 2));
         $required = max($minProfit, $price * $minRoi / 100);
 
         return [
@@ -134,36 +132,38 @@ final class Pricing
         return $costs === [] ? null : min($costs);
     }
 
+    /** The fee on a price that does not include it yet, such as a final price. */
     public static function buyerProtection(float $price): float
     {
-        return round(self::BUYER_PROTECTION_FLAT + self::bandedFee($price), 2);
-    }
-
-    private static function bandedFee(float $price): float
-    {
-        $fee = 0.0;
+        $fee = self::BUYER_PROTECTION_FLAT;
         foreach (self::BUYER_PROTECTION_BANDS as $index => [$from, $rate]) {
             $to = self::BUYER_PROTECTION_BANDS[$index + 1][0] ?? INF;
             $fee += max(0.0, min($price, $to) - $from) * $rate;
         }
-        return $fee;
+        return round($fee, 2);
     }
 
     /**
-     * Largest price p where $multiple * p plus the Buyer Protection fee on p stays within $budget. Both terms
-     * rise with p, so each fee band is solved as a straight line.
+     * A final price as eBay showed it to buyers, to compare with bids and live prices. The seller is assumed to be
+     * private: the account type isn't stored, and a business seller, who has no fee, then looks slightly dearer.
      */
-    private static function maxPrice(float $multiple, float $budget): float
+    public static function withBuyerProtection(float $finalPrice): float
     {
-        $budget -= self::BUYER_PROTECTION_FLAT;
+        return round($finalPrice + self::buyerProtection($finalPrice), 2);
+    }
+
+    /** The same as SQL, for a final price given as a column or expression. Null stays null. */
+    public static function withBuyerProtectionSql(string $finalPrice): string
+    {
+        $terms = [sprintf('%s + %.2F', $finalPrice, self::BUYER_PROTECTION_FLAT)];
         foreach (self::BUYER_PROTECTION_BANDS as $index => [$from, $rate]) {
-            $to = self::BUYER_PROTECTION_BANDS[$index + 1][0] ?? INF;
-            $price = $from + ($budget - $multiple * $from - self::bandedFee($from)) / ($multiple + $rate);
-            if ($price <= $to) {
-                return max(0.0, $price);
+            $to = self::BUYER_PROTECTION_BANDS[$index + 1][0] ?? null;
+            if ($rate > 0) {
+                $terms[] = sprintf('GREATEST(0, %s - %.2F) * %.2F',
+                    $to === null ? $finalPrice : sprintf('LEAST(%s, %.2F)', $finalPrice, $to), $from, $rate);
             }
         }
-        return 0.0;
+        return 'ROUND(' . implode(' + ', $terms) . ', 2)';
     }
 
     public static function validSetting(mixed $value, string $field): bool

@@ -15,7 +15,7 @@ final class AuctionOutcomeTest extends TestCase
     private static function outcome(string $status, ?float $final, ?int $bids = 3, ?string $reason = null,
         ?float $current = 50.0): array
     {
-        return ['status' => $status, 'final_price' => $final, 'bids_count' => $bids, 'outcome_reason' => $reason,
+        return ['status' => $status, 'final_price_shown' => $final, 'bids_count' => $bids, 'outcome_reason' => $reason,
             'price_current' => $current];
     }
 
@@ -72,6 +72,15 @@ final class AuctionOutcomeTest extends TestCase
         self::assertSame('pending', AuctionOutcome::resolve(60.0, self::outcome('live', null), self::END, self::now(2), 7)['result']);
         self::assertSame('void', AuctionOutcome::resolve(60.0, self::outcome('live', null), self::END, self::now(8), 7)['result']);
         self::assertSame('void', AuctionOutcome::resolve(60.0, null, self::END, self::now(), 7)['result']);
+    }
+
+    public function testAFinalPriceIsComparedWithTheFeeInIt(): void
+    {
+        // It ended at 58.00 for the seller and 60.92 for the buyer, so a bid of 60.00 was not enough.
+        $outcome = ['final_price' => 58.0] + self::outcome('sold', 60.92);
+        $result = AuctionOutcome::resolve(60.0, $outcome, self::END, self::now(), 7);
+        self::assertSame(['outbid', 60.92], [$result['reason'], $result['final_price']]);
+        self::assertSame('won', AuctionOutcome::resolve(61.0, $outcome, self::END, self::now(), 7)['result']);
     }
 
     public function testEbayUkIncrements(): void

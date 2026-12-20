@@ -68,8 +68,8 @@ class PickCard
             'condition' => isset(self::CONDITIONS[$grade]) ? self::CONDITIONS[$grade] . " (grade $grade)" : 'Condition not known',
             'bids' => is_numeric($item['bids_count'] ?? null) ? (int)$item['bids_count'] : null,
             'paid' => array_filter([
-                $item['sale_type'] === 'bin' ? 'The price' : 'Your bid' => $bid,
-                'eBay\'s buyer fee' => round($allIn - $bid - $postage - $repair, 2),
+                // eBay shows and takes every price with its buyer fee already in it.
+                ($item['sale_type'] === 'bin' ? 'The price' : 'Your bid') . ', eBay\'s buyer fee included' => $bid,
                 'Postage to you' => $postage,
                 'The repair, with a little spare' => $repair,
             ], static fn(float $amount): bool => abs($amount) >= 0.005),

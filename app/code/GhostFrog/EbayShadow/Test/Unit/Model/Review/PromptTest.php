@@ -67,8 +67,8 @@ final class PromptTest extends TestCase
 
     public function testEarlierAnswersStillStand(): void
     {
-        self::assertSame(['v8', 'v7'], Prompt::reusable(false));
-        self::assertSame(['v8-dock1', 'v7-dock1'], Prompt::reusable(true));
+        self::assertSame(['v9', 'v8', 'v7'], Prompt::reusable(false));
+        self::assertSame(['v9-dock1', 'v8-dock1', 'v7-dock1'], Prompt::reusable(true));
         self::assertSame(Prompt::version(true), Prompt::reusable(true)[0], 'the one asked now comes first');
     }
 

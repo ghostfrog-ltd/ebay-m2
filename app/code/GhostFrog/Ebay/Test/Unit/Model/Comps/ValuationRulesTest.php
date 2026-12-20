@@ -20,9 +20,9 @@ final class ValuationRulesTest extends TestCase
         $pricing = new Pricing($this->createStub(ScopeConfigInterface::class));
 
         self::assertSame([
-            'max_safe_buy' => 205.1,
-            'expected_profit' => 67.79,
-            'expected_roi_percent' => 36.06,
+            'max_safe_buy' => 214.01,
+            'expected_profit' => 76.01,
+            'expected_roi_percent' => 40.43,
             'meets_target' => true,
             'shipping' => 12.0,
         ], $pricing->calculate(322.995, 188));
@@ -39,9 +39,9 @@ final class ValuationRulesTest extends TestCase
         });
 
         self::assertSame([
-            'max_safe_buy' => 263.75,
-            'expected_profit' => 62.3,
-            'expected_roi_percent' => 20.77,
+            'max_safe_buy' => 275.0,
+            'expected_profit' => 75.0,
+            'expected_roi_percent' => 25.0,
             'meets_target' => false,
             'shipping' => 20.0,
         ], (new Pricing($config))->calculate(400, 300));
@@ -51,16 +51,16 @@ final class ValuationRulesTest extends TestCase
     {
         $pricing = new Pricing($this->config(['target_profit' => '20', 'target_roi_percent' => '20']));
 
-        // Net of a £700 median is 700 * 0.87 - 17 = 592. A £450 buy pays £15.70 Buyer Protection and makes
-        // £126.30, over the £90 that 20% asks for. The ROI limit sets the ceiling: 1.2p + fee(p) = 592.
+        // Net of a £700 median is 700 * 0.87 - 17 = 592. A £450 buy makes £142, over the £90 that 20% asks for.
+        // The ROI limit sets the ceiling: 1.2p = 592.
         $result = $pricing->calculate(700, 450);
-        self::assertSame(479.75, $result['max_safe_buy']);
+        self::assertSame(493.33, $result['max_safe_buy']);
         self::assertTrue($result['meets_target']);
 
-        // A £500 buy of the same item makes £75.30 after its fee, short of the £100 that 20% asks for.
+        // A £500 buy of the same item makes £92, short of the £100 that 20% asks for.
         self::assertFalse($pricing->calculate(700, 500)['meets_target']);
 
-        // A cheap buy falls back to the £20 floor: net 130.38 - 100 - 4.70 fee = 25.68 >= max(20, 20).
+        // A cheap buy falls back to the £20 floor: net 130.38 - 100 = 30.38 >= max(20, 20).
         self::assertTrue($pricing->calculate(169.4, 100)['meets_target']);
     }
 
@@ -87,9 +87,8 @@ final class ValuationRulesTest extends TestCase
         self::assertSame(12.0, $pricing->shipping(['source_shipping' => null]));
         self::assertSame(20.0, $pricing->shipping(['source_shipping' => '20.00']));
         // A £66.63 median nets 66.63 * 0.87 - 12 - 5 = 40.97; £8 more shipping takes it to 32.97.
-        // A £14.78 buy also pays £1.13 Buyer Protection.
-        self::assertSame(25.06, $pricing->calculate(66.63, 14.78)['expected_profit']);
-        self::assertSame(17.06, $pricing->calculate(66.63, 14.78, ['source_shipping' => '20.00'])['expected_profit']);
+        self::assertSame(26.19, $pricing->calculate(66.63, 14.78)['expected_profit']);
+        self::assertSame(18.19, $pricing->calculate(66.63, 14.78, ['source_shipping' => '20.00'])['expected_profit']);
     }
 
     public function testListingPostageIsPaidInAndAgainOut(): void
@@ -118,18 +117,31 @@ final class ValuationRulesTest extends TestCase
         self::assertSame(13.52, $pricing->calculate(285, 143.08, $paid)['shipping']);
     }
 
-    public function testBuyerProtectionFeeIsBandedAndMaxBuyLeavesTheMinimumProfit(): void
+    public function testBuyerProtectionFeeIsBanded(): void
     {
         self::assertSame(1.13, Pricing::buyerProtection(14.78));
         self::assertSame(6.42, Pricing::buyerProtection(143.08));
         self::assertSame(10.06, Pricing::buyerProtection(234));
         self::assertSame(16.7, Pricing::buyerProtection(500));
         self::assertSame(86.7, Pricing::buyerProtection(9000));
+        // A real purchase: an accepted offer of £170 was an item price of £162.79.
+        self::assertSame(170.0, Pricing::withBuyerProtection(162.79));
+    }
 
+    public function testBuyerProtectionInSqlHasTheSameBands(): void
+    {
+        self::assertSame('ROUND(x + 0.10 + GREATEST(0, LEAST(x, 20.00) - 0.00) * 0.07'
+            . ' + GREATEST(0, LEAST(x, 300.00) - 20.00) * 0.04 + GREATEST(0, LEAST(x, 4000.00) - 300.00) * 0.02, 2)',
+            Pricing::withBuyerProtectionSql('x'));
+    }
+
+    /** The price of a live listing already has the fee in it, so it is never added again. */
+    public function testMaxBuyLeavesTheMinimumProfitWithNoFeeOnTop(): void
+    {
         $pricing = new Pricing($this->config(['target_profit' => '50']));
         $result = $pricing->calculate(285, 143.08);
-        self::assertSame(81.45, $result['expected_profit']);
-        self::assertSame(173.32, $result['max_safe_buy']);
+        self::assertSame(87.87, $result['expected_profit']);
+        self::assertSame(180.95, $result['max_safe_buy']);
         self::assertSame(50.0, $pricing->calculate(285, $result['max_safe_buy'])['expected_profit']);
     }
 

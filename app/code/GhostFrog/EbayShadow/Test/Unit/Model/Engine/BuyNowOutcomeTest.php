@@ -13,7 +13,7 @@ final class BuyNowOutcomeTest extends TestCase
 
     private static function outcome(string $status, ?string $end, array $extra = []): array
     {
-        return $extra + ['status' => $status, 'end_time' => $end, 'final_price' => null, 'last_seen_at' => null,
+        return $extra + ['status' => $status, 'end_time' => $end, 'final_price_shown' => null, 'last_seen_at' => null,
             'checked_at' => null];
     }
 
@@ -25,14 +25,14 @@ final class BuyNowOutcomeTest extends TestCase
     public function testSoldBeforeShadowCouldBuyIsLost(): void
     {
         $result = BuyNowOutcome::resolve(self::DECIDED, 90.0,
-            self::outcome('sold', '2026-12-13 15:01:00', ['final_price' => 90.0]), self::now(), 7);
+            self::outcome('sold', '2026-12-13 15:01:00', ['final_price_shown' => 90.0]), self::now(), 7);
         self::assertSame(['result' => 'lost', 'reason' => 'sold_first', 'price' => null, 'final_price' => 90.0], $result);
     }
 
     public function testSoldLaterMeansShadowBoughtItAtTheAskingPrice(): void
     {
         $result = BuyNowOutcome::resolve(self::DECIDED, 89.99,
-            self::outcome('sold', '2026-12-13 18:00:00', ['final_price' => 89.99]), self::now(), 7);
+            self::outcome('sold', '2026-12-13 18:00:00', ['final_price_shown' => 89.99]), self::now(), 7);
         self::assertSame('won', $result['result']);
         self::assertSame(89.99, $result['price']);
     }

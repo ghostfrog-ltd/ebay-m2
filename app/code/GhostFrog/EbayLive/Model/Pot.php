@@ -25,7 +25,7 @@ class Pot
     ) {
     }
 
-    /** @return list<array> Every pick with where it has got to (Position::of()), and went_for: its final price on eBay. */
+    /** @return list<array> Every pick with where it has got to (Position::of()), and went_for: its final price as eBay shows it. */
     public function positions(?int $now = null): array
     {
         $db = $this->resource->getConnection();
@@ -45,7 +45,7 @@ class Pot
         $knownUntil = $this->ledger->purchasesKnownUntil();
         $outcomes = $this->outcomes->forListings(array_map('intval', array_column($picks, 'listing_id')));
         return array_map(static fn(array $pick): array => Position::of($pick, $bought[$pick['ebay_item_id']] ?? [],
-            $knownUntil, $now ?? time()) + ['went_for' => $outcomes[(int)$pick['listing_id']]['final_price'] ?? null],
+            $knownUntil, $now ?? time()) + ['went_for' => $outcomes[(int)$pick['listing_id']]['final_price_shown'] ?? null],
             $picks);
     }
 

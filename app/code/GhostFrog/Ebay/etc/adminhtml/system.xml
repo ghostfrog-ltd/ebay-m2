@@ -464,7 +464,7 @@
                 </field>
                 <field id="shipping" translate="label comment" type="text" sortOrder="30" showInDefault="1">
                     <label>Shipping (GBP)</label>
-                    <comment>Combined inbound and outbound shipping, used when a listing shows no postage of its own. The estimate also deducts £5 for packaging and reserve, and eBay's Buyer Protection fee on the buy price. A source can set its own shipping.</comment>
+                    <comment>Combined inbound and outbound shipping, used when a listing shows no postage of its own. The estimate also deducts £5 for packaging and reserve. eBay's Buyer Protection fee is already in the prices it shows. A source can set its own shipping.</comment>
                     <backend_model>GhostFrog\Ebay\Model\Comps\PriceSetting</backend_model>
                     <validate>required-entry validate-number validate-not-negative-number</validate>
                 </field>

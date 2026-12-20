@@ -27,9 +27,8 @@ final class ResaleAndFeeTest extends TestCase
         self::assertSame(0.0, $pricing->sellingFee(['source_selling_fee_percent' => '0.00']));
 
         // A £420 median nets 420 * 0.87 - 12 - 5 = 348.40 at 13%, and 420 * 0.931 - 17 = 374.02 at 6.9%.
-        // A £234 buy pays £0.10 + £1.40 + £8.56 = £10.06 Buyer Protection either way.
-        self::assertSame(104.34, $pricing->calculate(420, 234)['expected_profit']);
-        self::assertSame(129.96, $pricing->calculate(420, 234, ['source_selling_fee_percent' => '6.9'])['expected_profit']);
+        self::assertSame(114.4, $pricing->calculate(420, 234)['expected_profit']);
+        self::assertSame(140.02, $pricing->calculate(420, 234, ['source_selling_fee_percent' => '6.9'])['expected_profit']);
     }
 
     public function testBestOfferIsPricedAtTheMaxSafeBuyWithinTheDiscount(): void

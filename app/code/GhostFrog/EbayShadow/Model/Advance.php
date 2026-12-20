@@ -6,7 +6,6 @@ namespace GhostFrog\EbayShadow\Model;
 
 use GhostFrog\Ebay\Api\FinalPriceRequestInterface;
 use GhostFrog\Ebay\Api\ListingOutcomesInterface;
-use GhostFrog\Ebay\Api\PricingRulesInterface;
 use GhostFrog\Ebay\Api\SoldComparablesInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Engine\AuctionOutcome;
@@ -47,7 +46,6 @@ class Advance
         private readonly Cash $cash,
         private readonly ListingOutcomesInterface $outcomes,
         private readonly SoldComparablesInterface $comparables,
-        private readonly PricingRulesInterface $pricing,
         private readonly FinalPriceRequestInterface $finalPrices
     ) {
     }
@@ -121,8 +119,7 @@ class Advance
             $paid = (float)$result['price'];
             $costs = $evidence['costs'] ?? [];
             // A repair's part and buffer are paid up front, like the inbound postage.
-            $buyCost = round($paid + $this->pricing->buyerProtection($paid) + (float)($costs['inbound_postage'] ?? 0)
-                + (float)($costs['repair_cost'] ?? 0), 2);
+            $buyCost = round($paid + (float)($costs['inbound_postage'] ?? 0) + (float)($costs['repair_cost'] ?? 0), 2);
             $bought = strtotime($endAt . ' UTC');
             $plan = Lifecycle::plan($settings, $bought, (float)($evidence['days_to_sell'] ?? 0),
                 (float)($costs['repair_days'] ?? 0));
@@ -217,8 +214,7 @@ class Advance
         }
 
         $costs = $evidence['costs'] ?? [];
-        $pricer = new Pricer($settings, fn(float $price): float => $this->pricing->buyerProtection($price),
-            (float)($costs['selling_fee_percent'] ?? 0),
+        $pricer = new Pricer($settings, (float)($costs['selling_fee_percent'] ?? 0),
             (float)($costs['inbound_postage'] ?? 0) + (float)($costs['repair_cost'] ?? 0),
             (float)($costs['outbound_postage'] ?? 0), $gradeRisk);
         $writeOff = $result['method'] === ForwardSales::WRITE_OFF;

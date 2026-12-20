@@ -12,8 +12,7 @@ final class PricerTest extends TestCase
 {
     private function pricer(array $settings = [], float $fee = 10.0): Pricer
     {
-        // A flat £1 Buyer Protection fee keeps the arithmetic readable.
-        return new Pricer(SettingsFixture::defaults($settings), static fn(float $price): float => 1.0, $fee, 4.0, 5.0, 5.0);
+        return new Pricer(SettingsFixture::defaults($settings), $fee, 4.0, 5.0, 5.0);
     }
 
     public function testCautiousProfitFollowsTheFormula(): void
@@ -22,10 +21,10 @@ final class PricerTest extends TestCase
         // 200 x 0.9 x 0.95 = 171; fees 17.10; net = 171 - 17.10 - 5 postage - 2.50 packaging = 146.40.
         self::assertSame(171.0, $pricer->cautiousSellPrice(200.0));
         self::assertSame(146.4, $pricer->saleNet(171.0)['net']);
-        // Buy cost = 100 + 1 Buyer Protection + 4 inbound postage = 105.
-        self::assertSame(105.0, $pricer->buyCost(100.0));
-        self::assertSame(41.4, $pricer->cautiousProfit(200.0, 100.0));
-        self::assertSame(39.43, $pricer->roiPercent(41.4, 100.0));
+        // Buy cost = 100 + 4 inbound postage = 104. The price already has eBay's buyer fee in it.
+        self::assertSame(104.0, $pricer->buyCost(100.0));
+        self::assertSame(42.4, $pricer->cautiousProfit(200.0, 100.0));
+        self::assertSame(40.77, $pricer->roiPercent(42.4, 100.0));
     }
 
     public function testReturnsAndPerOrderFeesReduceTheNet(): void
@@ -59,7 +58,7 @@ final class PricerTest extends TestCase
         self::assertTrue($over < 10.0 || $pricer->roiPercent($over, $max + 0.01) < 10.0);
 
         $capped = $pricer->maxBid(200.0, 90.0);
-        self::assertSame(85.0, $capped);
+        self::assertSame(86.0, $capped);
         self::assertNull($pricer->maxBid(10.0));
     }
 

@@ -10,6 +10,8 @@ namespace GhostFrog\EbayShadow\Model\Engine;
  * Our bid was never placed, so it could not change the real result. When the real final price is at or below
  * our max bid we treat the auction as won at one eBay UK increment above that price, capped at our max bid.
  * Had we bid, the real winner might have bid higher still, so this is an approximation.
+ *
+ * Every price here is as eBay shows it, with its Buyer Protection fee, because a bid includes the fee too.
  */
 final class AuctionOutcome
 {
@@ -30,7 +32,7 @@ final class AuctionOutcome
             return $result(self::VOID, 'listing_missing');
         }
 
-        $final = $outcome['final_price'] !== null && $outcome['final_price'] > 0 ? (float)$outcome['final_price'] : null;
+        $final = ($outcome['final_price_shown'] ?? 0) > 0 ? (float)$outcome['final_price_shown'] : null;
         $status = $outcome['status'];
         if ($status === 'sold' && $final !== null) {
             if ($final > $maxBid + 0.001) {

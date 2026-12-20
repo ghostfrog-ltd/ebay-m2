@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\Ebay\Model\Service;
 
 use GhostFrog\Ebay\Api\ListingOutcomesInterface;
+use GhostFrog\Ebay\Model\Comps\Pricing;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use Magento\Framework\App\ResourceConnection;
 
@@ -35,6 +36,8 @@ final class ListingOutcomes implements ListingOutcomesInterface
                     'status' => (string)$row['status'],
                     'finalized' => (bool)$row['finalized'],
                     'final_price' => $row['final_price'] === null ? null : (float)$row['final_price'],
+                    'final_price_shown' => $row['final_price'] === null ? null
+                        : Pricing::withBuyerProtection((float)$row['final_price']),
                     'bids_count' => $row['bids_count'] === null ? null : (int)$row['bids_count'],
                     'end_time' => $row['end_time'],
                     'price_current' => $row['price_current'] === null ? null : (float)$row['price_current'],

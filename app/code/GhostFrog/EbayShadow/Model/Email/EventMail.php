@@ -163,7 +163,7 @@ class EventMail
                 self::repairLine($i),
             ]))],
             Events::WON => [($buyNow ? 'bought at ' : 'won at ') . $m($i['price_paid']), [
-                sprintf(($buyNow ? 'Bought' : 'Won') . ' at %s (%s with postage and buyer protection).',
+                sprintf(($buyNow ? 'Bought' : 'Won') . ' at %s (%s with postage and any repair).',
                     $m($i['price_paid']), $m($i['buy_cost'])),
                 $profitLine . sprintf(', expected to sell by %s.', $this->format->when($i['planned_sold_at'])),
             ]],

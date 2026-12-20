@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayShadow\Model\Engine;
 
-use Closure;
-
 /**
  * Shadow's money arithmetic for one candidate under one settings snapshot. Pure: no I/O.
  *
- * Buy cost is price paid plus core's Buyer Protection fee plus inbound postage. A sale nets the sell price less
+ * Buy cost is the price on eBay plus inbound postage: eBay's Buyer Protection fee is already in the prices it shows
+ * and in what you bid. A sale nets the sell price less
  * the final value fee (core's selling fee for the source), the per-order fee, outbound postage, packaging and
  * the expected returns cost (returns rate x two-way postage and packaging).
  *
@@ -18,10 +17,8 @@ use Closure;
  */
 final class Pricer
 {
-    /** @param Closure(float): float $buyerProtection */
     public function __construct(
         private readonly array $settings,
-        private readonly Closure $buyerProtection,
         private readonly float $sellingFeePercent,
         private readonly float $inboundPostage,
         private readonly float $outboundPostage,
@@ -31,7 +28,7 @@ final class Pricer
 
     public function buyCost(float $price): float
     {
-        return round($price + ($this->buyerProtection)($price) + $this->inboundPostage, 2);
+        return round($price + $this->inboundPostage, 2);
     }
 
     /** @return array{fees: float, postage: float, packaging: float, returns_cost: float, net: float} */

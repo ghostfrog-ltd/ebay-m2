@@ -35,7 +35,7 @@ final class BuyNowOutcome
             return $result(AuctionOutcome::VOID, 'listing_missing');
         }
         $bought = $decided + self::BUY_SECONDS;
-        $final = $outcome['final_price'] !== null && $outcome['final_price'] > 0 ? (float)$outcome['final_price'] : null;
+        $final = ($outcome['final_price_shown'] ?? 0) > 0 ? (float)$outcome['final_price_shown'] : null;
         $status = (string)$outcome['status'];
         $end = $outcome['end_time'] === null ? false : strtotime($outcome['end_time'] . ' UTC');
 

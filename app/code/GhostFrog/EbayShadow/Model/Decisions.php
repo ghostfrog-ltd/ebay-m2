@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace GhostFrog\EbayShadow\Model;
 
 use GhostFrog\Ebay\Api\AuctionCandidatesInterface;
-use GhostFrog\Ebay\Api\PricingRulesInterface;
 use GhostFrog\Ebay\Api\SoldComparablesInterface;
 use GhostFrog\EbayShadow\Model\Config\Settings;
 use GhostFrog\EbayShadow\Model\Engine\BidIncrements;
@@ -67,7 +66,6 @@ class Decisions
         private readonly Cash $cash,
         private readonly AuctionCandidatesInterface $candidates,
         private readonly SoldComparablesInterface $comparables,
-        private readonly PricingRulesInterface $pricing,
         private readonly Alerts $alerts,
         private readonly Reviewer $reviewer,
         private readonly ReviewSettings $review,
@@ -418,8 +416,7 @@ class Decisions
         $outbound = Pricer::outboundPostage($settings, (string)$listing['source'], (float)$listing['shipping'],
             $listing['inbound_postage']);
         // The repair is paid up front like inbound postage, so it is part of the buy cost.
-        $pricer = new Pricer($settings, fn(float $price): float => $this->pricing->buyerProtection($price),
-            (float)$listing['selling_fee_percent'], $inbound + $repairCost, $outbound,
+        $pricer = new Pricer($settings, (float)$listing['selling_fee_percent'], $inbound + $repairCost, $outbound,
             Pricer::gradeRisk($settings, $saleGrade));
         $price = (float)$listing['price_current'];
         $expected = (int)$listing['bids_count'] > 0 ? BidIncrements::next($price) : $price;
@@ -569,8 +566,8 @@ class Decisions
         // A Buy It Now price is fixed: Claude's max bid only has to reach it, which the gate checked.
         if (!self::isBuyNow($listing) && abs($gate['max_bid'] - (float)$evaluation['max_bid']) >= 0.005) {
             $evaluation['max_bid'] = $gate['max_bid'];
-            $evaluation['reserve'] = round($gate['max_bid'] + $this->pricing->buyerProtection($gate['max_bid'])
-                + (float)$evaluation['costs']['inbound_postage'] + (float)($evaluation['costs']['repair_cost'] ?? 0), 2);
+            $evaluation['reserve'] = round($gate['max_bid'] + (float)$evaluation['costs']['inbound_postage']
+                + (float)($evaluation['costs']['repair_cost'] ?? 0), 2);
         }
         return [$choice, $evaluation, $fresh];
     }

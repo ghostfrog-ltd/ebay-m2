@@ -11,10 +11,10 @@ use PHPUnit\Framework\TestCase;
 
 final class PickCardTest extends TestCase
 {
-    /** A real PS Vita: 65.00 bid, 3.30 buyer fee and 3.38 postage. */
+    /** A PS Vita: a 65.00 bid, which has eBay's buyer fee in it, and 3.38 postage. */
     private static function item(array $changes = []): array
     {
-        return $changes + ['sale_type' => 'auction', 'max_bid' => '65.00', 'reserve' => '71.68', 'current_price' => '61.04',
+        return $changes + ['sale_type' => 'auction', 'max_bid' => '65.00', 'reserve' => '68.38', 'current_price' => '61.04',
             'condition_grade' => 'B', 'comp_count' => 41, 'bids_count' => '8', 'predicted_resale' => '109.89',
             'cautious_net' => '85.73', 'evidence_costs' => json_encode(['inbound_postage' => 3.38, 'repair_cost' => 0,
                 'cautious_sell_price' => 104.4, 'selling_fee_percent' => 7.3])];
@@ -30,22 +30,22 @@ final class PickCardTest extends TestCase
     public function testWhatYouPayAddsUp(): void
     {
         $facts = PickCard::facts(self::item(), self::answer());
-        self::assertSame(['Your bid' => 65.0, 'eBay\'s buyer fee' => 3.3, 'Postage to you' => 3.38], $facts['paid']);
+        self::assertSame(['Your bid, eBay\'s buyer fee included' => 65.0, 'Postage to you' => 3.38], $facts['paid']);
         self::assertEqualsWithDelta($facts['all_in'], array_sum($facts['paid']), 0.001);
     }
 
     public function testProfitIsForWinningAtTheMaximumBid(): void
     {
         $facts = PickCard::facts(self::item(), self::answer());
-        // 109.89 less 8.02 in fees, 8 postage, 2.50 packaging and 0.55 for returns leaves 90.82; less 71.68 is 19.14.
+        // 109.89 less 8.02 in fees, 8 postage, 2.50 packaging and 0.55 for returns leaves 90.82; less 68.38 is 22.44.
         self::assertSame([109.89, 105.0, 104.4], array_column($facts['sales'], 'price'));
-        self::assertSame([19.14, 14.61, 14.05], array_column($facts['sales'], 'profit'));
-        self::assertSame([14.05, 19.14], $facts['profit']);
+        self::assertSame([22.44, 17.91, 17.35], array_column($facts['sales'], 'profit'));
+        self::assertSame([17.35, 22.44], $facts['profit']);
     }
 
     public function testClaudesLowerPriceLowersTheProfit(): void
     {
-        self::assertSame(-4.86, PickCard::facts(self::item(), self::answer(['claude_resale' => '84.00']))['profit'][0]);
+        self::assertSame(-1.56, PickCard::facts(self::item(), self::answer(['claude_resale' => '84.00']))['profit'][0]);
     }
 
     public function testClaudesWarningsBecomeAList(): void
@@ -80,7 +80,7 @@ final class PickCardTest extends TestCase
     {
         $facts = PickCard::facts(self::item(['evidence_costs' => null]), null);
         self::assertSame([[], [], null], [$facts['sales'], $facts['watch'], $facts['photo']]);
-        self::assertSame([14.05, 14.05], $facts['profit']);
+        self::assertSame([17.35, 17.35], $facts['profit']);
     }
 
     public function testAnUnknownNumberOfBidsIsNotSaidToBeNone(): void
@@ -96,11 +96,11 @@ final class PickCardTest extends TestCase
         $text = static fn(array $item, array $answer): array => explode("\n", (new PickCard($format, new Card($format)))->text(
             self::item($item + ['title' => 'PS  Vita 1000', 'act_by' => '2026-12-20 10:02:00', 'url' => 'https://www.ebay.co.uk/itm/1']),
             self::answer($answer)));
-        self::assertSame(['LIVE: bid up to £65.00 by 10:02', 'PS Vita 1000', 'Pay £71.68 in all. Profit £14 to £19.',
+        self::assertSame(['LIVE: bid up to £65.00 by 10:02', 'PS Vita 1000', 'Pay £68.38 in all. Profit £17 to £22.',
             'https://www.ebay.co.uk/itm/1'], $text([], []));
         $faulty = $text(['sale_type' => 'bin'], ['repair' => '1', 'fault' => 'Fan', 'part' => 'Fan', 'part_cost' => '1',
             'repair_days' => '1', 'success_chance' => '0.5']);
         self::assertSame('LIVE: buy it now for £65.00, by 10:02', $faulty[0]);
-        self::assertSame('Faulty, to repair. Pay £71.68 in all. Profit if fixed £14 to £19.', $faulty[2]);
+        self::assertSame('Faulty, to repair. Pay £68.38 in all. Profit if fixed £17 to £22.', $faulty[2]);
     }
 }

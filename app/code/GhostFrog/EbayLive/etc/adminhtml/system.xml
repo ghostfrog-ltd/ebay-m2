@@ -38,7 +38,7 @@
                 </field>
                 <field id="max_cost" translate="label comment" type="text" sortOrder="20" showInDefault="1">
                     <label>Most One Item May Cost (GBP)</label>
-                    <comment>In all: the bid, buyer protection, postage and any repair. 0 leaves only the Shadow's limit, a share of the pot.</comment>
+                    <comment>In all: the bid, which has eBay's buyer fee in it, postage and any repair. 0 leaves only the Shadow's limit, a share of the pot.</comment>
                     <validate>required-entry validate-zero-or-greater</validate>
                 </field>
                 <field id="max_open" translate="label comment" type="text" sortOrder="30" showInDefault="1">

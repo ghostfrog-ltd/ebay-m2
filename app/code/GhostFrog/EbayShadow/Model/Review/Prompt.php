@@ -16,12 +16,13 @@ use RuntimeException;
  */
 final class Prompt
 {
-    public const VERSION = 'v8';
+    public const VERSION = 'v9';
     /**
      * Earlier versions whose answers still stand, so their listings are not asked again. v8 only took out the
-     * figures that differ between Shadows; what Claude is told to check is the same as in v7.
+     * figures that differ between Shadows. v9 says that eBay's prices include the buyer fee: until then Claude gave
+     * its max bid without the fee, so an earlier answer bids a little low, never too high.
      */
-    private const STILL_GOOD = ['v7'];
+    private const STILL_GOOD = ['v8', 'v7'];
     /** Added to the version when the dock is asked about, so only those listings are asked again. */
     private const DOCK_VERSION = '-dock1';
 
@@ -56,8 +57,10 @@ Check in particular:
   an uncertain model). Many are harmless; check each against the photos and text and say if it matters.
 - Anything else a careful reseller would worry about.
 
-Answer "bid" only when you would be happy to buy at up to your max bid. Your max bid is the most you
-would pay for the item itself (excluding postage and buyer protection); give 0 when you say "skip".
+Answer "bid" only when you would be happy to buy at up to your max bid. Your max bid is what would be typed
+in on eBay: the most you would pay before postage; give 0 when you say "skip". eBay's buyer protection fee is
+already in current_price and in any bid, so do not add it. The comparables' sold_for prices are without it: a
+private seller's buyer paid about 4% more than sold_for.
 For a Buy It Now listing (sale_type "buy_it_now") the price is fixed and the bot would buy it now at
 current_price: say "bid" only if it is a good deal at that price. Your max bid is still the most you would
 pay; below current_price means no.
