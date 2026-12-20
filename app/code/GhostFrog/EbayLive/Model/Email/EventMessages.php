@@ -28,7 +28,8 @@ class EventMessages
         private readonly Settings $settings,
         private readonly Format $format,
         private readonly Page $page,
-        private readonly PickCard $card,
+        private readonly PickCard $pick,
+        private readonly ResultCard $result,
         private readonly Mailer $mailer,
         private readonly SlackInterface $slack,
         private readonly Texts $texts,
@@ -44,7 +45,7 @@ class EventMessages
         // Email last: a pick has minutes left, and must not wait behind a mail server that is down.
         return $this->each('slack', $picks, $this->settings->slackPicks() && $this->slack->available(), $this->slack(...))
             + $this->each('text', $picks, $this->settings->textPicks(), fn(array $event): bool => $this->texts->send(
-                $this->card->text($event['item'], $this->claude($event['item']))))
+                $this->pick->text($event['item'], $this->claude($event['item']))))
             + $this->email($events);
     }
 
@@ -93,20 +94,18 @@ class EventMessages
     /** @param list<array> $events */
     public function subject(array $events): string
     {
-        [$headline] = $this->describe($events[0]);
+        $headline = Events::headline($events[0], $this->format->when(...));
         $more = count($events) - 1;
         return 'LIVE: ' . $headline . ' – ' . mb_strimwidth((string)$events[0]['item']['title'], 0, 60, '…')
             . ($more > 0 ? " and $more more" : '');
     }
 
-    /** @return array{0: string, 1: list<string>} */
+    /** @return array{0: string, 1: list<string>} A headline and detail lines, in plain text. */
     private function describe(array $event): array
     {
-        [$headline, $lines] = Events::describe($event, $this->format->when(...));
-        if ($event['type'] === Events::PICK) {
-            $lines = $this->card->lines($event['item'], $this->claude($event['item']));
-        }
-        return [$headline, $lines];
+        $answer = $this->claude($event['item']);
+        return [Events::headline($event, $this->format->when(...)), $event['type'] === Events::PICK
+            ? $this->pick->lines($event['item'], $answer) : $this->result->lines($event, $answer)];
     }
 
     private function claude(array $item): ?array
@@ -118,19 +117,9 @@ class EventMessages
     {
         $out = '';
         foreach ($events as $event) {
-            if ($event['type'] === Events::PICK) {
-                $out .= $this->card->html($event['item'], $this->claude($event['item']));
-                continue;
-            }
-            [$headline, $lines] = $this->describe($event);
-            $out .= '<div style="margin:0 0 18px;padding:10px 12px;border-left:4px solid #9a968d;background:#f7f6f3">'
-                . '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#52514e">'
-                . $this->format->e($headline . ' · ' . $event['item']['category']) . '</div>'
-                . '<div style="font-size:15px;margin:4px 0">' . $this->format->link($event['item']) . '</div>';
-            foreach ($lines as $line) {
-                $out .= '<div style="font-size:14px">' . $this->format->e($line) . '</div>';
-            }
-            $out .= '</div>';
+            $answer = $this->claude($event['item']);
+            $out .= $event['type'] === Events::PICK ? $this->pick->html($event['item'], $answer)
+                : $this->result->html($event, $answer);
         }
         return $this->page->html($out);
     }

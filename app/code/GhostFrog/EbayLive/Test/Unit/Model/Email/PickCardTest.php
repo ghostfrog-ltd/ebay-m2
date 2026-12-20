@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayLive\Test\Unit\Model\Email;
 
+use GhostFrog\EbayLive\Model\Email\Card;
 use GhostFrog\EbayLive\Model\Email\PickCard;
 use GhostFrog\EbayShadow\Model\Email\Format;
 use PHPUnit\Framework\TestCase;
@@ -92,7 +93,7 @@ final class PickCardTest extends TestCase
     {
         $format = $this->createStub(Format::class);
         $format->method('when')->willReturn('Sun 20 Dec 10:02');
-        $text = static fn(array $item, array $answer): array => explode("\n", (new PickCard($format))->text(
+        $text = static fn(array $item, array $answer): array => explode("\n", (new PickCard($format, new Card($format)))->text(
             self::item($item + ['title' => 'PS  Vita 1000', 'act_by' => '2026-12-20 10:02:00', 'url' => 'https://www.ebay.co.uk/itm/1']),
             self::answer($answer)));
         self::assertSame(['LIVE: bid up to £65.00 by 10:02', 'PS Vita 1000', 'Pay £71.68 in all. Profit £14 to £19.',

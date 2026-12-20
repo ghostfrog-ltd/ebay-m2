@@ -42,8 +42,8 @@ final class EventsTest extends TestCase
 
     public function testThePicksHeadlineSaysWhatToBidAndByWhen(): void
     {
-        $headline = static fn(array $changes): string => Events::describe(Events::of(self::item('bidding', $changes))[0],
-            static fn(?string $utc, bool $left): string => 'Sun 20 Dec 14:00')[0];
+        $headline = static fn(array $changes): string => Events::headline(Events::of(self::item('bidding', $changes))[0],
+            static fn(?string $utc): string => 'Sun 20 Dec 14:00');
         self::assertSame('bid up to £82.00 by 14:00', $headline([]));
         self::assertSame('buy it now at £82.00', $headline(['sale_type' => 'bin']));
     }
@@ -69,8 +69,15 @@ final class EventsTest extends TestCase
     {
         self::assertSame('eBay shows no bid from you. It went for £70.00, and Live\'s limit was £82.00.',
             Events::lostLine(self::item('no_bid', ['went_for' => '70.00'])));
-        [$headline, $lines] = Events::describe(Events::of(self::item('no_bid'))[0], static fn(): string => '');
-        self::assertSame('you did not bid', $headline);
-        self::assertSame('Its £90.00 is back in the pot.', $lines[1]);
+        self::assertSame('you did not bid', Events::headline(Events::of(self::item('no_bid'))[0], static fn(): string => ''));
+    }
+
+    public function testTheSubjectSaysWhatYouReallyPaidAndMade(): void
+    {
+        $headline = static fn(string $stage, int $event, array $changes = []): string =>
+            Events::headline(Events::of(self::item($stage, $changes))[$event], static fn(): string => '');
+        self::assertSame('you bought it, £87.50 in all', $headline('inbound', 0));
+        self::assertSame('sold for £130.00, profit £27.50', $headline('sold', 1));
+        self::assertSame('sold for £130.00, loss £4.00', $headline('paid', 1, ['profit' => -4.0]));
     }
 }

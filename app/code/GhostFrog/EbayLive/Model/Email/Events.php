@@ -44,41 +44,33 @@ final class Events
     }
 
     /**
-     * A headline and detail lines in plain text. A pick has only its headline here; PickCard says the rest.
+     * An event in a few words, for a subject line. PickCard and ResultCard say the rest.
      *
-     * @param callable(?string, bool): string $when Puts a UTC time into local words; true adds the time left.
-     * @return array{0: string, 1: list<string>}
+     * @param callable(?string): string $when Puts a UTC time into local words, ending with the time: "Sun 20 Dec 10:02".
      */
-    public static function describe(array $event, callable $when): array
+    public static function headline(array $event, callable $when): string
     {
         $i = $event['item'];
         $m = Format::money(...);
         return match ($event['type']) {
-            // The time is the last five characters, as in "Sun 20 Dec 10:02".
-            self::PICK => [$i['sale_type'] === 'bin' ? 'buy it now at ' . $m($i['max_bid'])
-                : 'bid up to ' . $m($i['max_bid']) . ' by ' . substr($when($i['act_by'], false), -5), []],
-            self::WON => ['you bought it for ' . $m($i['price_paid']), [
-                sprintf('It has cost %s so far, with fees, postage and the costs you entered. Ledger has it as %s.',
-                    $m($i['cost']), $i['reference']),
-                sprintf('Expected resale %s, cautious profit %s.', $m($i['predicted_resale']), $m($i['expected_profit'])),
-            ]],
-            self::LOST => [match ($i['stage']) {
-                Position::LOST => 'you bid and lost',
-                Position::NO_BID => 'you did not bid',
-                default => 'not bought',
-            }, [self::lostLine($i), sprintf('Its %s is back in the pot.', $m($i['reserve']))]],
-            self::CANCELLED => ['order cancelled', [
-                sprintf('eBay shows the order as cancelled, so its %s went back to the pot.', $m($i['reserve'])),
-            ]],
-            self::SOLD => ['sold for ' . $m($i['sold_for']), [
-                sprintf('Profit %s after eBay\'s fees and your costs. It cost %s; the cautious profit was %s.',
-                    $m($i['profit']), $m($i['cost']), $m($i['expected_profit'])),
-                $i['owed'] > 0 ? sprintf('eBay has still to pay you %s.', $m($i['owed'])) : 'eBay has paid you.',
-            ]],
-            self::CLOSED => [strtolower(Position::LABELS[$i['stage']]), [
-                sprintf('%s %s.', (float)$i['profit'] < 0 ? 'Loss' : 'Profit', $m(abs((float)$i['profit']))),
-            ]],
-            default => [$event['type'], []],
+            self::PICK => $i['sale_type'] === 'bin' ? 'buy it now at ' . $m($i['max_bid'])
+                : 'bid up to ' . $m($i['max_bid']) . ' by ' . substr($when($i['act_by']), -5),
+            self::WON => 'you bought it, ' . $m($i['cost']) . ' in all',
+            self::LOST => self::lostWords($i),
+            self::CANCELLED => 'order cancelled',
+            self::SOLD => sprintf('sold for %s, %s %s', $m($i['sold_for']), (float)$i['profit'] < 0 ? 'loss' : 'profit',
+                $m(abs((float)$i['profit']))),
+            self::CLOSED => strtolower(Position::LABELS[$i['stage']]),
+            default => $event['type'],
+        };
+    }
+
+    public static function lostWords(array $item): string
+    {
+        return match ($item['stage']) {
+            Position::LOST => 'you bid and lost',
+            Position::NO_BID => 'you did not bid',
+            default => 'not bought',
         };
     }
 
