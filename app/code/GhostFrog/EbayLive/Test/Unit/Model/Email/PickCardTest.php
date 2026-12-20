@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\EbayLive\Test\Unit\Model\Email;
+
+use GhostFrog\EbayLive\Model\Email\PickCard;
+use PHPUnit\Framework\TestCase;
+
+final class PickCardTest extends TestCase
+{
+    /** A real PS Vita: 65.00 bid, 3.30 buyer fee and 3.38 postage. */
+    private static function item(array $changes = []): array
+    {
+        return $changes + ['sale_type' => 'auction', 'max_bid' => '65.00', 'reserve' => '71.68', 'current_price' => '61.04',
+            'condition_grade' => 'B', 'comp_count' => 41, 'bids_count' => '8', 'predicted_resale' => '109.89',
+            'cautious_net' => '85.73', 'evidence_costs' => json_encode(['inbound_postage' => 3.38, 'repair_cost' => 0,
+                'cautious_sell_price' => 104.4, 'selling_fee_percent' => 7.3])];
+    }
+
+    private static function answer(array $changes = []): array
+    {
+        return $changes + ['repair' => '0', 'claude_resale' => '105.00', 'reason' => ' Looks genuine. ',
+            'red_flags' => '["no photos of the back.","Modded firmware"]',
+            'input' => '{"listing":{"photo_urls":["https://i.ebayimg.com/images/g/abc/s-l800.jpg"]}}'];
+    }
+
+    public function testWhatYouPayAddsUp(): void
+    {
+        $facts = PickCard::facts(self::item(), self::answer());
+        self::assertSame(['Your bid' => 65.0, 'eBay\'s buyer fee' => 3.3, 'Postage to you' => 3.38], $facts['paid']);
+        self::assertEqualsWithDelta($facts['all_in'], array_sum($facts['paid']), 0.001);
+    }
+
+    public function testProfitIsForWinningAtTheMaximumBid(): void
+    {
+        $facts = PickCard::facts(self::item(), self::answer());
+        // 109.89 less 8.02 in fees, 8 postage, 2.50 packaging and 0.55 for returns leaves 90.82; less 71.68 is 19.14.
+        self::assertSame([109.89, 105.0, 104.4], array_column($facts['sales'], 'price'));
+        self::assertSame([19.14, 14.61, 14.05], array_column($facts['sales'], 'profit'));
+        self::assertSame([14.05, 19.14], $facts['profit']);
+    }
+
+    public function testClaudesLowerPriceLowersTheProfit(): void
+    {
+        self::assertSame(-4.86, PickCard::facts(self::item(), self::answer(['claude_resale' => '84.00']))['profit'][0]);
+    }
+
+    public function testClaudesWarningsBecomeAList(): void
+    {
+        $facts = PickCard::facts(self::item(), self::answer());
+        self::assertSame(['No photos of the back', 'Modded firmware'], $facts['watch']);
+        self::assertSame('Looks genuine.', $facts['reason']);
+        self::assertSame('https://i.ebayimg.com/images/g/abc/s-l300.jpg', $facts['photo']);
+        self::assertSame([], $facts['repair']);
+    }
+
+    public function testOnlyEbaysOwnPhotosAreShown(): void
+    {
+        $photo = static fn(string $url): ?string => PickCard::facts(self::item(), self::answer(
+            ['input' => json_encode(['listing' => ['photo_urls' => [$url]]])]))['photo'];
+        self::assertNull($photo('https://example.com/i.ebayimg.com/s-l800.jpg'));
+        self::assertNull($photo('http://i.ebayimg.com/s-l800.jpg'));
+    }
+
+    public function testARepairSaysWhatToOrderAndIsPaidFor(): void
+    {
+        $facts = PickCard::facts(self::item(['condition_grade' => 'F', 'reserve' => '99.68', 'evidence_costs' => json_encode([
+            'inbound_postage' => 3.38, 'repair_cost' => 28, 'cautious_sell_price' => 104.4, 'selling_fee_percent' => 7.3])]),
+            self::answer(['repair' => '1', 'fault' => 'Worn fan', 'part' => 'Fan', 'part_cost' => '18.00',
+                'repair_days' => '4.00', 'success_chance' => '0.700']));
+        self::assertSame(28.0, $facts['paid']['The repair, with a little spare']);
+        self::assertSame(['Fault' => 'Worn fan', 'Part to order' => 'Fan, about £18.00 with postage',
+            'Time' => 'about 4 days', 'Chance it works' => '70%'], $facts['repair']);
+    }
+
+    public function testItStillHasItsFiguresWithoutClaudesAnswer(): void
+    {
+        $facts = PickCard::facts(self::item(['evidence_costs' => null]), null);
+        self::assertSame([[], [], null], [$facts['sales'], $facts['watch'], $facts['photo']]);
+        self::assertSame([14.05, 14.05], $facts['profit']);
+    }
+
+    public function testAnUnknownNumberOfBidsIsNotSaidToBeNone(): void
+    {
+        $bids = static fn(?string $count): ?int => PickCard::facts(self::item(['bids_count' => $count]), null)['bids'];
+        self::assertSame([8, 0, null, null], [$bids('8'), $bids('0'), $bids('null'), $bids(null)]);
+    }
+}

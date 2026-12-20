@@ -44,7 +44,7 @@ final class Events
     }
 
     /**
-     * A headline and detail lines in plain text. Claude's and the repair lines are added by the sender.
+     * A headline and detail lines in plain text. A pick has only its headline here; PickCard says the rest.
      *
      * @param callable(?string, bool): string $when Puts a UTC time into local words; true adds the time left.
      * @return array{0: string, 1: list<string>}
@@ -53,19 +53,10 @@ final class Events
     {
         $i = $event['item'];
         $m = Format::money(...);
-        $buyNow = $i['sale_type'] === 'bin';
         return match ($event['type']) {
-            self::PICK => $buyNow ? ['buy it now at ' . $m($i['max_bid']), [
-                sprintf('Buy It Now for %s on eBay. About %s in all, with fees, postage and any repair.',
-                    $m($i['max_bid']), $m($i['reserve'])),
-                sprintf('If you have not bought it by %s, its money goes back to the pot.', $when($i['act_by'], false)),
-                self::valueLine($i),
-            ]] : ['bid up to ' . $m($i['max_bid']), [
-                sprintf('Put %s on eBay as your maximum bid. It was at %s, and ends %s.', $m($i['max_bid']),
-                    $m($i['current_price']), $when($i['act_by'], true)),
-                sprintf('If you win at that, it costs about %s in all, with fees, postage and any repair.', $m($i['reserve'])),
-                self::valueLine($i),
-            ]],
+            // The time is the last five characters, as in "Sun 20 Dec 10:02".
+            self::PICK => [$i['sale_type'] === 'bin' ? 'buy it now at ' . $m($i['max_bid'])
+                : 'bid up to ' . $m($i['max_bid']) . ' by ' . substr($when($i['act_by'], false), -5), []],
             self::WON => ['you bought it for ' . $m($i['price_paid']), [
                 sprintf('It has cost %s so far, with fees, postage and the costs you entered. Ledger has it as %s.',
                     $m($i['cost']), $i['reference']),
@@ -133,12 +124,5 @@ final class Events
             Bids::LOST => 'You lost it',
             default => (string)$item['bid_status'],
         };
-    }
-
-    private static function valueLine(array $item): string
-    {
-        return sprintf('Expected resale %s, cautious profit %s at the current price. Grade %s, %d past sales.',
-            Format::money($item['predicted_resale']), Format::money($item['cautious_profit']),
-            $item['condition_grade'] ?: '?', (int)$item['comp_count']);
     }
 }

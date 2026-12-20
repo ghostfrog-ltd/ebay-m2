@@ -40,13 +40,12 @@ final class EventsTest extends TestCase
         self::assertSame(['won', 'closed'], self::types('written_off'));
     }
 
-    public function testThePickSaysWhatToTypeAndWhatItCostsInAll(): void
+    public function testThePicksHeadlineSaysWhatToBidAndByWhen(): void
     {
-        [$headline, $lines] = Events::describe(Events::of(self::item('bidding'))[0],
-            static fn(?string $utc, bool $left): string => 'Sun 14:00');
-        self::assertSame('bid up to £82.00', $headline);
-        self::assertStringContainsString('Put £82.00 on eBay as your maximum bid', $lines[0]);
-        self::assertStringContainsString('£90.00 in all', $lines[1]);
+        $headline = static fn(array $changes): string => Events::describe(Events::of(self::item('bidding', $changes))[0],
+            static fn(?string $utc, bool $left): string => 'Sun 20 Dec 14:00')[0];
+        self::assertSame('bid up to £82.00 by 14:00', $headline([]));
+        self::assertSame('buy it now at £82.00', $headline(['sale_type' => 'bin']));
     }
 
     public function testNotBoughtSaysWhyWhenTheFinalPriceIsKnown(): void

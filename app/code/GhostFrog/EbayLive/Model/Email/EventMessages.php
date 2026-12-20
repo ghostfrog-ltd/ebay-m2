@@ -8,7 +8,6 @@ use GhostFrog\Ebay\Api\SlackInterface;
 use GhostFrog\Ebay\Model\HotPicks\Mailer;
 use GhostFrog\EbayLive\Model\Pot;
 use GhostFrog\EbayLive\Model\Settings;
-use GhostFrog\EbayShadow\Model\Email\EventMail;
 use GhostFrog\EbayShadow\Model\Email\Format;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use Magento\Framework\App\ResourceConnection;
@@ -28,6 +27,7 @@ class EventMessages
         private readonly Settings $settings,
         private readonly Format $format,
         private readonly Page $page,
+        private readonly PickCard $card,
         private readonly Mailer $mailer,
         private readonly SlackInterface $slack,
         private readonly Reviewer $reviewer
@@ -90,32 +90,26 @@ class EventMessages
     {
         [$headline, $lines] = Events::describe($event, $this->format->when(...));
         if ($event['type'] === Events::PICK) {
-            $answer = $this->claude($event['item']);
-            array_push($lines, ...array_filter([EventMail::claudeLine($answer), EventMail::repairLine($answer)]));
+            $lines = $this->card->lines($event['item'], $this->claude($event['item']));
         }
         return [$headline, $lines];
     }
 
-    /** Claude's answer about a listing, under the names Shadow's emails use. */
-    private function claude(array $item): array
+    private function claude(array $item): ?array
     {
-        $answer = $this->reviewer->earlierAnswer(0, (int)$item['listing_id'], (string)$item['model_key']) ?? [];
-        $named = [];
-        foreach (['status' => 'status', 'verdict' => 'verdict', 'claude_max_bid' => 'max_bid', 'reason' => 'reason',
-            'red_flags' => 'flags', 'repair' => 'repair', 'fault' => 'fault', 'part' => 'part',
-            'part_cost' => 'part_cost', 'repair_days' => 'repair_days', 'success_chance' => 'success'] as $column => $name) {
-            $named["claude_$name"] = $answer[$column] ?? null;
-        }
-        return $named;
+        return $this->reviewer->earlierAnswer(0, (int)$item['listing_id'], (string)$item['model_key']);
     }
 
     private function html(array $events): string
     {
         $out = '';
         foreach ($events as $event) {
+            if ($event['type'] === Events::PICK) {
+                $out .= $this->card->html($event['item'], $this->claude($event['item']));
+                continue;
+            }
             [$headline, $lines] = $this->describe($event);
-            $out .= '<div style="margin:0 0 18px;padding:10px 12px;border-left:4px solid '
-                . ($event['type'] === Events::PICK ? '#eb5202' : '#9a968d') . ';background:#f7f6f3">'
+            $out .= '<div style="margin:0 0 18px;padding:10px 12px;border-left:4px solid #9a968d;background:#f7f6f3">'
                 . '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#52514e">'
                 . $this->format->e($headline . ' · ' . $event['item']['category']) . '</div>'
                 . '<div style="font-size:15px;margin:4px 0">' . $this->format->link($event['item']) . '</div>';

@@ -34,6 +34,8 @@ class Pot
             'condition_grade', 'comp_count', 'current_price', 'max_bid', 'reserve', 'predicted_resale',
             'cautious_profit', 'cautious_net', 'act_by', 'decided_at',
             'bid_status', 'bid_price_share', 'bid_checked_at',
+            'evidence_costs' => new Expression("JSON_EXTRACT(evidence, '$.costs')"),
+            'bids_count' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.listing.bids_count'))"),
             'repair_cost' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.costs.repair_cost'))"),
         ])->where('outcome = ?', Picks::PICKED)->order('pick_id ASC'));
         if ($picks === []) {
