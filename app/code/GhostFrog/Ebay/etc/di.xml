@@ -53,4 +53,19 @@
             </argument>
         </arguments>
     </type>
+    <!-- Kept out of adminhtml/di.xml: a list there replaces Magento's own, and Orders and every other core grid stop loading. -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_ebay_listing_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Listing\Grid\Collection</item>
+                <item name="ghostfrog_ebay_opportunities_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Opportunities\Grid\Collection</item>
+                <item name="ghostfrog_ebay_faulty_opportunities_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Opportunities\Grid\FaultyCollection</item>
+                <item name="ghostfrog_ebay_best_offer_opportunities_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Opportunities\Grid\BestOfferCollection</item>
+                <item name="ghostfrog_ebay_bid_list_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Opportunities\Grid\BidListCollection</item>
+                <item name="ghostfrog_ebay_accessories_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Accessories\Grid\Collection</item>
+                <item name="ghostfrog_ebay_task_listing_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Task\Grid\Collection</item>
+                <item name="ghostfrog_ebay_source_data_source" xsi:type="string">GhostFrog\Ebay\Model\ResourceModel\Source\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

@@ -1,13 +1,6 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
-        <arguments>
-            <argument name="collections" xsi:type="array">
-                <item name="ghostfrog_ebayinsights_demand_data_source" xsi:type="string">GhostFrog\EbayInsights\Model\ResourceModel\Grid\DemandCollection</item>
-            </argument>
-        </arguments>
-    </type>
     <type name="GhostFrog\EbayInsights\Model\ResourceModel\Grid\DemandCollection">
         <arguments>
             <argument name="mainTable" xsi:type="string">ghostfrog_ebay_insights_demand</argument>

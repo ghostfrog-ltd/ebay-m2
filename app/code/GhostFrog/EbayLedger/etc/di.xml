@@ -57,4 +57,17 @@
         </arguments>
     </type>
     <type name="GhostFrog\EbayLedger\Model\Carrier\Postage" shared="true"/>
+    <!-- Kept out of adminhtml/di.xml: a list there replaces Magento's own, and Orders and every other core grid stop loading. -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_ebayledger_accounts_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\AccountCollection</item>
+                <item name="ghostfrog_ebayledger_templates_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\TemplateCollection</item>
+                <item name="ghostfrog_ebayledger_products_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\ProductCollection</item>
+                <item name="ghostfrog_ebayledger_sales_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\SaleCollection</item>
+                <item name="ghostfrog_ebayledger_costs_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\CostCollection</item>
+                <item name="ghostfrog_ebayledger_stock_units_data_source" xsi:type="string">GhostFrog\EbayLedger\Model\ResourceModel\Grid\StockUnitCollection</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

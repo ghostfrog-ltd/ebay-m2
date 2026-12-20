@@ -13,4 +13,12 @@
             <argument name="rebuild" xsi:type="object">GhostFrog\EbayInsights\Model\Demand\Rebuild\Proxy</argument>
         </arguments>
     </type>
+    <!-- Kept out of adminhtml/di.xml: a list there replaces Magento's own, and Orders and every other core grid stop loading. -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_ebayinsights_demand_data_source" xsi:type="string">GhostFrog\EbayInsights\Model\ResourceModel\Grid\DemandCollection</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
