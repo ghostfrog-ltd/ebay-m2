@@ -13,6 +13,7 @@
                 <starting_money>500</starting_money>
                 <max_cost>100</max_cost>
                 <max_open>1</max_open>
+                <dollars_per_pound>1.28</dollars_per_pound>
             </money>
             <messages>
                 <events_enabled>1</events_enabled>

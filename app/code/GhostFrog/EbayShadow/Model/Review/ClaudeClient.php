@@ -28,7 +28,7 @@ class ClaudeClient
      * @param list<array{media_type: string, data: string}> $photos Base64 photos, sent before the question.
      * @param bool $webSearch Let Claude search the web (for current part prices).
      * @return array{text: string, model: string, input_tokens: int, output_tokens: int, cache_read_tokens: int,
-     *     cache_write_tokens: int} input_tokens is the whole question, the cached part included.
+     *     cache_write_tokens: int, web_searches: int} input_tokens is the whole question, the cached part included.
      * @throws KeyRejectedException When the key is expired, revoked or wrong.
      * @throws NoCreditException When the credit has run out or a spend limit is reached.
      * @throws RuntimeException On any other failure.
@@ -106,6 +106,7 @@ class ClaudeClient
             'output_tokens' => $usage->outputTokens,
             'cache_read_tokens' => $read,
             'cache_write_tokens' => $written,
+            'web_searches' => (int)($usage->serverToolUse?->webSearchRequests ?? 0),
         ];
     }
 

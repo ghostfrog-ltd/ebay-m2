@@ -75,11 +75,13 @@ class Picks
         try {
             foreach ($evaluated as $id => $evaluation) {
                 $choice = $selected[$id] ?? ['outcome' => Selector::SKIPPED, 'reason' => $evaluation['reason']];
-                $this->save($listings[$id], $evaluation, $choice, $settings, $existing[$id] ?? null, $now);
+                // A question Claude's account refused tells nothing and costs nothing.
+                $answered = isset($reviews[$id])
+                    && !in_array($reviews[$id]['status'], [Reviewer::NO_CREDIT, Reviewer::BAD_KEY], true);
+                $this->save($listings[$id], $evaluation, $choice, $settings, $existing[$id] ?? null, $answered, $now);
                 $picked += $choice['outcome'] === Selector::BOUGHT ? 1 : 0;
-                // Neither a copy of an answer a Shadow has nor a question Claude's account refused is worth keeping.
-                if (isset($reviews[$id]) && $reviews[$id]['reused_from'] === null
-                    && !in_array($reviews[$id]['status'], [Reviewer::NO_CREDIT, Reviewer::BAD_KEY], true)) {
+                // A copy of an answer a Shadow already has is not worth keeping twice.
+                if ($answered && $reviews[$id]['reused_from'] === null) {
                     $this->reviewer->store(null, $reviews[$id]);
                 }
             }
@@ -173,7 +175,9 @@ class Picks
         return (string)preg_replace('/^v\d+\|(\d+)\|\d+$/', '$1', $externalId);
     }
 
-    private function save(array $listing, array $evaluation, array $choice, array $settings, ?array $existing, int $now): void
+    /** @param bool $answered Whether Claude's answer was used now. Once true it stays so, as it was paid for. */
+    private function save(array $listing, array $evaluation, array $choice, array $settings, ?array $existing,
+        bool $answered, int $now): void
     {
         $picked = $choice['outcome'] === Selector::BOUGHT;
         $decision = $this->decisions->decisionRow(null, $listing, $evaluation, $choice, $settings, $now);
@@ -187,7 +191,7 @@ class Picks
             'reason' => $picked ? self::PICKED : $choice['reason'],
             'act_by' => Decisions::isBuyNow($listing) ? gmdate('Y-m-d H:i:s', $now + self::BUY_NOW_MINUTES * 60)
                 : $listing['end_time'],
-        ] + array_intersect_key($decision, array_flip(['listing_id', 'title', 'category',
+        ] + ($answered ? ['claude_checked' => 1] : []) + array_intersect_key($decision, array_flip(['listing_id', 'title', 'category',
             'sale_type', 'model_key', 'condition_grade', 'comp_count', 'current_price', 'expected_price', 'max_bid',
             'predicted_resale', 'cautious_profit', 'roi_percent', 'decided_at', 'settings_snapshot', 'evidence']));
         $db = $this->resource->getConnection();

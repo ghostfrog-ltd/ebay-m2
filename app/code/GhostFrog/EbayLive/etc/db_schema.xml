@@ -30,6 +30,7 @@
         <column xsi:type="int" name="evaluations" nullable="false" default="1" comment="Times looked at before the final outcome"/>
         <column xsi:type="datetime" name="act_by" nullable="true" on_update="false" comment="Auction end, or when a Buy It Now pick lapses, in UTC"/>
         <column xsi:type="datetime" name="decided_at" nullable="false" on_update="false" comment="Decision time in UTC"/>
+        <column xsi:type="boolean" name="claude_checked" nullable="false" default="false" comment="Whether Claude has been asked about it, for the cost"/>
         <column xsi:type="varchar" name="bid_status" nullable="true" length="16" comment="Your bid when eBay was last asked: none, placed, winning, outbid, won or lost"/>
         <column xsi:type="decimal" name="bid_price_share" nullable="true" precision="12" scale="6" comment="Your maximum bid divided by the price then"/>
         <column xsi:type="datetime" name="bid_checked_at" nullable="true" on_update="false" comment="When eBay was last asked, in UTC"/>

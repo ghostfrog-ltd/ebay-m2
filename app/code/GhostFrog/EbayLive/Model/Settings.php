@@ -46,6 +46,13 @@ class Settings
         return max(1, (int)$this->value('money/max_open'));
     }
 
+    /** For Claude's cost, which is charged in dollars. */
+    public function dollarsPerPound(): float
+    {
+        $rate = (float)$this->value('money/dollars_per_pound');
+        return $rate > 0 ? $rate : 1.28;
+    }
+
     /** Whether Live may message you at $hour (local, 0 to 23). The same start and end means all day. */
     public function inHours(int $hour): bool
     {

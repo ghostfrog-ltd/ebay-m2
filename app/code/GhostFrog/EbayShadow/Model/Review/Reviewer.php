@@ -124,7 +124,7 @@ class Reviewer
             'verdict' => null, 'claude_max_bid' => null, 'claude_resale' => null, 'confidence' => null,
             'reason' => null, 'red_flags' => null, 'response' => null, 'input_tokens' => null,
             'output_tokens' => null, 'cache_read_tokens' => null, 'cache_write_tokens' => null,
-            'error' => null, 'status' => self::ERROR,
+            'web_searches' => null, 'error' => null, 'status' => self::ERROR,
             'repair' => (int)$repair, 'fixable' => null, 'fault' => null, 'part' => null, 'part_cost' => null,
             'repair_days' => null, 'success_chance' => null, 'reused_from' => null,
         ];
@@ -156,7 +156,8 @@ class Reviewer
         $row = ['model' => $answer['model'], 'response' => $answer['text'],
             'input_tokens' => $answer['input_tokens'], 'output_tokens' => $answer['output_tokens'],
             'cache_read_tokens' => $answer['cache_read_tokens'],
-            'cache_write_tokens' => $answer['cache_write_tokens']] + $row;
+            'cache_write_tokens' => $answer['cache_write_tokens'],
+            'web_searches' => $answer['web_searches']] + $row;
         try {
             $parsed = Prompt::parse($answer['text'], $repair, $dock);
         } catch (RuntimeException $error) {
@@ -230,6 +231,7 @@ class Reviewer
             'output_tokens' => null,
             'cache_read_tokens' => null,
             'cache_write_tokens' => null,
+            'web_searches' => null,
             'reused_from' => $original,
         ] + $answer;
     }

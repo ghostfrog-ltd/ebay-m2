@@ -46,6 +46,11 @@
                     <comment>Live picks nothing more while this many are waiting on a result.</comment>
                     <validate>required-entry validate-digits validate-greater-than-zero</validate>
                 </field>
+                <field id="dollars_per_pound" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>US Dollars to the Pound</label>
+                    <comment>Claude is charged in dollars. This turns its cost into pounds on the dashboard and in the hourly email.</comment>
+                    <validate>required-entry validate-number validate-greater-than-zero</validate>
+                </field>
             </group>
             <group id="messages" translate="label" sortOrder="30" showInDefault="1">
                 <label>Messages</label>

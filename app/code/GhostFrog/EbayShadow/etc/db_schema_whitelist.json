@@ -229,6 +229,7 @@
             "output_tokens": true,
             "cache_read_tokens": true,
             "cache_write_tokens": true,
+            "web_searches": true,
             "error": true,
             "attempts": true,
             "reviewed_at": true,

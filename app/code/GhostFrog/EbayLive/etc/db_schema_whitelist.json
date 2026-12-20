@@ -24,6 +24,7 @@
             "evaluations": true,
             "act_by": true,
             "decided_at": true,
+            "claude_checked": true,
             "bid_status": true,
             "bid_price_share": true,
             "bid_checked_at": true,

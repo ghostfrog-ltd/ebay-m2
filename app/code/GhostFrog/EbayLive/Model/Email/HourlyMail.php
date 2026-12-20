@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\EbayLive\Model\Email;
 
 use GhostFrog\Ebay\Model\HotPicks\Mailer;
+use GhostFrog\EbayLive\Model\ClaudeCost;
 use GhostFrog\EbayLive\Model\Picks;
 use GhostFrog\EbayLive\Model\Position;
 use GhostFrog\EbayLive\Model\Pot;
@@ -20,6 +21,7 @@ class HourlyMail
     public function __construct(
         private readonly Pot $pot,
         private readonly Picks $picks,
+        private readonly ClaudeCost $claudeCost,
         private readonly Settings $settings,
         private readonly Format $format,
         private readonly Page $page,
@@ -50,6 +52,7 @@ class HourlyMail
             'holding' => $in(Position::HOLDING),
             'done' => array_reverse($in(Position::DONE)),
             'lost' => array_slice(array_reverse($in([...Position::UNBOUGHT, Position::CANCELLED])), 0, self::LOST_SHOWN),
+            'claude' => $this->claudeCost->total(),
             'hour' => $this->picks->activity(1),
             'day' => $this->picks->activity(24),
         ];
@@ -81,7 +84,8 @@ class HourlyMail
 
         $out = $data['problem'] === null ? ''
             : '<p style="padding:8px 12px;background:#fffbe5;border:1px solid #e8d48b">' . $f->e($data['problem']) . '</p>';
-        $out .= '<p style="font-size:15px;margin:0 0 6px"><strong>' . $f->e($this->potLine($data['money'])) . '</strong></p>';
+        $out .= '<p style="font-size:15px;margin:0 0 6px"><strong>' . $f->e($this->potLine($data['money'])) . '</strong></p>'
+            . '<p style="margin:0 0 6px">' . $f->e($this->claudeLine($data)) . '</p>';
         $out .= $section('Bid on these now', $data['bidding'], 'Nothing.',
             ['Listing', 'Your max bid', 'Price when picked', 'Ends', 'Your bid on eBay', 'In all, at most', 'Cautious profit'],
             fn(array $i): array => [$f->link($i), '<strong>' . $m($i['max_bid']) . '</strong>', $m($i['current_price']),
@@ -125,6 +129,12 @@ class HourlyMail
             $money['bought'], $money['picks'], $money['done'], Format::money($money['profit']));
     }
 
+    private function claudeLine(array $data): string
+    {
+        ['items' => $items, 'cost' => $cost] = $data['claude'];
+        return ClaudeCost::line($items, Format::money($cost), Format::money($data['money']['profit'] - $cost));
+    }
+
     private function ends(array $item): string
     {
         return $item['sale_type'] === 'bin' ? 'Buy It Now, until ' . $this->format->when($item['act_by'])
@@ -162,7 +172,7 @@ class HourlyMail
     private function text(array $data): string
     {
         $m = Format::money(...);
-        $lines = array_filter([$data['problem'], $this->potLine($data['money'])]);
+        $lines = array_filter([$data['problem'], $this->potLine($data['money']), $this->claudeLine($data)]);
         $add = static function (string $title, array $items, callable $line) use (&$lines): void {
             array_push($lines, '', $title . ' (' . count($items) . ')', ...array_map($line, $items));
         };

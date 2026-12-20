@@ -296,6 +296,7 @@
         <column xsi:type="int" name="output_tokens" nullable="true" comment="Output tokens"/>
         <column xsi:type="int" name="cache_read_tokens" nullable="true" comment="Input tokens read from the prompt cache"/>
         <column xsi:type="int" name="cache_write_tokens" nullable="true" comment="Input tokens written to the prompt cache"/>
+        <column xsi:type="smallint" name="web_searches" unsigned="true" nullable="true" comment="Web searches Claude made, which are charged on their own"/>
         <column xsi:type="varchar" name="error" nullable="true" length="255" comment="Last error"/>
         <column xsi:type="int" name="attempts" nullable="false" default="1" comment="Attempts"/>
         <column xsi:type="bigint" name="reused_from" unsigned="true" nullable="true" comment="The review this answer was copied from; null when Claude was asked"/>
