@@ -6,7 +6,10 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import drawthings, voice
+import cv2
+import numpy as np
+
+from . import pictures, voice
 from .files import write
 from .render import render
 from .style import LOOKS
@@ -16,8 +19,27 @@ STYLES = json.loads(Path(__file__).with_name("styles.json").read_text(encoding="
 VERSION = 1
 SCENE = ("Two friends at the foot of a green hill with an old stone castle on top, one of them points up at the castle and "
          "the other looks surprised, late afternoon sun, wide view")
-NEVER = "text, letters, watermark, logo, signature, blurry, extra limbs"
 WIDTH, HEIGHT = 1344, 768
+
+
+def prompt(scene: str, key: str) -> str:
+    """As Magento writes them, see Model/Rendering/JobSpec.php."""
+    return f"{STYLES[key]['prompt']}. The scene: {scene}"
+
+
+def finish(data: bytes, key: str) -> bytes:
+    """
+    A style with a tint is in one colour, from its darkest to its lightest. The model cannot be relied on for that: it
+    draws green grass when the scene has any, whatever the style says.
+    """
+    tint = STYLES.get(key, {}).get("tint")
+    if not tint:
+        return data
+    grey = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).astype(np.float32)
+    low, high = np.percentile(grey, (1, 99.5))
+    share = np.clip((grey - low) / max(1.0, high - low), 0, 1)[..., None]
+    dark, light = (np.array(colour[::-1], np.float32) for colour in tint)
+    return cv2.imencode(".png", (dark + (light - dark) * share).round().astype(np.uint8))[1].tobytes()
 
 
 def made(root: Path, key: str) -> dict:
@@ -31,7 +53,7 @@ def made(root: Path, key: str) -> dict:
 
 def recipe(key: str) -> str:
     """Changes when the style does, so an old clip can be told from a current one."""
-    return hashlib.sha1(repr((VERSION, SCENE, STYLES[key]["prompt"], STYLES[key]["avoid"], LOOKS[key])).encode()).hexdigest()[:12]
+    return hashlib.sha1(repr((VERSION, SCENE, STYLES[key]["prompt"], STYLES[key].get("tint"), LOOKS[key])).encode()).hexdigest()[:12]
 
 
 def waiting(root: Path, can_draw: bool) -> list:
@@ -45,15 +67,14 @@ def waiting(root: Path, can_draw: bool) -> list:
 
 
 def make(root: Path, key: str, can_draw: bool) -> bool:
-    """Makes one clip. Without Draw Things it shows the style's words and diagrams only. Returns whether it has the scene."""
+    """Makes one clip. Without the picture model it shows the style's words and diagrams only. Returns whether it has the scene."""
     style, folder = STYLES[key], root / "styles"
     folder.mkdir(parents=True, exist_ok=True)
     drawn = not style["pictures"]
     with tempfile.TemporaryDirectory() as place:
         work = Path(place)
         if style["pictures"] and can_draw:
-            (work / "scene.png").write_bytes(drawthings.draw(f"{SCENE}. {style['prompt']}", f"{NEVER}, {style['avoid']}",
-                                                             WIDTH, HEIGHT, 20261220))
+            (work / "scene.png").write_bytes(finish(next(pictures.draw([(prompt(SCENE, key), 20261220)], WIDTH, HEIGHT)), key))
             drawn = True
         result = render(clip(key, drawn), work, narrator=voice.Silent())
         small = work / "small.mp4"
@@ -89,7 +110,7 @@ def clip(key: str, drawn: bool) -> dict:
 def catch_up(root: Path, log=print, given_up: set | None = None) -> bool:
     """Makes the next clip that is needed. Returns whether there was one, so the caller can look for real work in between."""
     given_up = set() if given_up is None else given_up
-    can_draw = drawthings.ready()
+    can_draw = pictures.ready()
     for key in waiting(root, can_draw):
         if (key, can_draw) in given_up:
             continue

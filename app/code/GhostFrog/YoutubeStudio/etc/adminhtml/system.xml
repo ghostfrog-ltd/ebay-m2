@@ -30,14 +30,10 @@
             </group>
             <group id="images" translate="label comment" sortOrder="20" showInDefault="1">
                 <label>Pictures</label>
-                <comment>Drawn by Draw Things on your Mac. Use a model whose licence allows commercial use.</comment>
+                <comment>Drawn on your Mac by Z-Image-Turbo, a free model whose licence allows commercial use. How each style is drawn is on the Styles page.</comment>
                 <field id="character" translate="label comment" type="textarea" sortOrder="10" showInDefault="1">
                     <label>Our Character</label>
                     <comment>Added to a prompt when a shot has the character in it, so it looks the same each time.</comment>
-                </field>
-                <field id="negative" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
-                    <label>Keep Out of Pictures</label>
-                    <comment>Whatever the style. How each style is drawn is on the Styles page.</comment>
                 </field>
                 <field id="per_shot" translate="label" type="text" sortOrder="40" showInDefault="1">
                     <label>Pictures to Choose From per Shot</label>
@@ -45,7 +41,7 @@
                 </field>
                 <field id="steps" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Steps</label>
-                    <comment>0 uses what is set in Draw Things, which suits the model you picked there.</comment>
+                    <comment>0 uses what suits the model. More is slower and rarely better.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
             </group>

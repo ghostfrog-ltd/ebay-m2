@@ -5,7 +5,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import drawthings, jobs, sample, styles, voice
+from . import jobs, pictures, sample, styles, voice
 from .render import render
 from .style import LOOKS
 
@@ -52,7 +52,7 @@ def main() -> None:
 def check(root: Path) -> None:
     rows = [("ffmpeg", shutil.which("ffmpeg") is not None, "brew install ffmpeg"),
             ("Magento's folder", root.parent.is_dir(), f"expected {root.parent}"),
-            ("Draw Things", drawthings.ready(), drawthings.HELP)]
+            ("Picture model", pictures.ready(), "run it once with: run pictures")]
     if voice.available():
         try:
             audio, words = voice.narrator("bm_george", 1.0).speak("The voice works.")

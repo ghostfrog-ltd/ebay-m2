@@ -49,14 +49,12 @@ final class StylesTest extends TestCase
     {
         $config = $this->createStub(Config::class);
         $config->method('character')->willReturn('A frog.');
-        $config->method('imageNegative')->willReturn('text');
         $spec = new JobSpec($config, $this->styles());
         $shot = ['id' => 's01', 'type' => 'image', 'image_prompt' => 'A hill.', 'character' => true];
         $job = static fn(string $look): array => $spec->images(['episode_id' => 1, 'format' => 'long', 'look' => $look,
             'shot_list' => [$shot]], null);
-        self::assertMatchesRegularExpression('/^A hill\. A frog\. realistic documentary/', $job('realistic')['shots'][0]['prompt']);
-        // Told to keep photographs out, a realistic picture could not be drawn.
-        self::assertStringNotContainsString('photo', $job('realistic')['negative']);
-        self::assertStringStartsWith('text, photo', $job('manga')['negative']);
+        self::assertMatchesRegularExpression('/^A realistic documentary .*\. The scene: A hill\. A frog$/', $job('realistic')['shots'][0]['prompt']);
+        self::assertSame('manga', $job('manga')['look']);
+        self::assertMatchesRegularExpression('/^A black and white manga .*\. The scene: A hill\. A frog$/', $job('manga')['shots'][0]['prompt']);
     }
 }

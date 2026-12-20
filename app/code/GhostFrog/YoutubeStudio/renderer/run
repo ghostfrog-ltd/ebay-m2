@@ -4,10 +4,20 @@
 #   ./run check            what is installed and working
 #   ./run watch            wait for work from Magento; leave it running
 #   ./run sample out.mp4   a short sample video
+#   ./run pictures         install the model that draws the pictures: about 33 GB, once
 #   ./run styles           the samples on the Styles page; watch makes them too when it has nothing else to do
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export UV_PROJECT_ENVIRONMENT="${GHOSTFROG_RENDERER_ENV:-$HOME/.cache/ghostfrog-renderer/venv}"
 export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$here" TOKENIZERS_PARALLELISM=false PYTHONWARNINGS=ignore
 command -v uv >/dev/null || { echo "uv is missing. Install it with: brew install uv"; exit 1; }
+if [ "${1:-}" = pictures ]; then
+    # It needs a newer torch than the voice does, so it has an environment of its own. The version is fixed, and is
+    # model data only. It goes beside the Magento project, so DDEV does not copy it.
+    model="${GHOSTFROG_PICTURE_MODEL:-$(cd "$here/../../../../../.." && pwd)/ghostfrog-models/Z-Image-Turbo}"
+    env="${GHOSTFROG_PICTURES_ENV:-$HOME/.cache/ghostfrog-renderer/pictures}"
+    UV_PROJECT_ENVIRONMENT="$env" uv sync --quiet --project "$here/pictures"
+    HF_HUB_DISABLE_TELEMETRY=1 exec "$env/bin/hf" download Tongyi-MAI/Z-Image-Turbo \
+        --revision f332072aa78be7aecdf3ee76d5c247082da564a6 --exclude "assets/*" --local-dir "$model"
+fi
 exec uv run --quiet --project "$here" --extra voice --no-dev python -m ghostfrog_renderer "$@"

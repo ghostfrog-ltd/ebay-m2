@@ -8,7 +8,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import drawthings, styles, voice
+from . import pictures, styles, voice
 from .files import write
 from .render import render
 
@@ -58,23 +58,28 @@ class Job:
 
     def images(self) -> dict:
         spec = self.spec
-        if not drawthings.ready():
-            raise RuntimeError(drawthings.HELP)
+        if not pictures.ready():
+            raise RuntimeError(pictures.HELP)
         folder = self.root / spec["folder"] / "images"
         folder.mkdir(parents=True, exist_ok=True)
         wanted = [(shot, n) for shot in spec["shots"] for n in range(int(spec["count"]))]
+        if not all(re.fullmatch(r"s\d{2,3}", shot["id"]) for shot, _ in wanted):
+            raise RuntimeError("A shot has an odd name.")
+        seeds = [(self.number * 7919 + i * 104729) % 2 ** 31 for i in range(len(wanted))]
+        drawn = pictures.draw([(shot["prompt"], seed) for (shot, _), seed in zip(wanted, seeds)], int(spec["width"]),
+                              int(spec["height"]), int(spec.get("steps", 0)))
         made = []
-        for i, (shot, n) in enumerate(wanted):
-            if not re.fullmatch(r"s\d{2,3}", shot["id"]):
-                raise RuntimeError("A shot has an odd name.")
-            self.last = 0
-            self.progress(i / len(wanted), f"Drawing picture {i + 1} of {len(wanted)}")
-            seed = (self.number * 7919 + i * 104729) % 2 ** 31
-            data = drawthings.draw(shot["prompt"], spec["negative"], int(spec["width"]), int(spec["height"]), seed,
-                                   int(spec.get("steps", 0)))
-            name = f"{shot['id']}-{self.number}-{n + 1}.png"
-            (folder / name).write_bytes(data)
-            made.append({"shot": shot["id"], "path": f"{spec['folder']}/images/{name}", "prompt": shot["prompt"]})
+        try:
+            for i, (shot, n) in enumerate(wanted):
+                self.last = 0
+                self.progress(i / len(wanted), "Getting the picture model ready" if i == 0
+                              else f"Drawing picture {i + 1} of {len(wanted)}")
+                data = styles.finish(next(drawn), spec.get("look", ""))
+                name = f"{shot['id']}-{self.number}-{n + 1}.png"
+                (folder / name).write_bytes(data)
+                made.append({"shot": shot["id"], "path": f"{spec['folder']}/images/{name}", "prompt": shot["prompt"]})
+        finally:
+            drawn.close()
         return {"images": made}
 
 
@@ -134,7 +139,7 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     """Tells Magento the renderer is there, also in the middle of a long job."""
     has_voice = voice.available()
     while True:
-        write(root / "renderer.json", {"seen_at": int(time.time()), "images": drawthings.ready(), "voice": has_voice})
+        write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice})
         if stop.wait(15):
             return
 

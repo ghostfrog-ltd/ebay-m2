@@ -1,14 +1,12 @@
-import base64
 import json
+import os
 import subprocess
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import sys
+from pathlib import Path
 
-import cv2
-import numpy as np
 import pytest
 
-from ghostfrog_renderer import drawthings, jobs, voice
+from ghostfrog_renderer import jobs, pictures, voice
 from ghostfrog_renderer.render import inside, render
 
 BLANK = {"screen_text": "", "motion": "in", "focus": [.5, .5], "items": [], "unit": "", "layout": "row", "links": [],
@@ -31,65 +29,80 @@ def status(root, number):
 
 
 @pytest.fixture
-def draw_things(monkeypatch):
-    """Stands in for the app: answers like its API with a small picture."""
-    asked = []
-    png = cv2.imencode(".png", np.full((32, 32, 3), 120, np.uint8))[1].tobytes()
-
-    class Handler(BaseHTTPRequestHandler):
-        def reply(self, data):
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(json.dumps(data).encode())
-
-        def do_GET(self):
-            self.reply({})
-
-        def do_POST(self):
-            asked.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            self.reply({"images": [base64.b64encode(png).decode()]})
-
-        def log_message(self, *_):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setattr(drawthings, "URL", f"http://127.0.0.1:{server.server_port}")
-    yield asked
-    server.shutdown()
+def model(tmp_path_factory, monkeypatch):
+    """Stands in for the picture model: a program that takes the same request and answers the same way."""
+    place = tmp_path_factory.mktemp("model")
+    for part in ("transformer", "text_encoder", "vae", "bin"):
+        (place / part).mkdir()
+    (place / "vae/diffusion_pytorch_model.safetensors").touch()
+    for name in ("transformer/diffusion_pytorch_model", "text_encoder/model"):
+        (place / f"{name}.safetensors.index.json").write_text(json.dumps({"weight_map": {"a": f"{name.split('/')[1]}-1.safetensors"}}))
+        (place / f"{name}-1.safetensors").touch()
+    (place / "draw.py").write_text(
+        "import json, os, sys, time\n"
+        "request = json.load(sys.stdin)\n"
+        f"open({str(place / 'asked.json')!r}, 'w').write(json.dumps(request))\n"
+        f"open({str(place / 'pid')!r}, 'w').write(str(os.getpid()))\n"
+        "print('Loading, which must not count as a picture')\n"
+        "for n, picture in enumerate(request['pictures']):\n"
+        "    if picture['prompt'] == 'break': sys.exit('out of memory')\n"
+        "    if picture['prompt'] == 'wait' and n: time.sleep(60)\n"
+        "    open(picture['path'], 'wb').write(f'picture {n}'.encode())\n"
+        "    print(json.dumps({'drawn': n}), flush=True)\n")
+    monkeypatch.setattr(pictures, "PYTHON", Path(sys.executable))
+    monkeypatch.setattr(pictures, "HERE", place)
+    monkeypatch.setattr(pictures, "MODEL", place)
+    return place
 
 
-IMAGES = {"kind": "images", "count": 2, "steps": 0, "negative": "text", "width": 768, "height": 1344,
+IMAGES = {"kind": "images", "count": 2, "steps": 0, "width": 768, "height": 1344,
           "shots": [{"id": "s01", "prompt": "A frog"}, {"id": "s04", "prompt": "A gate"}]}
 
 
-def test_pictures_are_drawn_and_reported(root, draw_things):
+def test_pictures_are_drawn_and_reported(root, model):
     queue(root, 3, IMAGES)
     assert jobs.run_one(root, log=lambda _: None)
     report = status(root, 3)
     assert report["state"] == "done"
     assert [image["shot"] for image in report["result"]["images"]] == ["s01", "s01", "s04", "s04"]
-    assert all((root / image["path"]).stat().st_size > 50 for image in report["result"]["images"])
-    assert len({request["seed"] for request in draw_things}) == 4
-    assert "steps" not in draw_things[0]
+    assert [(root / image["path"]).read_text() for image in report["result"]["images"]] == [f"picture {n}" for n in range(4)]
+    asked = json.loads((model / "asked.json").read_text())
+    assert len({picture["seed"] for picture in asked["pictures"]}) == 4
+    assert (asked["width"], asked["height"], asked["steps"]) == (768, 1344, pictures.STEPS)
     assert not list((root / "jobs").glob("*.running.json"))
     assert not jobs.run_one(root)
 
 
-def test_without_draw_things_it_says_what_to_do(root, monkeypatch):
-    monkeypatch.setattr(drawthings, "URL", "http://127.0.0.1:9")
+def test_without_the_model_it_says_what_to_do(root, model):
+    # One part has not arrived yet.
+    (model / "transformer/diffusion_pytorch_model-1.safetensors").unlink()
+    assert not pictures.ready()
     queue(root, 4, IMAGES)
     jobs.run_one(root, log=lambda _: None)
     assert status(root, 4)["state"] == "failed"
-    assert "Open it, choose a model" in status(root, 4)["message"]
+    assert "run pictures" in status(root, 4)["message"]
 
 
-def test_a_cancelled_job_stops(root, draw_things):
+def test_a_model_that_stops_says_why(root, model):
+    queue(root, 4, {**IMAGES, "shots": [{"id": "s01", "prompt": "break"}]})
+    jobs.run_one(root, log=lambda _: None)
+    assert "out of memory" in status(root, 4)["message"]
+
+
+def test_a_model_is_not_left_drawing_when_its_work_is_cancelled(model):
+    drawing = pictures.draw([("wait", 1), ("wait", 2)], 8, 8)
+    assert next(drawing) == b"picture 0"
+    drawing.close()
+    with pytest.raises(ProcessLookupError):
+        os.kill(int((model / "pid").read_text()), 0)
+
+
+def test_a_cancelled_job_stops(root, model):
     queue(root, 5, IMAGES)
     (root / "jobs/5.cancel").touch()
     jobs.run_one(root, log=lambda _: None)
     assert status(root, 5)["state"] == "cancelled"
-    assert draw_things == []
+    assert not (model / "asked.json").exists()
     assert not (root / "jobs/5.cancel").exists()
 
 

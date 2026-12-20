@@ -8,7 +8,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
     <?= $e(__('Renderer on your Mac:')) ?>
     <?php if ($state['running']): ?>
         <span class="gfy-tag gfy-go"><?= $e(__('running')) ?></span>
-        <?php if (!$state['images']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Draw Things is not answering, so pictures wait or use your own')) ?></span><?php endif; ?>
+        <?php if (!$state['images']): ?><span class="gfy-tag gfy-wait"><?= $e(__('the picture model is not installed, so use your own pictures')) ?></span><?php endif; ?>
         <?php if (!$state['voice']): ?><span class="gfy-tag gfy-wait"><?= $e(__('no voice installed, so videos are silent')) ?></span><?php endif; ?>
     <?php else: ?>
         <span class="gfy-tag gfy-wait"><?= $e(__('not running')) ?></span>

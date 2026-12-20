@@ -5,17 +5,15 @@
         "suits": "Quick, funny explainers and everyday situations.",
         "watch": "Simple, so the script has to carry it.",
         "pictures": false,
-        "prompt": "",
-        "avoid": ""
+        "prompt": ""
     },
     "whiteboard": {
         "name": "Whiteboard doodle",
-        "about": "Black marker drawings on a white board, with a touch of red and blue.",
+        "about": "Quick marker pen drawings on plain white, with black outlines.",
         "suits": "How things work, one step at a time.",
         "watch": "Very common on YouTube.",
         "pictures": true,
-        "prompt": "simple black marker pen doodle on a clean white whiteboard, loose confident lines, a few touches of red and blue marker, lots of empty white space, no shading",
-        "avoid": "photo, photorealistic, 3d render, background clutter, whiteboard frame, hands, pens"
+        "prompt": "A simple marker pen doodle on plain white, filling the whole picture edge to edge, with loose confident black outlines, a few quick strokes of bright marker colour and lots of empty white space"
     },
     "explainer": {
         "name": "Flat illustration",
@@ -23,8 +21,7 @@
         "suits": "Almost anything.",
         "watch": "Less distinctive.",
         "pictures": true,
-        "prompt": "hand-drawn editorial illustration, clean ink outlines, flat muted colours, plain light background",
-        "avoid": "photo, photorealistic"
+        "prompt": "A hand-drawn editorial illustration with clean ink outlines, flat muted colours and a plain light background"
     },
     "blueprint": {
         "name": "Blueprint",
@@ -32,8 +29,8 @@
         "suits": "Machines, buildings and inventions.",
         "watch": "Cold for stories about people.",
         "pictures": true,
-        "prompt": "technical blueprint drawing, fine white and pale blue lines on a deep navy blue background, precise drafting style, faint grid, a few amber highlights",
-        "avoid": "photo, photorealistic, paper, desk, dimensions, labels"
+        "prompt": "An engineer's blueprint drawing. Everything, including people, plants and ground, is drawn only in thin white and pale blue lines on solid dark navy blue, with no other colours and no shading, in a precise drafting style over a faint grid",
+        "tint": [[15, 41, 78], [238, 245, 252]]
     },
     "sepia": {
         "name": "Sepia sketch",
@@ -41,17 +38,17 @@
         "suits": "Old tales, ghost stories and history.",
         "watch": "Gloomy for anything cheerful.",
         "pictures": true,
-        "prompt": "antique sepia pen and ink sketch, fine cross-hatching, brown ink on aged paper, soft wash shading, nineteenth century book engraving feel",
-        "avoid": "photo, photorealistic, bright colours, modern objects"
+        "prompt": "An antique pen and ink engraving in a single colour. Everything, including grass, sky and clothes, is in shades of brown ink on aged cream paper, with fine cross-hatching, like an old book illustration",
+        "tint": [[56, 34, 18], [243, 229, 199]]
     },
     "manga": {
         "name": "Manga",
-        "about": "Bold black ink, dots for shading and dramatic angles, with a flash of red.",
+        "about": "Bold black ink, dots for shading and dramatic angles, with red titles.",
         "suits": "Drama, history and big moments.",
         "watch": "Hard to keep people looking the same from shot to shot.",
         "pictures": true,
-        "prompt": "black and white manga panel, bold dynamic ink lines, screentone dot shading, dramatic viewpoint, expressive faces, strong contrast, one small accent of red",
-        "avoid": "photo, photorealistic, 3d render, speech bubbles, panel borders, full colour"
+        "prompt": "A black and white manga drawing with bold dynamic ink lines, screentone dot shading, a dramatic viewpoint, expressive faces and strong contrast",
+        "tint": [[12, 12, 14], [252, 252, 250]]
     },
     "storybook": {
         "name": "Watercolour storybook",
@@ -59,8 +56,7 @@
         "suits": "Nature, animals and gentle history.",
         "watch": "Too soft for tech.",
         "pictures": true,
-        "prompt": "gentle watercolour storybook illustration, soft washes, loose pencil outlines, visible paper texture, warm natural colours",
-        "avoid": "photo, photorealistic, 3d render, harsh outlines"
+        "prompt": "A gentle watercolour storybook illustration with soft washes, loose pencil outlines, visible paper texture and warm natural colours"
     },
     "cartoon3d": {
         "name": "3D cartoon",
@@ -68,8 +64,7 @@
         "suits": "Wide appeal and younger viewers.",
         "watch": "Can look like cheap AI.",
         "pictures": true,
-        "prompt": "friendly 3d cartoon render, rounded shapes, soft studio lighting, bright clean colours, smooth matte materials, shallow depth of field",
-        "avoid": "photo, realistic skin, dark, gritty"
+        "prompt": "A friendly 3D cartoon with rounded shapes, soft studio lighting, bright clean colours and smooth matte materials"
     },
     "realistic": {
         "name": "Realistic",
@@ -78,7 +73,6 @@
         "watch": "The hardest to do well, and YouTube wants realistic AI scenes labelled.",
         "pictures": true,
         "real": true,
-        "prompt": "realistic documentary photograph, natural light, fine detail, believable materials, cinematic composition, muted colours",
-        "avoid": "cartoon, drawing, illustration, painting, 3d render, plastic skin, distorted hands"
+        "prompt": "A realistic documentary photograph in natural light, with fine detail, believable materials, a cinematic composition and muted colours"
     }
 }

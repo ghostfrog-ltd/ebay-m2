@@ -30,9 +30,8 @@ class JobSpec
             }
         }
         $upright = $episode['format'] === Workflow::SHORT;
-        return $this->head($episode, self::IMAGES) + [
+        return $this->head($episode, self::IMAGES) + ['look' => $episode['look'],
             'count' => $this->config->imagesPerShot(), 'steps' => $this->config->imageSteps(),
-            'negative' => implode(', ', array_filter([$this->config->imageNegative(), $style['avoid']])),
             'width' => $upright ? 768 : 1344, 'height' => $upright ? 1344 : 768, 'shots' => $shots,
         ];
     }
@@ -63,10 +62,11 @@ class JobSpec
         ];
     }
 
+    /** The style comes first, or a colour named in the scene wins over a style that has none. */
     private function prompt(array $shot, string $style): string
     {
-        return implode('. ', array_filter([rtrim($shot['image_prompt'], '. '),
-            $shot['character'] ? rtrim($this->config->character(), '. ') : '', $style]));
+        return implode('. ', array_filter([$style, 'The scene: ' . rtrim($shot['image_prompt'], '. '),
+            $shot['character'] ? rtrim($this->config->character(), '. ') : '']));
     }
 
     private function head(array $episode, string $kind): array

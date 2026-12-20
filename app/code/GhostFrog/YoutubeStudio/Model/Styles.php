@@ -24,7 +24,7 @@ class Styles
 
     /**
      * @return array<string, array{name: string, about: string, suits: string, watch: string, pictures: bool, prompt: string,
-     *     avoid: string, real: bool}> pictures: drawn by Draw Things, not by code. real: looks real, which YouTube wants told.
+     *     real: bool}> pictures: drawn by the picture model, not by code. real: looks real, which YouTube wants told.
      */
     public function all(): array
     {

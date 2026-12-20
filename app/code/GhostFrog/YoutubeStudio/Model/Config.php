@@ -33,17 +33,12 @@ class Config
         return $this->text('images/character');
     }
 
-    public function imageNegative(): string
-    {
-        return $this->text('images/negative');
-    }
-
     public function imagesPerShot(): int
     {
         return min(8, max(1, (int)$this->text('images/per_shot')));
     }
 
-    /** 0 leaves it to Draw Things. */
+    /** 0 uses what suits the model. */
     public function imageSteps(): int
     {
         return min(150, max(0, (int)$this->text('images/steps')));

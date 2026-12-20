@@ -17,11 +17,11 @@ $a = static fn($value): string => $escaper->escapeHtmlAttr((string)$value);
                 <?php endif; ?>
                 <div class="gfs-about">
                     <h3><?= $e(__($style['name'])) ?>
-                        <?php if (!$style['pictures']): ?><span class="gfy-tag gfy-go"><?= $e(__('Ready to use')) ?></span>
-                        <?php elseif (!$style['drawn']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Needs Draw Things')) ?></span><?php endif; ?></h3>
+                        <?php if (!$style['pictures']): ?><span class="gfy-tag gfy-go"><?= $e(__('Quickest to make')) ?></span>
+                        <?php elseif (!$style['drawn']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Not drawn yet')) ?></span><?php endif; ?></h3>
                     <p><?= $e(__($style['about'])) ?></p>
                     <?php if ($style['pictures'] && $style['sample'] !== null && !$style['drawn']): ?>
-                        <p class="gfs-partly"><?= $e(__('Only its words and diagrams so far. The scene is added once Draw Things can draw it.')) ?></p>
+                        <p class="gfs-partly"><?= $e(__('Only its words and diagrams so far. The scene is drawn when the renderer next runs.')) ?></p>
                     <?php endif; ?>
                     <dl><dt><?= $e(__('Good for')) ?></dt><dd><?= $e(__($style['suits'])) ?></dd>
                         <dt><?= $e(__('Watch out')) ?></dt><dd><?= $e(__($style['watch'])) ?></dd></dl>
@@ -38,6 +38,5 @@ $a = static fn($value): string => $escaper->escapeHtmlAttr((string)$value);
             </section>
         <?php endforeach; ?>
     </div>
-    <h2><?= $e(__('Getting the drawn styles')) ?></h2>
-    <p class="gfy-help"><?= $e(__('Stick men are drawn by our own code. The others get their pictures from Draw Things, a free Mac app. Install it from the App Store, choose a model in it, and in its settings switch on the API server (HTTP, port 7860). Then leave the renderer running, and the missing scenes appear here by themselves.')) ?></p>
+    <p class="gfy-help"><?= $e(__('Stick men are drawn and moved by our own code. The pictures for the others are drawn on your Mac by Z-Image-Turbo, a free model, so they cost nothing, but each takes a few minutes. They stay still, with a slow camera move over them.')) ?></p>
 </div>

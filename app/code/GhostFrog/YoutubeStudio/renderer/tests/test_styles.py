@@ -3,7 +3,7 @@ import json
 import cv2
 import numpy as np
 
-from ghostfrog_renderer import drawthings, styles
+from ghostfrog_renderer import pictures, styles
 from ghostfrog_renderer.style import LOOKS
 
 
@@ -34,7 +34,7 @@ def test_a_sample_is_made_once_and_again_when_it_can_have_its_drawing(tmp_path, 
     asked = []
     monkeypatch.setattr(styles, "STYLES", {"manga": styles.STYLES["manga"]})
     monkeypatch.setattr(styles, "render", lambda job, root, narrator: asked.append(job) or _video(root))
-    monkeypatch.setattr(drawthings, "ready", lambda: False)
+    monkeypatch.setattr(pictures, "ready", lambda: False)
     quiet = lambda _: None
     assert styles.catch_up(tmp_path, quiet)
     assert json.loads((tmp_path / "styles/manga.json").read_text())["drawn"] is False
@@ -43,18 +43,18 @@ def test_a_sample_is_made_once_and_again_when_it_can_have_its_drawing(tmp_path, 
 
     prompts = []
     picture = cv2.imencode(".png", np.full((8, 8, 3), 90, np.uint8))[1].tobytes()
-    monkeypatch.setattr(drawthings, "ready", lambda: True)
-    monkeypatch.setattr(drawthings, "draw", lambda prompt, negative, *_: prompts.append((prompt, negative)) or picture)
+    monkeypatch.setattr(pictures, "ready", lambda: True)
+    monkeypatch.setattr(pictures, "draw", lambda wanted, *_: prompts.append(wanted[0][0]) or iter([picture]))
     assert styles.catch_up(tmp_path, quiet)
     assert json.loads((tmp_path / "styles/manga.json").read_text())["drawn"] is True
     assert asked[1]["shots"][0]["type"] == "image"
-    assert "manga" in prompts[0][0] and "photorealistic" in prompts[0][1]
+    assert prompts[0].endswith(styles.SCENE) and "manga" in prompts[0].split("The scene")[0]
     assert not styles.catch_up(tmp_path, quiet)
 
 
 def test_a_sample_that_fails_is_not_tried_for_ever(tmp_path, monkeypatch):
     monkeypatch.setattr(styles, "STYLES", {"stickmen": styles.STYLES["stickmen"]})
-    monkeypatch.setattr(drawthings, "ready", lambda: False)
+    monkeypatch.setattr(pictures, "ready", lambda: False)
 
     def broken(*_, **__):
         raise RuntimeError("no")
@@ -62,6 +62,20 @@ def test_a_sample_that_fails_is_not_tried_for_ever(tmp_path, monkeypatch):
     given_up = set()
     assert styles.catch_up(tmp_path, lambda _: None, given_up)
     assert not styles.catch_up(tmp_path, lambda _: None, given_up)
+
+
+def test_a_style_in_one_colour_stays_in_it_whatever_the_model_draws():
+    green = np.zeros((40, 40, 3), np.uint8)
+    green[:, :20] = (40, 160, 60)
+    green[:20, 20:] = (255, 255, 255)
+    data = cv2.imencode(".png", green)[1].tobytes()
+    assert styles.finish(data, "realistic") == data
+    assert styles.finish(data, "") == data
+    for key in ("sepia", "blueprint", "manga"):
+        dark, light = (np.array(colour[::-1], float) for colour in styles.STYLES[key]["tint"])
+        for pixel in cv2.imdecode(np.frombuffer(styles.finish(data, key), np.uint8), cv2.IMREAD_COLOR).reshape(-1, 3):
+            share = (pixel - dark) / (light - dark)
+            assert np.ptp(share) < .02 and -.01 < share.mean() < 1.01, key
 
 
 def _video(root):
