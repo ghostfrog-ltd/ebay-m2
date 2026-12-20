@@ -10,6 +10,7 @@ use GhostFrog\EbayLive\Model\Picks;
 use GhostFrog\EbayLive\Model\Position;
 use GhostFrog\EbayLive\Model\Pot;
 use GhostFrog\EbayLive\Model\Settings;
+use GhostFrog\EbayLive\Model\Texts;
 use GhostFrog\EbayShadow\Model\Email\Format;
 
 /** Live's hourly summary, laid out like Shadow's. The dashboard shows the same sections. */
@@ -25,7 +26,8 @@ class HourlyMail
         private readonly Settings $settings,
         private readonly Format $format,
         private readonly Page $page,
-        private readonly Mailer $mailer
+        private readonly Mailer $mailer,
+        private readonly Texts $texts
     ) {
     }
 
@@ -44,7 +46,7 @@ class HourlyMail
         return [
             'money' => $this->pot->money($positions),
             'problem' => implode(' ', array_filter([$this->pot->ledgerProblem(),
-                $this->pot->bidProblem($positions)])) ?: null,
+                $this->pot->bidProblem($positions), $this->texts->problem()])) ?: null,
             'positions' => $positions,
             'bidding' => $in([Position::BIDDING]),
             'placed' => $in([Position::BID_PLACED]),

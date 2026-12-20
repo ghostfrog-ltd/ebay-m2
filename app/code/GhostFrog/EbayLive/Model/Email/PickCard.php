@@ -185,6 +185,21 @@ class PickCard
         return $f['reason'] === '' ? $lines : [...$lines, 'Claude: ' . $f['reason']];
     }
 
+    /** The few words that matter on a phone. The link is last, so Messages can show the listing under it. */
+    public function text(array $item, ?array $answer): string
+    {
+        $f = self::facts($item, $answer);
+        return implode("\n", [
+            // The time is the last five characters, as in "Sun 20 Dec 10:02".
+            sprintf($f['buy_now'] ? 'LIVE: buy it now for %s, by %s' : 'LIVE: bid up to %s by %s', Format::money($f['bid']),
+                substr($this->format->when($item['act_by']), -5)),
+            mb_strimwidth(trim((string)preg_replace('/\s+/u', ' ', (string)$item['title'])), 0, 80, '…'),
+            sprintf($f['repair'] === [] ? 'Pay %s in all. Profit %s.' : 'Faulty, to repair. Pay %s in all. Profit if fixed %s.',
+                Format::money($f['all_in']), self::range($f['profit'])),
+            (string)$item['url'],
+        ]);
+    }
+
     private function deadline(array $item, array $facts): string
     {
         return $facts['buy_now'] ? 'Buy it by ' . $this->format->when($item['act_by']) . ', or its money goes back to the pot'

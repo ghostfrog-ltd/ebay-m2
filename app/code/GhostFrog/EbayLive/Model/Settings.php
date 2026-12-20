@@ -84,6 +84,17 @@ class Settings
         return $this->flag('messages/slack_enabled');
     }
 
+    public function textPicks(): bool
+    {
+        return $this->flag('messages/text_enabled');
+    }
+
+    /** Where the Mac's text helper listens, as the site's container reaches it. */
+    public function textHelperUrl(): string
+    {
+        return (string)$this->value('messages/text_helper_url');
+    }
+
     /** @return string[] Its own recipients, else Shadow's. */
     public function recipients(): array
     {

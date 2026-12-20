@@ -64,6 +64,11 @@
                     <comment>Sent as well as the email, when Slack is set up under Ebay.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
+                <field id="text_enabled" translate="label comment" type="select" sortOrder="25" showInDefault="1">
+                    <label>Text for Each Pick</label>
+                    <comment>A free iMessage from your Mac, as well as the email. Never a paid SMS. It needs the helper in GhostFrog/EbayLive/mac installed, and the Mac on and online.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
                 <field id="hourly_enabled" translate="label" type="select" sortOrder="30" showInDefault="1">
                     <label>Hourly Summary Email</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

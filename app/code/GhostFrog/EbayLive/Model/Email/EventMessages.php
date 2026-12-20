@@ -8,12 +8,13 @@ use GhostFrog\Ebay\Api\SlackInterface;
 use GhostFrog\Ebay\Model\HotPicks\Mailer;
 use GhostFrog\EbayLive\Model\Pot;
 use GhostFrog\EbayLive\Model\Settings;
+use GhostFrog\EbayLive\Model\Texts;
 use GhostFrog\EbayShadow\Model\Email\Format;
 use GhostFrog\EbayShadow\Model\Review\Reviewer;
 use Magento\Framework\App\ResourceConnection;
 
 /**
- * Tells you what Live has just picked, by email and Slack, and by email what Ledger then shows: bought, not
+ * Tells you what Live has just picked, by Slack, text and email, and by email what Ledger then shows: bought, not
  * bought, sold. Each goes once per channel. With a channel off, its events are ticked off unsent, so switching it
  * back on does not send a backlog.
  */
@@ -30,6 +31,7 @@ class EventMessages
         private readonly PickCard $card,
         private readonly Mailer $mailer,
         private readonly SlackInterface $slack,
+        private readonly Texts $texts,
         private readonly Reviewer $reviewer
     ) {
     }
@@ -38,25 +40,37 @@ class EventMessages
     public function send(): int
     {
         $events = array_merge([], ...array_map(Events::of(...), $this->pot->positions()));
-        // Slack first: a pick has minutes left, and must not wait behind a mail server that is down.
-        return $this->slack(array_values(array_filter($events,
-            static fn(array $event): bool => $event['type'] === Events::PICK))) + $this->email($events);
+        $picks = array_values(array_filter($events, static fn(array $event): bool => $event['type'] === Events::PICK));
+        // Email last: a pick has minutes left, and must not wait behind a mail server that is down.
+        return $this->each('slack', $picks, $this->settings->slackPicks() && $this->slack->available(), $this->slack(...))
+            + $this->each('text', $picks, $this->settings->textPicks(), fn(array $event): bool => $this->texts->send(
+                $this->card->text($event['item'], $this->claude($event['item']))))
+            + $this->email($events);
     }
 
-    private function slack(array $events): int
+    /**
+     * Sends each event on its own. One that fails is tried again next minute, until it is no longer an event.
+     *
+     * @param callable(array): bool $say Whether it went.
+     */
+    private function each(string $channel, array $events, bool $send, callable $say): int
     {
         $count = 0;
-        $send = $this->settings->slackPicks() && $this->slack->available();
-        foreach ($this->unsent('slack', $events) as $event) {
-            [$headline, $lines] = $this->describe($event);
-            if ($send && !$this->slack->sendText(implode("\n", array_filter(['[LIVE, real money] ' . ucfirst($headline),
-                (string)$event['item']['title'], (string)$event['item']['url'], ...$lines])))) {
+        foreach ($this->unsent($channel, $events) as $event) {
+            if ($send && !$say($event)) {
                 continue;
             }
-            $this->markSent('slack', [$event]);
+            $this->markSent($channel, [$event]);
             $count += $send ? 1 : 0;
         }
         return $count;
+    }
+
+    private function slack(array $event): bool
+    {
+        [$headline, $lines] = $this->describe($event);
+        return $this->slack->sendText(implode("\n", array_filter(['[LIVE, real money] ' . ucfirst($headline),
+            (string)$event['item']['title'], (string)$event['item']['url'], ...$lines])));
     }
 
     private function email(array $events): int

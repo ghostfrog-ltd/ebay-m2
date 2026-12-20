@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\EbayLive\Test\Unit\Model\Email;
 
 use GhostFrog\EbayLive\Model\Email\PickCard;
+use GhostFrog\EbayShadow\Model\Email\Format;
 use PHPUnit\Framework\TestCase;
 
 final class PickCardTest extends TestCase
@@ -85,5 +86,20 @@ final class PickCardTest extends TestCase
     {
         $bids = static fn(?string $count): ?int => PickCard::facts(self::item(['bids_count' => $count]), null)['bids'];
         self::assertSame([8, 0, null, null], [$bids('8'), $bids('0'), $bids('null'), $bids(null)]);
+    }
+
+    public function testATextSaysWhatToDoInFourShortLines(): void
+    {
+        $format = $this->createStub(Format::class);
+        $format->method('when')->willReturn('Sun 20 Dec 10:02');
+        $text = static fn(array $item, array $answer): array => explode("\n", (new PickCard($format))->text(
+            self::item($item + ['title' => 'PS  Vita 1000', 'act_by' => '2026-12-20 10:02:00', 'url' => 'https://www.ebay.co.uk/itm/1']),
+            self::answer($answer)));
+        self::assertSame(['LIVE: bid up to £65.00 by 10:02', 'PS Vita 1000', 'Pay £71.68 in all. Profit £14 to £19.',
+            'https://www.ebay.co.uk/itm/1'], $text([], []));
+        $faulty = $text(['sale_type' => 'bin'], ['repair' => '1', 'fault' => 'Fan', 'part' => 'Fan', 'part_cost' => '1',
+            'repair_days' => '1', 'success_chance' => '0.5']);
+        self::assertSame('LIVE: buy it now for £65.00, by 10:02', $faulty[0]);
+        self::assertSame('Faulty, to repair. Pay £71.68 in all. Profit if fixed £14 to £19.', $faulty[2]);
     }
 }
