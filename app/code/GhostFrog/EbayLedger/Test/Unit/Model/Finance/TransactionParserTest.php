@@ -51,4 +51,12 @@ class TransactionParserTest extends TestCase
             'net_amount' => 106.91, 'booked_at' => '2026-12-08 19:13:00'], TransactionParser::saleCredit($this->transactions()[0]));
         $this->assertNull(TransactionParser::saleCredit($this->transactions()[1]));
     }
+
+    public function testWithdrawingYourBalanceIsNotAFee(): void
+    {
+        $this->assertSame([], TransactionParser::fees(['transactionId' => 'P-2', 'transactionType' => 'WITHDRAWAL',
+            'bookingEntry' => 'DEBIT', 'transactionMemo' => 'Seller initiated payout', 'transactionDate' => '2026-12-16T22:00:00.000Z',
+            'amount' => ['value' => '105.0', 'currency' => 'GBP'],
+            'references' => [['referenceId' => 'P-2', 'referenceType' => 'PAYOUT_ID']]]));
+    }
 }

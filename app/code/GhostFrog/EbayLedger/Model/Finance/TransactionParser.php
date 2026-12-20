@@ -13,13 +13,15 @@ final class TransactionParser
 {
     /** Money for the item and postage; the buyer's side of these is on the Magento order, not a fee. */
     private const ORDER_MONEY = ['SALE', 'REFUND'];
+    /** You moving your own eBay balance to your bank. The payout itself is imported separately. */
+    public const WITHDRAWAL = 'WITHDRAWAL';
 
     /** @return list<array<string, mixed>> */
     public static function fees(array $transaction): array
     {
         $type = (string)($transaction['transactionType'] ?? '');
         $id = (string)($transaction['transactionId'] ?? '');
-        if ($id === '' || $type === '') {
+        if ($id === '' || $type === '' || $type === self::WITHDRAWAL) {
             return [];
         }
         $orderId = $transaction['orderId'] ?? self::reference($transaction, 'ORDER_ID');

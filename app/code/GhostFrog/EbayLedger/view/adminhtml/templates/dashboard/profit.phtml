@@ -3,122 +3,164 @@
 /** @var \Magento\Framework\Escaper $escaper */
 $d = $block->data();
 $m = fn(?float $v) => $escaper->escapeHtml($block->money($v));
+$h = fn($text) => $escaper->escapeHtml($text);
 $statusLabels = \GhostFrog\EbayLedger\Model\StockUnit\Status::LABELS;
+$item = function (array $unit) use ($block, $escaper, $h): string {
+    return '<a href="' . $escaper->escapeUrl($block->getUrl('ghostfrog_ledger/stockunit/edit', ['stock_unit_id' => $unit['stock_unit_id']]))
+        . '"><strong>' . $h($unit['reference']) . '</strong></a> ' . $h($unit['title']);
+};
 ?>
 <style>
-    .gf-profit .tiles{display:flex;flex-wrap:wrap;gap:1rem;margin:0 0 1.5rem}
-    .gf-profit .tile{border:1px solid #ddd;padding:.8rem 1.1rem;min-width:11rem}
-    .gf-profit .tile b{display:block;font-size:1.6rem;margin-top:.2rem}
-    .gf-profit table{border-collapse:collapse;width:100%;margin:0 0 1.75rem}
-    .gf-profit th,.gf-profit td{border-bottom:1px solid #e3e3e3;padding:.4rem .55rem;text-align:left;vertical-align:top}
+    .gf-profit .sum{display:flex;flex-wrap:wrap;align-items:stretch;gap:.6rem;margin:1.5rem 0}
+    .gf-profit .sum .op{align-self:center;font-size:2.2rem;color:#666}
+    .gf-profit .box{border:1px solid #ddd;padding:1rem 1.4rem;min-width:13rem}
+    .gf-profit .box b{display:block;font-size:2.4rem;line-height:1.2;margin-top:.3rem}
+    .gf-profit .box.result{border:2px solid #1a7f37;color:#1a7f37}
+    .gf-profit .box.result.neg{border-color:#b42318}
+    .gf-profit .facts{display:flex;flex-wrap:wrap;gap:.5rem 2.5rem;margin:0 0 2.5rem;padding:0;list-style:none}
+    .gf-profit table{border-collapse:collapse;width:100%;margin:0 0 2.5rem}
+    .gf-profit th,.gf-profit td{border-bottom:1px solid #e3e3e3;padding:.6rem .7rem;text-align:left;vertical-align:top}
+    .gf-profit tfoot td{border-top:2px solid #999;border-bottom:0;font-weight:700}
     .gf-profit .num{text-align:right;white-space:nowrap}
+    .gf-profit .date{white-space:nowrap}
     .gf-profit .neg{color:#b42318}
     .gf-profit .muted{color:#666}
-    .gf-profit .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
+    .gf-profit .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(26rem,1fr));gap:2.5rem}
+    .gf-profit .ask{border:2px solid #e07b00;background:#fff8ee;padding:1.2rem 1.5rem;margin:1.5rem 0}
+    .gf-profit .ask h2{margin:0 0 .6rem}
+    .gf-profit .ask form{margin:.8rem 0 0}
 </style>
 <div class="gf-profit">
     <p>
-        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/export')) ?>"><?= $escaper->escapeHtml(__('Export to CSV')) ?></a>
-        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_ledger/cost/new')) ?>"><?= $escaper->escapeHtml(__('Add a Cost')) ?></a>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/export')) ?>"><?= $h(__('Export to CSV')) ?></a>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_ledger/cost/new')) ?>"><?= $h(__('Add a Cost')) ?></a>
     </p>
-    <div class="tiles">
-        <div class="tile"><?= $escaper->escapeHtml(__('Profit so far')) ?><b class="<?= $d['profit'] < 0 ? 'neg' : '' ?>"><?= $m($d['profit']) ?></b></div>
-        <div class="tile"><?= $escaper->escapeHtml(__('Sales income')) ?><b><?= $m($d['income']) ?></b></div>
-        <div class="tile"><?= $escaper->escapeHtml(__('Items sold')) ?><b><?= count($d['sold']) ?></b></div>
-        <div class="tile"><?= $escaper->escapeHtml(__('Cash in unsold stock')) ?><b><?= $m($d['tied_up']) ?></b></div>
-        <?php foreach ($d['days'] as $label => $days): ?>
-            <div class="tile"><?= $escaper->escapeHtml(__($label)) ?><b><?= $days === null ? '—' : $escaper->escapeHtml(number_format($days, 1) . ' ' . __('days')) ?></b></div>
-        <?php endforeach; ?>
+
+    <?php foreach ($d['unmatched'] as $sale): ?>
+        <div class="ask">
+            <h2><?= $h(__('You sold something for %1. Which item was it?', $block->money((float)$sale['line_price'] + (float)$sale['postage']))) ?></h2>
+            <?= $h(__('"%1", sold on %2. It is not in the figures below until you say.', $sale['title'], $block->date($sale['sold_at']))) ?>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_ledger/sale/linkPost')) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="sale_line_id" value="<?= (int)$sale['sale_line_id'] ?>">
+                <input type="hidden" name="back" value="dashboard">
+                <?php if ($sale['suggested']): ?>
+                    <input type="hidden" name="item" value="<?= $escaper->escapeHtmlAttr($sale['suggested']['value']) ?>">
+                    <button type="submit" name="do" value="link" class="action-primary"><?= $h(__('It was %1', $sale['suggested']['reference'])) ?></button>
+                    <span class="muted"><?= $h($sale['suggested']['title']) ?></span><br><br>
+                <?php endif; ?>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('ghostfrog_ledger/sale/link', ['sale_line_id' => $sale['sale_line_id']])) ?>"><?= $h(__('Choose Another Item')) ?></a>
+                <button type="submit" name="do" value="ignore" class="action-secondary"><?= $h(__('Not Stock: Leave It Out')) ?></button>
+            </form>
+        </div>
+    <?php endforeach; ?>
+
+    <div class="sum">
+        <div class="box"><?= $h(__('Sold for')) ?><b><?= $m($d['sold_for']) ?></b></div>
+        <span class="op">−</span>
+        <div class="box"><?= $h(__('What those items cost')) ?><b><?= $m($d['sold_cost']) ?></b></div>
+        <span class="op">−</span>
+        <div class="box"><?= $h(__('Repairs, postage and extras')) ?><b><?= $m($d['extra_costs']) ?></b></div>
+        <span class="op">−</span>
+        <div class="box"><?= $h(__('eBay fees')) ?><b><?= $m($d['fees']) ?></b></div>
+        <span class="op">=</span>
+        <div class="box result <?= $d['profit'] < 0 ? 'neg' : '' ?>"><?= $h(__('Profit')) ?><b><?= $m($d['profit']) ?></b></div>
     </div>
+    <ul class="facts">
+        <?php if ($d['return'] !== null): ?><li><?= $h(__('Return on what you spent:')) ?> <strong><?= $h($d['return'] . '%') ?></strong></li><?php endif; ?>
+        <li><?= $h(__('Paid to you by eBay:')) ?> <strong><?= $m($d['paid_out']) ?></strong></li>
+        <li><?= $h(__('eBay still owes you:')) ?> <strong><?= $m($d['owed']) ?></strong></li>
+        <li><?= $h(__('Money in unsold stock:')) ?> <strong><?= $m($d['tied_up']) ?></strong></li>
+        <?php if ($d['days_to_sell'] !== null): ?><li><?= $h(__('From buying to selling:')) ?> <strong><?= $h($block->days($d['days_to_sell'])) ?></strong></li><?php endif; ?>
+        <?php if ($d['days_to_payout'] !== null): ?><li><?= $h(__('From selling to being paid:')) ?> <strong><?= $h($block->days($d['days_to_payout'])) ?></strong></li><?php endif; ?>
+    </ul>
 
-    <h2><?= $escaper->escapeHtml(__('Stock units')) ?></h2>
-    <table>
-        <thead><tr>
-            <th><?= $escaper->escapeHtml(__('Unit')) ?></th><th><?= $escaper->escapeHtml(__('Status')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Cost')) ?></th><th><?= $escaper->escapeHtml(__('Plan')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Actual profit')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Planned')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Whole was predicted')) ?></th>
-            <th><?= $escaper->escapeHtml(__('Grade: predicted / actual')) ?></th>
-        </tr></thead>
-        <tbody>
-        <?php foreach ($d['units'] as $u): ?>
-            <tr>
-                <td><strong><?= $escaper->escapeHtml($u['reference']) ?></strong> <span class="muted"><?= $escaper->escapeHtml(mb_substr((string)$u['title'], 0, 60)) ?></span></td>
-                <td><?= $escaper->escapeHtml(__($statusLabels[$u['status']] ?? $u['status'])) ?></td>
-                <td class="num"><?= $m((float)$u['total_cost'] - (float)$u['refund_amount']) ?></td>
-                <td><?= $escaper->escapeHtml($u['plan'] ? __($u['plan']) : '—') ?></td>
-                <td class="num <?= ($u['profit'] ?? 0) < 0 ? 'neg' : '' ?>"><?= $m($u['profit']) ?><?= $u['profit'] !== null && !$u['complete'] ? ' <span class="muted">' . $escaper->escapeHtml(__('so far')) . '</span>' : '' ?></td>
-                <td class="num"><?= $m($u['planned_profit'] === null ? null : (float)$u['planned_profit']) ?></td>
-                <td class="num"><?= $m($u['whole_predicted'] === null ? null : (float)$u['whole_predicted']) ?></td>
-                <td><?= $escaper->escapeHtml(($u['predicted_grade'] ?: '—') . ' / ' . ($u['actual_grade'] ?: '—')) ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-
-    <h2><?= $escaper->escapeHtml(__('Sold products')) ?></h2>
-    <?php if ($d['sold'] === []): ?>
-        <p class="muted"><?= $escaper->escapeHtml(__('Nothing sold yet. Sales appear here once they import and match a product.')) ?></p>
+    <h2><?= $h(__('Sold')) ?></h2>
+    <?php if ($d['finished'] === []): ?>
+        <p class="muted"><?= $h(__('Nothing sold yet.')) ?></p>
     <?php else: ?>
     <table>
         <thead><tr>
-            <th><?= $escaper->escapeHtml(__('Sold')) ?></th><th><?= $escaper->escapeHtml(__('SKU')) ?></th><th><?= $escaper->escapeHtml(__('Sells')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Income')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Allocated cost')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('eBay fees')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Postage')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Packaging')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Other')) ?></th>
-            <th class="num"><?= $escaper->escapeHtml(__('Profit')) ?></th>
+            <th><?= $h(__('Item')) ?></th><th><?= $h(__('Bought')) ?></th><th><?= $h(__('Sold')) ?></th><th><?= $h(__('Paid to you')) ?></th>
+            <th class="num"><?= $h(__('Sold for')) ?></th><th class="num"><?= $h(__('Item cost')) ?></th>
+            <th class="num"><?= $h(__('Repairs, postage, extras')) ?></th><th class="num"><?= $h(__('eBay fees')) ?></th>
+            <th class="num"><?= $h(__('Profit')) ?></th>
         </tr></thead>
         <tbody>
-        <?php foreach ($d['sold'] as $p): ?>
+        <?php foreach ($d['finished'] as $u): ?>
             <tr>
-                <td><?= $escaper->escapeHtml(substr((string)$p['sold_at'], 0, 10)) ?></td>
-                <td><?= $escaper->escapeHtml($p['sku']) ?></td>
-                <td><?= $escaper->escapeHtml($p['part_name']) ?></td>
-                <td class="num"><?= $m((float)$p['income']) ?></td>
-                <td class="num"><?= $m((float)$p['allocated_cost']) ?></td>
-                <td class="num"><?= $m((float)$p['ebay_fees']) ?></td>
-                <td class="num"><?= $m((float)$p['postage_total']) ?></td>
-                <td class="num"><?= $m((float)$p['packaging']) ?></td>
-                <td class="num"><?= $m((float)$p['other_costs']) ?></td>
-                <td class="num <?= $p['profit'] < 0 ? 'neg' : '' ?>"><?= $m((float)$p['profit']) ?></td>
+                <td><?= /* @noEscape */ $item($u) ?><?php if ($u['status'] !== 'sold'): ?> <span class="muted">(<?= $h(__($statusLabels[$u['status']] ?? $u['status'])) ?>)</span><?php endif; ?></td>
+                <td class="date"><?= $h($block->date($u['purchased_at'])) ?></td>
+                <td class="date"><?= $h($block->date($u['last_sold_at'])) ?></td>
+                <td class="date"><?= $h($u['payout_at'] ? $block->date($u['payout_at']) : ($u['last_sold_at'] ? __('Not yet') : '—')) ?></td>
+                <td class="num"><?= $m($u['sold_for']) ?></td>
+                <td class="num"><?= $m($u['sold_cost']) ?></td>
+                <td class="num"><?= $m($u['extra_costs']) ?></td>
+                <td class="num"><?= $m($u['fees']) ?></td>
+                <td class="num <?= $u['profit'] < 0 ? 'neg' : '' ?>"><strong><?= $m($u['profit']) ?></strong></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
+        <tfoot><tr>
+            <td colspan="4"><?= $h(__('Total')) ?></td><td class="num"><?= $m($d['sold_for']) ?></td><td class="num"><?= $m($d['sold_cost']) ?></td>
+            <td class="num"><?= $m($d['extra_costs']) ?></td><td class="num"><?= $m($d['fees']) ?></td><td class="num"><?= $m($d['profit']) ?></td>
+        </tr></tfoot>
+    </table>
+    <?php endif; ?>
+
+    <h2><?= $h(__('In stock')) ?></h2>
+    <?php if ($d['stock'] === []): ?>
+        <p class="muted"><?= $h(__('Nothing in stock.')) ?></p>
+    <?php else: ?>
+    <table>
+        <thead><tr>
+            <th><?= $h(__('Item')) ?></th><th><?= $h(__('Status')) ?></th><th><?= $h(__('Bought')) ?></th>
+            <th class="num"><?= $h(__('Held for')) ?></th><th class="num"><?= $h(__('Spent on it so far')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($d['stock'] as $u): ?>
+            <tr>
+                <td><?= /* @noEscape */ $item($u) ?></td>
+                <td><?= $h(__($statusLabels[$u['status']] ?? $u['status'])) ?></td>
+                <td class="date"><?= $h($block->date($u['purchased_at'])) ?></td>
+                <td class="num"><?= $h($block->daysSince($u['purchased_at'])) ?></td>
+                <td class="num"><?= $m($u['unsold_cost']) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+        <tfoot><tr><td colspan="4"><?= $h(__('Total')) ?></td><td class="num"><?= $m($d['tied_up']) ?></td></tr></tfoot>
     </table>
     <?php endif; ?>
 
     <div class="cols">
         <?php foreach (['month' => __('By month'), 'model' => __('By model'), 'account' => __('By account')] as $key => $title): ?>
+            <?php if (!isset($d['totals'][$key])) { continue; } ?>
             <div>
-                <h2><?= $escaper->escapeHtml($title) ?></h2>
+                <h2><?= $h($title) ?></h2>
                 <table>
-                    <thead><tr><th></th><th class="num"><?= $escaper->escapeHtml(__('Sales')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Income')) ?></th><th class="num"><?= $escaper->escapeHtml(__('Profit')) ?></th></tr></thead>
+                    <thead><tr><th></th><th class="num"><?= $h(__('Sales')) ?></th><th class="num"><?= $h(__('Sold for')) ?></th><th class="num"><?= $h(__('Profit')) ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($d['totals'][$key] as $name => $row): ?>
-                        <tr><td><?= $escaper->escapeHtml($name) ?></td><td class="num"><?= (int)$row['sales'] ?></td>
+                        <tr><td><?= $h($key === 'month' ? $block->monthName((string)$name) : $name) ?></td><td class="num"><?= (int)$row['sales'] ?></td>
                             <td class="num"><?= $m($row['income']) ?></td><td class="num <?= $row['profit'] < 0 ? 'neg' : '' ?>"><?= $m($row['profit']) ?></td></tr>
                     <?php endforeach; ?>
-                    <?php if ($d['totals'][$key] === []): ?><tr><td colspan="4" class="muted"><?= $escaper->escapeHtml(__('Nothing yet.')) ?></td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>
         <?php endforeach; ?>
-        <div>
-            <h2><?= $escaper->escapeHtml(__('Grade accuracy')) ?></h2>
-            <?php $g = $d['grades']; ?>
-            <?php if ($g['graded'] === 0): ?>
-                <p class="muted"><?= $escaper->escapeHtml(__('Grade items when they arrive to see how often GhostFrog\'s predicted grade was right.')) ?></p>
-            <?php else: ?>
-                <p><?= $escaper->escapeHtml(__('%1 of %2 graded items matched the predicted grade (%3%).', $g['exact'], $g['graded'], round(100 * $g['exact'] / $g['graded']))) ?></p>
+        <?php if ($g = $d['grades']): ?>
+            <div>
+                <h2><?= $h(__('Grade accuracy')) ?></h2>
+                <p><?= $h(__('GhostFrog predicted the right grade for %1 of the %2 items you have graded. Rows are its prediction, columns what arrived.', $g['exact'], $g['graded'])) ?></p>
                 <table>
-                    <thead><tr><th><?= $escaper->escapeHtml(__('Predicted → actual')) ?></th><?php foreach (['A', 'B', 'C', 'D', 'F'] as $a): ?><th class="num"><?= $escaper->escapeHtml($a) ?></th><?php endforeach; ?></tr></thead>
+                    <thead><tr><th><?= $h(__('Predicted')) ?></th><?php foreach (['A', 'B', 'C', 'D', 'F'] as $a): ?><th class="num"><?= $h($a) ?></th><?php endforeach; ?></tr></thead>
                     <tbody>
                     <?php foreach ($g['matrix'] as $predicted => $actuals): ?>
-                        <tr><td><?= $escaper->escapeHtml($predicted) ?></td><?php foreach (['A', 'B', 'C', 'D', 'F'] as $a): ?><td class="num"><?= (int)($actuals[$a] ?? 0) ?></td><?php endforeach; ?></tr>
+                        <tr><td><?= $h($predicted) ?></td><?php foreach (['A', 'B', 'C', 'D', 'F'] as $a): ?><td class="num"><?= (int)($actuals[$a] ?? 0) ?></td><?php endforeach; ?></tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
-            <?php endif; ?>
-        </div>
+            </div>
+        <?php endif; ?>
     </div>
 </div>

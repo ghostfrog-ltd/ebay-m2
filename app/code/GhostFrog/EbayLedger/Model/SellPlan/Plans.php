@@ -56,6 +56,28 @@ class Plans
         if (!isset($built['result']['options'][$option])) {
             throw new InvalidArgumentException('That option is not available for this item.');
         }
+        return $this->store($unit, $option, $this->row($inputs, $built));
+    }
+
+    /**
+     * For a unit that sold in one piece before you planned it: the confirmed plan its product needs, at the price it
+     * sold for. It can be any unit you own, as you may not have pressed Receive either.
+     */
+    public function confirmSoldWhole(array $unit, float $price): int
+    {
+        $result = Calculator::plan([
+            'unit_cost' => (float)$unit['total_cost'] - (float)$unit['refund_amount'],
+            'fee_percent' => 0, 'per_order_fee' => 0, 'packaging' => 0, 'effort_cost' => 0, 'postage' => [],
+            'min_confidence' => Confidence::LOW, 'whole' => ['price' => $price, 'source' => 'sale'],
+        ]);
+        $result['reasons'] = ['It sold whole before a plan was made.'];
+        return $this->store($unit, Calculator::WHOLE, $this->row([], [
+            'result' => $result, 'grade' => $unit['actual_grade'] ?: $unit['predicted_grade'],
+        ]));
+    }
+
+    private function store(array $unit, string $option, array $row): int
+    {
         $db = $this->resource->getConnection();
         $table = $this->resource->getTableName(self::TABLE);
         $unitId = (int)$unit['stock_unit_id'];
@@ -63,7 +85,7 @@ class Plans
         try {
             $db->update($table, ['status' => 'superseded'],
                 ['stock_unit_id = ?' => $unitId, 'status IN (?)' => ['confirmed', 'draft']]);
-            $db->insert($table, $this->row($inputs, $built) + [
+            $db->insert($table, $row + [
                 'stock_unit_id' => $unitId,
                 'status' => 'confirmed',
                 'chosen_option' => $option,

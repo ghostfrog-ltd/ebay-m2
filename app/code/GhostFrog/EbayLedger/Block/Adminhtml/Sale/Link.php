@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayLedger\Block\Adminhtml\Sale;
 
+use GhostFrog\EbayLedger\Model\Sale\Suggestion;
+use GhostFrog\EbayLedger\Model\Sale\Unmatched;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Framework\App\ResourceConnection;
 
 class Link extends Template
 {
-    public function __construct(Context $context, private readonly ResourceConnection $resource, array $data = [])
-    {
+    public function __construct(
+        Context $context,
+        private readonly ResourceConnection $resource,
+        private readonly Unmatched $unmatched,
+        array $data = []
+    ) {
         parent::__construct($context, $data);
     }
 
@@ -23,15 +29,15 @@ class Link extends Template
         return $row ?: null;
     }
 
-    /** Products still for sale and not already matched to a sale. */
-    public function getProducts(): array
+    /** What could have sold: products still for sale, then items you never planned. */
+    public function getChoices(): array
     {
-        $db = $this->resource->getConnection();
-        $claimed = $db->select()->from(['s' => $this->resource->getTableName('ghostfrog_ebayledger_sale_line')], ['ledger_product_id'])
-            ->where('s.match_status IN (?)', ['matched', 'linked'])->where('s.ledger_product_id IS NOT NULL');
-        return $db->fetchAll($db->select()->from(['p' => $this->resource->getTableName('ghostfrog_ebayledger_product')],
-            ['ledger_product_id', 'sku', 'part_name', 'planned_price'])
-            ->join(['u' => $this->resource->getTableName('ghostfrog_ebayledger_stock_unit')], 'u.stock_unit_id = p.stock_unit_id', ['title'])
-            ->where('p.status = ?', 'active')->where('p.ledger_product_id NOT IN (?)', $claimed)->order('p.sku'));
+        return $this->unmatched->choices();
+    }
+
+    /** The choice to offer first, if one is clearly the closest. */
+    public function getSuggested(array $line, array $choices): ?string
+    {
+        return Suggestion::best((string)$line['title'], (string)$line['sold_at'], $choices)['value'] ?? null;
     }
 }

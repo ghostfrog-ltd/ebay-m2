@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace GhostFrog\EbayLedger\Model\Profit;
 
+use GhostFrog\EbayLedger\Model\StockUnit\Status;
+
 /** Profit arithmetic for the dashboard and the CSV: costs are positive, credits negative. */
 final class Calculator
 {
+    /** Finished without a sale of the whole: no longer yours, or not worth selling. */
+    public const CLOSED = [Status::RETURNED_TO_SELLER, Status::WRITTEN_OFF];
+
     /**
      * One product: what the buyer paid (item and postage) less refunds, its allocated cost, eBay's fees, postage
      * you paid (labels bought on eBay and postage you entered), packaging and other costs you entered.
@@ -29,31 +34,58 @@ final class Calculator
     }
 
     /**
-     * A stock unit: its products' profits, less costs entered against the unit itself. A unit returned or written
-     * off makes its refund less what it cost.
+     * A stock unit's money. Whatever was spent on it is either in the profit of what has sold or still in stock, so
+     * over any set of units: sold_for - fees - everything spent + unsold_cost = profit. Costs entered against the
+     * unit itself come off with its first sale. A unit returned or written off has nothing left in stock.
      *
-     * @param list<array> $products Product rows with profit and sold (bool).
+     * @param array $unit total_cost, refund_amount (from your seller) and status.
+     * @param list<array> $products Product rows with sold (bool), and income once sold.
+     * @param float $unitCosts Costs entered against the unit itself.
+     * @return array{profit: ?float, complete: bool, unsold_cost: float, sold_for: float, fees: float,
+     *     sold_cost: float, extra_costs: float} profit is null until something sells or the unit is closed.
      */
     public static function unit(array $unit, array $products, float $unitCosts): array
     {
-        $cost = round((float)$unit['total_cost'], 2);
-        $refund = round((float)($unit['refund_amount'] ?? 0), 2);
-        if (in_array($unit['status'], ['returned_to_seller', 'written_off'], true) || $products === []) {
-            $closed = in_array($unit['status'], ['returned_to_seller', 'written_off'], true);
-            return [
-                'profit' => $closed ? round($refund - $cost - $unitCosts, 2) : null,
-                'complete' => $closed,
-                'unsold_cost' => $closed ? 0.0 : round($cost - $refund + $unitCosts, 2),
-            ];
-        }
-        $sold = array_filter($products, static fn(array $product) => $product['sold']);
-        $profit = round(array_sum(array_column($sold, 'profit')) - $unitCosts, 2);
-        $unsold = array_filter($products, static fn(array $product) => !$product['sold']);
+        $sum = static fn(array $rows, string ...$keys): float => (float)array_sum(array_map(
+            static fn(array $row): float => (float)array_sum(array_map(static fn(string $key): float => (float)($row[$key] ?? 0), $keys)), $rows));
+        $cost = (float)$unit['total_cost'] - (float)($unit['refund_amount'] ?? 0);
+        $closed = in_array($unit['status'], self::CLOSED, true);
+        $sold = array_filter($products, static fn(array $product): bool => $product['sold']);
+        $unsold = array_filter($products, static fn(array $product): bool => !$product['sold']);
+        $counts = $closed || $sold !== [];
+
+        $soldFor = $sum($sold, 'income');
+        $fees = $sum($sold, 'ebay_fees', 'label_fees');
+        $soldCost = $closed ? $cost : $sum($sold, 'allocated_cost');
+        $extra = $sum($closed ? $products : $sold, 'postage_cost', 'packaging', 'other_costs') + ($counts ? $unitCosts : 0.0);
+        $stock = $closed ? 0.0 : ($products === [] ? $cost : $sum($unsold, 'allocated_cost'))
+            + $sum($unsold, 'postage_cost', 'packaging', 'other_costs') + ($counts ? 0.0 : $unitCosts);
         return [
-            'profit' => $sold === [] ? null : $profit,
-            'complete' => $unsold === [],
-            'unsold_cost' => round(array_sum(array_map(static fn($product) => (float)$product['allocated_cost'], $unsold)), 2),
+            'profit' => $counts ? round($soldFor - $fees - $soldCost - $extra, 2) : null,
+            'complete' => $closed || ($sold !== [] && $unsold === []),
+            'unsold_cost' => round($stock, 2),
+            'sold_for' => round($soldFor, 2),
+            'fees' => round($fees, 2),
+            'sold_cost' => round($soldCost, 2),
+            'extra_costs' => round($extra, 2),
         ];
+    }
+
+    /**
+     * What eBay has paid out for the products sold, and what it has still to pay, after its fees.
+     *
+     * @return array{paid_out: float, owed: float}
+     */
+    public static function received(array $products, string $nowUtc): array
+    {
+        $result = ['paid_out' => 0.0, 'owed' => 0.0];
+        foreach ($products as $product) {
+            if ($product['sold']) {
+                $paid = $product['payout_at'] !== null && $product['payout_at'] <= $nowUtc;
+                $result[$paid ? 'paid_out' : 'owed'] += (float)$product['income'] - (float)$product['ebay_fees'] - (float)$product['label_fees'];
+            }
+        }
+        return array_map(static fn(float $amount): float => round($amount, 2), $result);
     }
 
     /** Days between two dates, or null when either is missing. */

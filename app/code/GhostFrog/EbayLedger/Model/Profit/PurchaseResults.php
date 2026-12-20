@@ -88,27 +88,12 @@ class PurchaseResults implements PurchaseResultsInterface
         $result['other_costs'] = $unitCosts;
         $result['profit'] = $unit['profit'];
         $result['stock'] = (float)$unit['unsold_cost'];
-        $sold = 0;
+        $result['sold_for'] = (float)$unit['sold_for'];
         foreach ($products as $product) {
-            $entered = (float)$product['postage_cost'] + (float)$product['packaging'] + (float)$product['other_costs'];
-            $result['other_costs'] += $entered;
-            if (!$product['sold']) {
-                $result['stock'] += $entered;
-                continue;
-            }
-            ++$sold;
-            $result['sold_for'] += (float)$product['income'];
-            $paid = $product['payout_at'] !== null && $product['payout_at'] <= $nowUtc;
-            $result[$paid ? 'paid_out' : 'owed'] += (float)$product['income'] - (float)$product['ebay_fees']
-                - (float)$product['label_fees'];
+            $result['other_costs'] += (float)$product['postage_cost'] + (float)$product['packaging'] + (float)$product['other_costs'];
         }
-        if ($products !== [] && $sold === 0 && $unit['profit'] === null) {
-            // Nothing has sold, so what was spent on the unit is still in it; the report counts it once one does.
-            $result['stock'] += $unitCosts;
-        }
-        foreach (['other_costs', 'sold_for', 'paid_out', 'owed', 'stock'] as $key) {
-            $result[$key] = round($result[$key], 2);
-        }
+        $result = Calculator::received($products, $nowUtc) + $result;
+        $result['other_costs'] = round($result['other_costs'], 2);
         return $result;
     }
 }

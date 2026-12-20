@@ -18,11 +18,11 @@ if ($line === null): ?>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="sale_line_id" value="<?= (int)$line['sale_line_id'] ?>">
         <p>
-            <label for="gf-link-product"><?= $escaper->escapeHtml(__('Which product sold?')) ?></label><br>
-            <select id="gf-link-product" name="ledger_product_id" class="admin__control-select">
-                <?php foreach ($block->getProducts() as $product): ?>
-                    <option value="<?= (int)$product['ledger_product_id'] ?>"><?= $escaper->escapeHtml(sprintf('%s – %s (%s), planned £%s',
-                        $product['sku'], $product['part_name'], $product['title'], number_format((float)$product['planned_price'], 2))) ?></option>
+            <?php $choices = $block->getChoices(); $suggested = $block->getSuggested($line, $choices); ?>
+            <label for="gf-link-item"><?= $escaper->escapeHtml(__('Which item sold?')) ?></label><br>
+            <select id="gf-link-item" name="item" class="admin__control-select">
+                <?php foreach ($choices as $choice): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($choice['value']) ?>" <?= $choice['value'] === $suggested ? 'selected' : '' ?>><?= $escaper->escapeHtml($choice['label']) ?></option>
                 <?php endforeach; ?>
             </select>
         </p>
@@ -34,6 +34,6 @@ if ($line === null): ?>
                 <button type="submit" name="do" value="ignore" class="action-secondary"><?= $escaper->escapeHtml(__('Ignore: Not a Ledger Item')) ?></button>
             <?php endif; ?>
         </p>
-        <p class="note"><?= $escaper->escapeHtml(__('Tip: put the SKU in the eBay listing\'s Custom label so future sales match by themselves.')) ?></p>
+        <p class="note"><?= $escaper->escapeHtml(__('Tip: an item you plan in Ledger gets a SKU. Put it in the eBay listing\'s Custom label and its sale matches by itself.')) ?></p>
     </form>
 <?php endif; ?>
