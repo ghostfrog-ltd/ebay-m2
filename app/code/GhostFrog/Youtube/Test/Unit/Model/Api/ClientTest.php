@@ -39,12 +39,14 @@ final class ClientTest extends TestCase
     public function testVideosAreReadAndTheKeyStaysOutOfTheUrl(): void
     {
         $videos = $this->client(200, ['items' => [[
-            'id' => 'abc', 'snippet' => ['title' => 'A title', 'publishedAt' => '2026-12-01T10:00:00Z'],
+            'id' => 'abc', 'snippet' => ['title' => 'A title', 'publishedAt' => '2026-12-01T10:00:00Z',
+                'channelId' => 'UC1', 'defaultLanguage' => 'fr', 'defaultAudioLanguage' => 'en-GB'],
             'contentDetails' => ['duration' => 'PT1M30S'], 'statistics' => ['viewCount' => '1200', 'likeCount' => '30'],
             'player' => ['embedWidth' => '607', 'embedHeight' => '1080'],
         ]]])->videos(['abc', 'gone']);
         self::assertSame(['abc'], array_keys($videos));
-        self::assertSame(['yt_video_id' => 'abc', 'title' => 'A title', 'published_at' => '2026-12-01 10:00:00',
+        self::assertSame(['yt_video_id' => 'abc', 'title' => 'A title', 'yt_channel_id' => 'UC1',
+            'language' => 'en-GB', 'published_at' => '2026-12-01 10:00:00',
             'duration_seconds' => 90, 'is_short' => 1, 'views' => 1200, 'likes' => 30, 'comments' => null], $videos['abc']);
         $request = $this->sent[0]['request'];
         self::assertStringNotContainsString('secret-key', (string)$request->getUri());
@@ -52,12 +54,22 @@ final class ClientTest extends TestCase
         self::assertSame([Quota::UNITS], $this->spent);
     }
 
-    public function testSearchUsesItsOwnQuotaAndReturnsEachChannelOnce(): void
+    public function testPopularSearchUsesItsOwnQuotaAndAsksForTheMostViewed(): void
     {
-        $ids = $this->client(200, ['items' => [['snippet' => ['channelId' => 'A']], ['snippet' => ['channelId' => 'A']],
-            ['snippet' => ['channelId' => 'B']]]])->search('gearbox', 90);
+        $ids = $this->client(200, ['items' => [['id' => ['videoId' => 'A']], ['id' => ['videoId' => 'A']],
+            ['id' => ['videoId' => 'B']]]])->popular('why|how', 28, 7);
         self::assertSame(['A', 'B'], $ids);
         self::assertSame([Quota::SEARCH], $this->spent);
+        parse_str($this->sent[0]['request']->getUri()->getQuery(), $query);
+        self::assertSame(['why|how', 'viewCount', 'medium', '28'],
+            [$query['q'], $query['order'], $query['videoDuration'], $query['videoCategoryId']]);
+        self::assertEqualsWithDelta(time() - 7 * 86400, strtotime($query['publishedAfter']), 5);
+    }
+
+    public function testAnAreaWithoutACategorySearchesThemAll(): void
+    {
+        $this->client(200, [])->popular('history', null, 30);
+        self::assertStringNotContainsString('videoCategoryId', $this->sent[0]['request']->getUri()->getQuery());
     }
 
     public function testQuotaErrorsAreTheirOwnKind(): void

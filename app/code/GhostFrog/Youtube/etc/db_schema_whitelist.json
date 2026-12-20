@@ -6,7 +6,8 @@
             "seed_queries": true,
             "brief": true,
             "active": true,
-            "created_at": true
+            "created_at": true,
+            "category_id": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -155,6 +156,29 @@
         },
         "constraint": {
             "PRIMARY": true
+        }
+    },
+    "ghostfrog_yt_popular": {
+        "column": {
+            "popular_id": true,
+            "yt_video_id": true,
+            "niche_id": true,
+            "title": true,
+            "yt_channel_id": true,
+            "channel_title": true,
+            "subscribers": true,
+            "duration_seconds": true,
+            "views": true,
+            "published_at": true,
+            "last_refreshed_at": true
+        },
+        "index": {
+            "GHOSTFROG_YT_POPULAR_YT_CHANNEL_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "GHOSTFROG_YT_POPULAR_YT_VIDEO_ID": true,
+            "GHOSTFROG_YT_POPULAR_NICHE_ID_GHOSTFROG_YT_NICHE_NICHE_ID": true
         }
     }
 }

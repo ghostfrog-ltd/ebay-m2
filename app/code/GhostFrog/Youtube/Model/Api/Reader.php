@@ -32,6 +32,8 @@ final class Reader
         return [
             'yt_video_id' => (string)($item['id'] ?? ''),
             'title' => mb_substr((string)($item['snippet']['title'] ?? ''), 0, 255),
+            'yt_channel_id' => (string)($item['snippet']['channelId'] ?? ''),
+            'language' => (string)($item['snippet']['defaultAudioLanguage'] ?? $item['snippet']['defaultLanguage'] ?? ''),
             'published_at' => self::time((string)($item['snippet']['publishedAt'] ?? '')),
             'duration_seconds' => $seconds,
             'is_short' => self::isShort($seconds, self::count($item['player'] ?? [], 'embedWidth'),

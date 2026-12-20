@@ -23,7 +23,7 @@ class Add extends Change
     {
         $nicheId = (int)$this->getRequest()->getParam('niche_id');
         if ($this->niches->get($nicheId) === null) {
-            throw new InvalidArgumentException('Choose a niche.');
+            throw new InvalidArgumentException('Choose an area.');
         }
         if (!$this->config->canCollect()) {
             throw new InvalidArgumentException('Add your YouTube API key in Configuration first.');

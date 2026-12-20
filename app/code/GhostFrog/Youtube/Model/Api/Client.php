@@ -10,7 +10,7 @@ use GuzzleHttp\Exception\GuzzleException;
 
 /**
  * The few YouTube Data API v3 calls we need, with an API key. Searching is scarce, so it is only for finding
- * channels; known channels are followed through their uploads playlist at one unit a call.
+ * popular videos; known channels are followed through their uploads playlist at one unit a call.
  */
 class Client
 {
@@ -82,14 +82,15 @@ class Client
         return $rows;
     }
 
-    /** @return string[] YouTube channel IDs behind the most viewed recent videos for a search. */
-    public function search(string $query, int $days): array
+    /** @return string[] YouTube IDs of the last few days' most viewed videos of 4 to 20 minutes, the most viewed first. */
+    public function popular(string $query, ?int $category, int $days): array
     {
         $data = $this->get('search', ['part' => 'snippet', 'type' => 'video', 'q' => $query, 'order' => 'viewCount',
-            'publishedAfter' => gmdate('Y-m-d\TH:i:s\Z', time() - $days * 86400), 'maxResults' => self::BATCH,
-            'relevanceLanguage' => 'en', 'regionCode' => $this->config->region()], Quota::SEARCH);
+            'publishedAfter' => gmdate('Y-m-d\TH:i:s\Z', time() - $days * 86400), 'videoDuration' => 'medium',
+            'maxResults' => self::BATCH, 'relevanceLanguage' => 'en', 'regionCode' => $this->config->region()]
+            + ($category === null ? [] : ['videoCategoryId' => $category]), Quota::SEARCH);
         return array_values(array_unique(array_filter(array_map(
-            static fn(array $item): string => (string)($item['snippet']['channelId'] ?? ''), $data['items'] ?? []))));
+            static fn(array $item): string => (string)($item['id']['videoId'] ?? ''), $data['items'] ?? []))));
     }
 
     private function channelRows(array $filter): array

@@ -60,11 +60,6 @@ class Config
         return preg_match('/^[A-Z]{2}$/', $region) ? $region : 'GB';
     }
 
-    public function searchesPerDay(): int
-    {
-        return $this->int('collect/searches_per_day', 0, 100);
-    }
-
     public function channelsPerNiche(): int
     {
         return $this->int('collect/channels_per_niche', 1, 1000);

@@ -15,7 +15,7 @@ They make one good long-form video a week plus a couple of Shorts, mostly on the
 diagrams, illustrated stills with camera moves, charts and captions, and a British narrator. No presenter, no live
 footage, no game footage or other people's clips.
 
-You get recent videos in one niche that did far better than usual for their channel ("outliers": times_usual is
+You get recent videos in one broad area that did far better than usual for their channel ("outliers": times_usual is
 views over that channel's median) and new ones climbing fast ("rising": views_per_hour over the first two days).
 An outlier from a small channel says the topic pulled people in, not the channel's name.
 
@@ -65,7 +65,7 @@ TXT;
             'channel_subscribers' => $video['subscribers'] === null ? null : (int)$video['subscribers'],
             'published' => substr((string)$video['published_at'], 0, 10),
         ];
-        return 'Niche: ' . $niche['name'] . "\n" . ($niche['brief'] === '' ? '' : 'About it: ' . $niche['brief'] . "\n")
+        return 'Area: ' . $niche['name'] . "\n" . ($niche['brief'] === '' ? '' : 'About it: ' . $niche['brief'] . "\n")
             . "Outliers of the last $days days, biggest first:\n"
             . json_encode(array_map($row, $outliers), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
             . "\n\nRising now:\n"

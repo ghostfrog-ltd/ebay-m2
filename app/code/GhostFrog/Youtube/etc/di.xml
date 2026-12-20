@@ -9,6 +9,17 @@
             </argument>
         </arguments>
     </type>
+    <!-- Here and not in adminhtml/di.xml: a list there replaces Magento's own, which breaks its grids. -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_youtube_popular_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\PopularCollection</item>
+                <item name="ghostfrog_youtube_outliers_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\OutlierCollection</item>
+                <item name="ghostfrog_youtube_rising_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\RisingCollection</item>
+                <item name="ghostfrog_youtube_channels_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\ChannelCollection</item>
+            </argument>
+        </arguments>
+    </type>
     <!-- Commands are built for every bin/magento call, so what they need is only built when one runs. -->
     <type name="GhostFrog\Youtube\Console\Command\Collect">
         <arguments>

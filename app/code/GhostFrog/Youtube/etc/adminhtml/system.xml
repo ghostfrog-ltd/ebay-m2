@@ -20,7 +20,7 @@
                 </field>
                 <field id="analytics_amendment" translate="label comment" type="select" sortOrder="30" showInDefault="1">
                     <label>Analytics Amendment Accepted</label>
-                    <comment><![CDATA[YouTube does not allow scores worked out from its data, or counts kept past 30 days, until you accept its <a href="https://developers.google.com/youtube/terms/derived-metrics-policy" target="_blank" rel="noopener">analytics amendment</a> for your project, through <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">this form</a> (choose Analytics &amp; Reporting). While this is No, counts are collected but there are no outliers, velocity or niche scores.]]></comment>
+                    <comment><![CDATA[YouTube does not allow scores worked out from its data, or counts kept past 30 days, until you accept its <a href="https://developers.google.com/youtube/terms/derived-metrics-policy" target="_blank" rel="noopener">analytics amendment</a> for your project, through <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">this form</a> (choose Analytics &amp; Reporting). While this is No, counts are collected but there are no outliers, views an hour or ideas.]]></comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="daily_units" translate="label comment" type="text" sortOrder="40" showInDefault="1">
@@ -30,7 +30,7 @@
                 </field>
                 <field id="daily_searches" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Most Searches a Day</label>
-                    <comment>YouTube gives 100, counted separately.</comment>
+                    <comment>YouTube gives 100, counted separately. Popular Now needs 12.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="region" translate="label comment" type="text" sortOrder="60" showInDefault="1">
@@ -40,23 +40,20 @@
                 </field>
             </group>
             <group id="collect" translate="label" sortOrder="20" showInDefault="1">
-                <label>Finding Channels</label>
-                <field id="searches_per_day" translate="label comment" type="text" sortOrder="10" showInDefault="1">
-                    <label>Discovery Searches a Day</label>
-                    <comment>Each niche's searches take turns until it is full. 0 stops looking.</comment>
-                    <validate>required-entry validate-digits</validate>
-                </field>
-                <field id="channels_per_niche" translate="label" type="text" sortOrder="20" showInDefault="1">
-                    <label>Channels per Niche</label>
+                <label>Popular Videos and Channels</label>
+                <field id="channels_per_niche" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Channels to Follow per Area</label>
+                    <comment>The channels behind popular videos. Once an area is full, ones with nothing popular for 30 days make way.</comment>
                     <validate>required-entry validate-digits validate-greater-than-zero</validate>
                 </field>
                 <field id="min_subscribers" translate="label comment" type="text" sortOrder="30" showInDefault="1">
-                    <label>Smallest Channel to Add</label>
+                    <label>Smallest Channel to Follow</label>
                     <comment>Subscribers. Channels you add by hand can be any size.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
-                <field id="max_subscribers" translate="label" type="text" sortOrder="40" showInDefault="1">
-                    <label>Biggest Channel to Add</label>
+                <field id="max_subscribers" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Biggest Channel</label>
+                    <comment>Subscribers. Bigger ones are left off Popular Now, as people may be watching the channel and not the topic.</comment>
                     <validate>required-entry validate-digits</validate>
                 </field>
                 <field id="keep_days" translate="label comment" type="text" sortOrder="50" showInDefault="1">
@@ -99,7 +96,7 @@
                 </field>
                 <field id="weekly_ideas" translate="label comment" type="select" sortOrder="40" showInDefault="1">
                     <label>Weekly Ideas</label>
-                    <comment>Every Monday at 6am UTC, one report per active niche.</comment>
+                    <comment>Every Monday at 6am UTC, one report per area.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="slack" translate="label" type="select" sortOrder="50" showInDefault="1">

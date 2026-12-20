@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="GhostFrog_Youtube::css/youtube.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="GhostFrog\Youtube\Block\Adminhtml\Notice" name="ghostfrog_youtube_notice">
+                <arguments>
+                    <argument name="no_scores" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+            <block class="GhostFrog\Youtube\Block\Adminhtml\PopularIntro" name="ghostfrog_youtube_popular_intro"/>
+            <uiComponent name="ghostfrog_youtube_popular"/>
+        </referenceContainer>
+    </body>
+</page>

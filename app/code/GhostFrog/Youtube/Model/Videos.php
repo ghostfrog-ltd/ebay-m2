@@ -16,7 +16,7 @@ class Videos
     {
     }
 
-    /** The niche's biggest outliers from channels of any size, small ones first at equal scores. */
+    /** The area's biggest outliers from channels of any size, small ones first at equal scores. */
     public function outliers(int $nicheId, int $limit): array
     {
         return $this->resource->getConnection()->fetchAll($this->select()->where('c.niche_id = ?', $nicheId)

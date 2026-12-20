@@ -92,7 +92,7 @@
                 <options class="GhostFrog\Youtube\Model\Source\Niches"/>
                 <filter>select</filter>
                 <dataType>select</dataType>
-                <label translate="true">Niche</label>
+                <label translate="true">Area</label>
             </settings>
         </column>
         <column name="subscribers" class="GhostFrog\Youtube\Ui\Component\Column\Number" sortOrder="30">

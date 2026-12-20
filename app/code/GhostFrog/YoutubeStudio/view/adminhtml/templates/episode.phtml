@@ -56,7 +56,7 @@ $reached = false;
                 <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
                 <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"><?= $e($episode['topic']) ?></textarea></label>
                 <label><?= $e(__('What ours does differently')) ?><textarea name="angle" class="admin__control-textarea" rows="7"><?= $e($episode['angle']) ?></textarea></label>
-                <label><?= $e(__('Niche')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
+                <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
                     <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
                 <label><?= $e(__('Format')) ?><select name="format" class="admin__control-select"><?php foreach (['long' => __('Long'), 'short' => __('Short')] as $value => $name): ?><option value="<?= $a($value) ?>"<?= $episode['format'] === $value ? ' selected' : '' ?>><?= $e($name) ?></option><?php endforeach; ?></select></label>
                 <label><?= $e(__('Look')) ?><select name="look" class="admin__control-select"><?php foreach (Episodes::LOOKS as $look => $name): ?><option value="<?= $a($look) ?>"<?= $episode['look'] === $look ? ' selected' : '' ?>><?= $e(__($name)) ?></option><?php endforeach; ?></select></label>

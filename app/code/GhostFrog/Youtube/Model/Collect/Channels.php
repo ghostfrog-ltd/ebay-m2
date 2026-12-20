@@ -16,7 +16,7 @@ class Channels
     {
     }
 
-    /** Adds a channel from its ID, @handle or link. Adding one we already have moves it to the niche and resumes it. */
+    /** Adds a channel from its ID, @handle or link. Adding one we already have moves it to the area and resumes it. */
     public function add(string $reference, int $nicheId): string
     {
         $kind = self::parse($reference);
@@ -88,6 +88,8 @@ class Channels
         $db = $this->resource->getConnection();
         if ($status === Tables::EXCLUDED || $status === Tables::GONE) {
             $db->delete($this->resource->getTableName(Tables::VIDEO), ['channel_id IN (?)' => $ids]);
+            $db->delete($this->resource->getTableName(Tables::POPULAR), ['yt_channel_id IN (?)' => $db->fetchCol(
+                $db->select()->from($this->table(), ['yt_channel_id'])->where('channel_id IN (?)', $ids))]);
         }
         return $db->update($this->table(), ['status' => $status]
             + ($status === Tables::GONE ? ['title' => null, 'subscribers' => null] : []), ['channel_id IN (?)' => $ids]);

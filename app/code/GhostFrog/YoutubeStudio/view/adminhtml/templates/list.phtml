@@ -14,7 +14,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
         <p class="gfy-lead"><?= $e(__('No episodes yet. Press "Make this episode" on one of the Ideas, or add your own below.')) ?></p>
     <?php else: ?>
         <table class="gfy-table">
-            <thead><tr><th><?= $e(__('Episode')) ?></th><th><?= $e(__('Step')) ?></th><th><?= $e(__('Niche')) ?></th>
+            <thead><tr><th><?= $e(__('Episode')) ?></th><th><?= $e(__('Step')) ?></th><th><?= $e(__('Area')) ?></th>
                 <th class="gfy-num"><?= $e(__('Views')) ?></th><th class="gfy-num"><?= $e(__('Average viewed')) ?></th>
                 <th class="gfy-num"><?= $e(__('Enjoyed')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
             <tbody>
@@ -56,7 +56,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
         <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255"/></label>
         <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"></textarea></label>
         <label><?= $e(__('What ours does differently')) ?><textarea name="angle" class="admin__control-textarea" rows="3"></textarea></label>
-        <label><?= $e(__('Niche')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
+        <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
             <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
         <label><?= $e(__('Format')) ?><select name="format" class="admin__control-select"><option value="long"><?= $e(__('Long')) ?></option><option value="short"><?= $e(__('Short')) ?></option></select></label>
         <label><?= $e(__('Look')) ?><select name="look" class="admin__control-select"><?php foreach (Episodes::LOOKS as $look => $name): ?><option value="<?= $escaper->escapeHtmlAttr($look) ?>"><?= $e(__($name)) ?></option><?php endforeach; ?></select></label>

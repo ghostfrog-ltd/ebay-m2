@@ -12,10 +12,9 @@
                 <region>GB</region>
             </api>
             <collect>
-                <searches_per_day>8</searches_per_day>
                 <channels_per_niche>40</channels_per_niche>
                 <min_subscribers>1000</min_subscribers>
-                <max_subscribers>1000000</max_subscribers>
+                <max_subscribers>100000</max_subscribers>
                 <keep_days>365</keep_days>
             </collect>
             <score>

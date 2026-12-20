@@ -8,7 +8,7 @@ use GhostFrog\Youtube\Model\Config;
 use GhostFrog\Youtube\Model\Ideas\Reports;
 use GhostFrog\Youtube\Model\Niches;
 
-/** Asks for each active niche's ideas once a week, once there are scores to base them on. */
+/** Asks for each active area's ideas once a week, once there are scores to base them on. */
 class WeeklyIdeas
 {
     public function __construct(

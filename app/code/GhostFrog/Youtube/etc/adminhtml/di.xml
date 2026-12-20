@@ -1,13 +1,10 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+    <type name="GhostFrog\Youtube\Model\ResourceModel\Grid\PopularCollection">
         <arguments>
-            <argument name="collections" xsi:type="array">
-                <item name="ghostfrog_youtube_outliers_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\OutlierCollection</item>
-                <item name="ghostfrog_youtube_rising_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\RisingCollection</item>
-                <item name="ghostfrog_youtube_channels_data_source" xsi:type="string">GhostFrog\Youtube\Model\ResourceModel\Grid\ChannelCollection</item>
-            </argument>
+            <argument name="mainTable" xsi:type="string">ghostfrog_yt_popular</argument>
+            <argument name="identifierName" xsi:type="string">popular_id</argument>
         </arguments>
     </type>
     <type name="GhostFrog\Youtube\Model\ResourceModel\Grid\VideoCollection">

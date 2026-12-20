@@ -7,6 +7,7 @@ namespace GhostFrog\Youtube\Model;
 use GhostFrog\Youtube\Model\Api\QuotaException;
 use GhostFrog\Youtube\Model\Collect\Channels;
 use GhostFrog\Youtube\Model\Collect\Discovery;
+use GhostFrog\Youtube\Model\Collect\Popular;
 use GhostFrog\Youtube\Model\Collect\Purge;
 use GhostFrog\Youtube\Model\Collect\Stats;
 use GhostFrog\Youtube\Model\Collect\Uploads;
@@ -25,6 +26,7 @@ class Collector
 
     public function __construct(
         private readonly Config $config,
+        private readonly Popular $popular,
         private readonly Discovery $discovery,
         private readonly Channels $channels,
         private readonly Uploads $uploads,
@@ -44,7 +46,7 @@ class Collector
 
     public function uploads(): ?string
     {
-        return $this->job('uploads', fn(): string => sprintf('%d new videos; ', $this->uploads->poll()) . $this->refresh());
+        return $this->job('uploads', fn(): string => $this->find() . $this->refresh());
     }
 
     public function daily(): ?string
@@ -58,8 +60,15 @@ class Collector
                 $this->lock->unlock(self::LOCK);
             }
         }
-        return $this->job('daily', fn(): string => sprintf('%d channels refreshed, %d found, %d new videos; ',
-            $this->channels->refresh(), $this->discovery->run(), $this->uploads->poll()) . $this->refresh());
+        return $this->job('daily', fn(): string => sprintf('%d channels refreshed, ', $this->channels->refresh())
+            . $this->find() . $this->refresh());
+    }
+
+    /** The popular searches are only due once a day. Trying more often catches up after a missed or busy day. */
+    private function find(): string
+    {
+        return sprintf('%d new popular videos, %d channels added, %d new videos; ', $this->popular->run(),
+            $this->discovery->run(), $this->uploads->poll());
     }
 
     private function refresh(): string

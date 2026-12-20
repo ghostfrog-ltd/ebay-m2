@@ -4,8 +4,8 @@
     <menu>
         <add id="GhostFrog_Youtube::youtube" title="YouTube" translate="title" module="GhostFrog_Youtube"
              sortOrder="80" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_Youtube::youtube"/>
-        <add id="GhostFrog_Youtube::niches" title="Niches" translate="title" module="GhostFrog_Youtube"
-             sortOrder="10" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/niches/index"
+        <add id="GhostFrog_Youtube::popular" title="Popular Now" translate="title" module="GhostFrog_Youtube"
+             sortOrder="10" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/popular/index"
              resource="GhostFrog_Youtube::data"/>
         <add id="GhostFrog_Youtube::outliers" title="Outliers" translate="title" module="GhostFrog_Youtube"
              sortOrder="20" parent="GhostFrog_Youtube::youtube" action="ghostfrog_youtube/outliers/index"

@@ -61,7 +61,7 @@ TXT;
             'Working title: ' . $episode['working_title'],
             'Topic: ' . ($episode['topic'] ?: 'as the title says'),
             'Our angle: ' . ($episode['angle'] ?: 'yours to choose'),
-            'Niche: ' . ($episode['niche'] ?? 'none') . (($episode['niche_brief'] ?? '') === '' ? '' : ' - ' . $episode['niche_brief']),
+            'Area: ' . ($episode['niche'] ?? 'none') . (($episode['niche_brief'] ?? '') === '' ? '' : ' - ' . $episode['niche_brief']),
             'Narrator: ' . $voice,
             $episode['format'] === Workflow::SHORT
                 ? "Format: a YouTube Short. About $words words, at most " . (int)round($words * 1.1) . '. Get to the point at once.'

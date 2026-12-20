@@ -21,12 +21,12 @@ class Generate extends Change
     {
         $nicheId = (int)$this->getRequest()->getParam('niche_id');
         if ($this->niches->get($nicheId) === null) {
-            throw new InvalidArgumentException('Choose a niche.');
+            throw new InvalidArgumentException('Choose an area.');
         }
         if ($this->reports->request($nicheId)) {
             $this->messageManager->addSuccessMessage(__('Claude has been asked. It takes a few minutes; refresh this page.'));
         } else {
-            $this->messageManager->addNoticeMessage(__('Ideas for that niche are already on their way.'));
+            $this->messageManager->addNoticeMessage(__('Ideas for that area are already on their way.'));
         }
         return [];
     }

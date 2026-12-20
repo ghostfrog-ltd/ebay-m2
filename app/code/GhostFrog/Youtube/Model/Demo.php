@@ -17,19 +17,15 @@ class Demo
     private const VIDEOS = 34;
     /** Word lists to make titles from: [things, what about them]. */
     private const TITLES = [
-        'How machines work' => [['Gearbox', 'Differential', 'Turbocharger', 'Motorcycle clutch', 'Carburettor', 'Desmo valve',
+        'Cars and bikes' => [['Gearbox', 'Differential', 'Turbocharger', 'Motorcycle clutch', 'Carburettor', 'Desmo valve',
             'Torque converter', 'Dampers', 'Crankshaft', 'Rotary engine'],
             ['seen from the inside', 'taken apart slowly', 'and the mistake people repeat', 'in ninety seconds',
                 'against the old design', 'when it fails at speed']],
-        'Retro FPS history & design' => [['Doom E1M1', 'Quake lighting', 'Half-Life tram ride', 'Shareware era',
+        'Gaming' => [['Doom E1M1', 'Quake lighting', 'Half-Life tram ride', 'Shareware era',
             'Build engine', 'Keycard doors', 'Shotgun feel', 'Secret rooms', 'Deathmatch maps', 'Monster placement'],
             ['as a lesson in design', 'and where it came from', 'against modern shooters', 'room by room',
                 'that nearly got cut', 'on a 486']],
-        'Creepy British tales' => [['Marsh lantern', 'Last train to Whitby', 'Lodger upstairs', 'Village clock',
-            'Moorland road', 'Lighthouse keeper', 'Canal boat', 'School caretaker', 'Chalk figure', 'Pub cellar'],
-            ['a tale for winter', 'told by the fire', 'and the door that opened', 'on the longest night',
-                'nobody believed', 'part of the village']],
-        'Tech teardown explainers' => [['Joystick drift', 'Console fan', 'Handheld battery', 'HDMI port', 'Disc drive',
+        'Science and tech' => [['Joystick drift', 'Console fan', 'Handheld battery', 'HDMI port', 'Disc drive',
             'Phone screen', 'Controller trigger', 'Laptop hinge', 'Charging chip', 'Thermal paste'],
             ['under the microscope', 'and why it fails', 'fixed for a fiver', 'opened up', 'compared across models',
                 'the cheap way and the right way']],

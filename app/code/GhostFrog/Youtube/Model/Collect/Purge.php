@@ -29,6 +29,8 @@ class Purge
         $stale = gmdate('Y-m-d H:i:s', time() - self::STALE_DAYS * 86400);
         $done = $db->delete($this->resource->getTableName(Tables::VIDEO), [
             'COALESCE(last_refreshed_at, created_at) < ?' => $stale, "channel_id IN ($real)"]);
+        $done += $db->delete($this->resource->getTableName(Tables::POPULAR), [$db->quoteInto('last_refreshed_at < ?', $stale)
+            . $db->quoteInto(' OR published_at < ?', gmdate('Y-m-d H:i:s', time() - Popular::DAYS * 86400))]);
         $done += $db->update($channels, ['title' => null, 'subscribers' => null], [
             'last_checked_at < ?' => $stale, 'source <> ?' => Tables::DEMO,
             '(title IS NOT NULL OR subscribers IS NOT NULL)']);

@@ -36,7 +36,7 @@ class Reports
     ) {
     }
 
-    /** @return bool False when one is already waiting for this niche. */
+    /** @return bool False when one is already waiting for this area. */
     public function request(int $nicheId): bool
     {
         $db = $this->resource->getConnection();

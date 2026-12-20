@@ -8,7 +8,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 <div class="gfy">
     <form method="post" class="gfy-inline" action="<?= $escaper->escapeUrl($block->getUrl('*/*/generate')) ?>">
         <?= $block->getBlockHtml('formkey') ?>
-        <label><?= $e(__('Niche')) ?>
+        <label><?= $e(__('Area')) ?>
             <select name="niche_id" class="admin__control-select">
                 <?php foreach ($block->niches() as $niche): ?>
                     <option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option>

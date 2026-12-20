@@ -7,17 +7,15 @@ namespace GhostFrog\Youtube\Model\Collect;
 use GhostFrog\Youtube\Model\Api\Client;
 use GhostFrog\Youtube\Model\Config;
 use GhostFrog\Youtube\Model\Niches;
-use GhostFrog\Youtube\Model\Status;
 use GhostFrog\Youtube\Model\Tables;
 use Magento\Framework\App\ResourceConnection;
 
 /**
- * Finds channels to follow: searches each niche's phrases for the most viewed recent videos and keeps the channels
- * behind them, smaller ones first, until the niche is full. A few searches a day, the longest unused phrase first.
+ * Follows the channels behind the popular videos, so their other videos can show what is usual for them. Each area
+ * has a set number of places. When it is full, channels with nothing popular lately make way for new ones.
  */
 class Discovery
 {
-    private const LAST_USED = 'discovery_queries';
     /** A channel needs a back catalogue before its usual views mean anything. */
     private const MIN_VIDEOS = 10;
 
@@ -26,33 +24,22 @@ class Discovery
         private readonly Client $client,
         private readonly Channels $channels,
         private readonly Niches $niches,
-        private readonly Config $config,
-        private readonly Status $status
+        private readonly Config $config
     ) {
     }
 
     /** @return int Channels added. */
-    public function run(?int $searches = null): int
+    public function run(): int
     {
-        $left = $searches ?? $this->config->searchesPerDay();
-        $used = $this->status->get(self::LAST_USED);
         $added = 0;
-        foreach (self::order($this->openNiches(), $used) as [$nicheId, $query]) {
-            if ($left-- <= 0) {
-                break;
-            }
+        foreach (array_keys($this->niches->all(true)) as $nicheId) {
+            $ids = $this->newcomers($nicheId);
+            $found = $ids === [] ? [] : self::suitable($this->client->channels($ids));
             $room = $this->room($nicheId);
-            if ($room <= 0) {
-                $left++;
-                continue;
+            if (count($found) > $room) {
+                $room += $this->makeWay($nicheId, count($found) - $room);
             }
-            $found = $this->client->search($query, $this->config->windowDays());
-            $used[$nicheId . ':' . $query] = time();
-            $this->status->set(self::LAST_USED, $used);
-            $new = array_values(array_diff($found, $this->known($found)));
-            $rows = $new === [] ? [] : $this->client->channels($new);
-            foreach (array_slice(self::suitable($rows, $this->config->minSubscribers(),
-                $this->config->maxSubscribers()), 0, $room) as $channel) {
+            foreach (array_slice($found, 0, max(0, $room)) as $channel) {
                 $this->channels->store($channel, $nicheId, Tables::DISCOVERED);
                 $added++;
             }
@@ -60,40 +47,24 @@ class Discovery
         return $added;
     }
 
-    /**
-     * Every niche's phrases, longest unused first, taking the niches in turn.
-     *
-     * @param array<int, string[]> $queries Niche ID => phrases.
-     * @param array<string, int> $used "niche:phrase" => last used time.
-     * @return list<array{0: int, 1: string}>
-     */
-    public static function order(array $queries, array $used): array
+    /** Channels with enough videos, smallest first. */
+    public static function suitable(array $channels): array
     {
-        $rows = [];
-        foreach ($queries as $nicheId => $phrases) {
-            usort($phrases, static fn($a, $b) => ($used["$nicheId:$a"] ?? 0) <=> ($used["$nicheId:$b"] ?? 0));
-            foreach ($phrases as $turn => $phrase) {
-                $rows[] = [$turn, $used["$nicheId:$phrase"] ?? 0, $nicheId, $phrase];
-            }
-        }
-        usort($rows, static fn($a, $b) => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
-        return array_map(static fn(array $row): array => [$row[2], $row[3]], $rows);
-    }
-
-    /** Channels of a useful size with enough videos, smallest first. Hidden subscriber counts are left out. */
-    public static function suitable(array $channels, int $min, int $max): array
-    {
-        $channels = array_filter($channels, static fn(array $c): bool => $c['subscribers'] !== null
-            && $c['subscribers'] >= $min && $c['subscribers'] <= $max && $c['videos'] >= self::MIN_VIDEOS
+        $channels = array_filter($channels, static fn(array $c): bool => $c['videos'] >= self::MIN_VIDEOS
             && $c['uploads_playlist_id'] !== null);
         usort($channels, static fn($a, $b) => $a['subscribers'] <=> $b['subscribers']);
         return $channels;
     }
 
-    /** @return array<int, string[]> */
-    private function openNiches(): array
+    /** @return string[] YouTube IDs of channels with popular videos that we do not know yet, the most watched first. */
+    private function newcomers(int $nicheId): array
     {
-        return array_filter(array_map(static fn(array $niche): array => $niche['queries'], $this->niches->all(true)));
+        $db = $this->resource->getConnection();
+        return $db->fetchCol($db->select()->from(['p' => $this->resource->getTableName(Tables::POPULAR)], ['yt_channel_id'])
+            ->joinLeft(['c' => $this->resource->getTableName(Tables::CHANNEL)], 'c.yt_channel_id = p.yt_channel_id', [])
+            ->where('p.niche_id = ?', $nicheId)->where('c.channel_id IS NULL')
+            ->where('p.subscribers >= ?', $this->config->minSubscribers())
+            ->group('p.yt_channel_id')->order('MAX(p.views) DESC')->limit(Client::BATCH));
     }
 
     private function room(int $nicheId): int
@@ -104,13 +75,17 @@ class Discovery
             ->where('source <> ?', Tables::DEMO)->where('status IN (?)', [Tables::ACTIVE, Tables::PAUSED]));
     }
 
-    private function known(array $ids): array
+    /** Lets go of channels found here, longest followed first. Ones added by hand or paused stay. @return int How many went. */
+    private function makeWay(int $nicheId, int $wanted): int
     {
-        if ($ids === []) {
-            return [];
-        }
         $db = $this->resource->getConnection();
-        return $db->fetchCol($db->select()->from($this->resource->getTableName(Tables::CHANNEL), ['yt_channel_id'])
-            ->where('yt_channel_id IN (?)', $ids));
+        $channels = $this->resource->getTableName(Tables::CHANNEL);
+        $ids = $db->fetchCol($db->select()->from(['c' => $channels], ['channel_id'])
+            ->joinLeft(['p' => $this->resource->getTableName(Tables::POPULAR)], 'p.yt_channel_id = c.yt_channel_id', [])
+            ->where('p.popular_id IS NULL')->where('c.niche_id = ?', $nicheId)
+            ->where('c.source = ?', Tables::DISCOVERED)->where('c.status = ?', Tables::ACTIVE)
+            ->where('c.created_at < ?', gmdate('Y-m-d H:i:s', time() - Popular::DAYS * 86400))
+            ->order('c.created_at ASC')->limit($wanted));
+        return $ids === [] ? 0 : $db->delete($channels, ['channel_id IN (?)' => $ids]);
     }
 }

@@ -7,7 +7,7 @@
     <label><?= $escaper->escapeHtml(__('Add a channel')) ?>
         <input type="text" name="channel" class="admin__control-text" required
                placeholder="<?= $escaper->escapeHtmlAttr(__('@handle or channel link')) ?>"/></label>
-    <label><?= $escaper->escapeHtml(__('Niche')) ?>
+    <label><?= $escaper->escapeHtml(__('Area')) ?>
         <select name="niche_id" class="admin__control-select">
             <?php foreach ($block->niches() as $niche): ?>
                 <option value="<?= (int)$niche['niche_id'] ?>"><?= $escaper->escapeHtml($niche['name']) ?></option>

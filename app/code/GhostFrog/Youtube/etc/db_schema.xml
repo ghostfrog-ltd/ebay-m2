@@ -2,12 +2,13 @@
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
     <!-- Times are UTC. Titles, names and counts come from the YouTube API and are refreshed or deleted within 30 days. -->
-    <table name="ghostfrog_yt_niche" resource="default" engine="innodb" comment="YouTube niches being compared">
+    <table name="ghostfrog_yt_niche" resource="default" engine="innodb" comment="YouTube areas watched for popular videos">
         <column xsi:type="int" name="niche_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
         <column xsi:type="varchar" name="name" nullable="false" length="128" comment="Name"/>
-        <column xsi:type="text" name="seed_queries" nullable="true" comment="Discovery searches, JSON list"/>
-        <column xsi:type="text" name="brief" nullable="true" comment="What the niche is about, told to Claude"/>
-        <column xsi:type="smallint" name="active" unsigned="true" nullable="false" default="1" comment="Collected and compared"/>
+        <column xsi:type="smallint" name="category_id" unsigned="true" nullable="true" comment="YouTube video category searched, null for any"/>
+        <column xsi:type="text" name="seed_queries" nullable="true" comment="Searches, JSON list"/>
+        <column xsi:type="text" name="brief" nullable="true" comment="What the area is about, told to Claude"/>
+        <column xsi:type="smallint" name="active" unsigned="true" nullable="false" default="1" comment="Searched"/>
         <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="niche_id"/>
@@ -40,6 +41,31 @@
         <index referenceId="GHOSTFROG_YT_CHANNEL_NICHE_ID_STATUS" indexType="btree">
             <column name="niche_id"/>
             <column name="status"/>
+        </index>
+    </table>
+
+    <table name="ghostfrog_yt_popular" resource="default" engine="innodb" comment="YouTube videos popular now">
+        <column xsi:type="int" name="popular_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="yt_video_id" nullable="false" length="32" comment="YouTube video ID"/>
+        <column xsi:type="int" name="niche_id" unsigned="true" nullable="false" comment="Area that found it"/>
+        <column xsi:type="varchar" name="title" nullable="false" length="255" comment="Title"/>
+        <column xsi:type="varchar" name="yt_channel_id" nullable="false" length="64" comment="YouTube channel ID"/>
+        <column xsi:type="varchar" name="channel_title" nullable="false" length="255" comment="Channel name"/>
+        <column xsi:type="bigint" name="subscribers" unsigned="true" nullable="true" comment="Subscribers, null when hidden"/>
+        <column xsi:type="int" name="duration_seconds" unsigned="true" nullable="true" comment="Length in seconds"/>
+        <column xsi:type="bigint" name="views" unsigned="true" nullable="true" comment="Latest views"/>
+        <column xsi:type="datetime" name="published_at" nullable="false" on_update="false" comment="Published at"/>
+        <column xsi:type="datetime" name="last_refreshed_at" nullable="false" on_update="false" comment="Details and counts last refreshed"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="popular_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="GHOSTFROG_YT_POPULAR_YT_VIDEO_ID">
+            <column name="yt_video_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_POPULAR_NICHE_ID_NICHE" table="ghostfrog_yt_popular"
+                    column="niche_id" referenceTable="ghostfrog_yt_niche" referenceColumn="niche_id" onDelete="CASCADE"/>
+        <index referenceId="GHOSTFROG_YT_POPULAR_YT_CHANNEL_ID" indexType="btree">
+            <column name="yt_channel_id"/>
         </index>
     </table>
 

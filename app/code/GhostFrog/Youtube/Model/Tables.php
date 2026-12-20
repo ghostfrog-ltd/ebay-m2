@@ -13,6 +13,7 @@ final class Tables
     public const SNAPSHOT = 'ghostfrog_yt_video_snapshot';
     public const BASELINE = 'ghostfrog_yt_channel_baseline';
     public const SCORE = 'ghostfrog_yt_score';
+    public const POPULAR = 'ghostfrog_yt_popular';
     public const IDEA_REPORT = 'ghostfrog_yt_idea_report';
 
     public const SEED = 'seed';
