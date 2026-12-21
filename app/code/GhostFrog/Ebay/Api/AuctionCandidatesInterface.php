@@ -43,7 +43,8 @@ interface AuctionCandidatesInterface
     /**
      * Every live Buy It Now listing with a known model key that search or a price check saw at or after $sinceUtc,
      * for Shadow to assess at its asking price (price_current). Graded and flagged as allEndingBetween(); rows as
-     * allEndingBetween(), plus sale_type ('bin') and is_accessory. end_time is null for Good 'Til Cancelled listings.
+     * allEndingBetween(), plus sale_type ('bin'), is_accessory and best_offer (the seller takes offers). end_time is
+     * null for Good 'Til Cancelled listings.
      *
      * @return array<int, array<string, mixed>> Keyed by listing ID.
      */

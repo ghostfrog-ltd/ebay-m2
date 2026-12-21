@@ -20,6 +20,7 @@
                 <slack_enabled>1</slack_enabled>
                 <text_enabled>0</text_enabled>
                 <text_helper_url>http://host.docker.internal:47810/</text_helper_url>
+                <offer_percent>10</offer_percent>
                 <hourly_enabled>1</hourly_enabled>
                 <recipients></recipients>
             </messages>

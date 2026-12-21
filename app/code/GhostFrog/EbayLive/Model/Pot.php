@@ -36,6 +36,8 @@ class Pot
             'bid_status', 'bid_price_share', 'bid_checked_at',
             'evidence_costs' => new Expression("JSON_EXTRACT(evidence, '$.costs')"),
             'bids_count' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.listing.bids_count'))"),
+            // "true" when the seller takes offers; null on picks from before this was recorded.
+            'best_offer' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.listing.best_offer'))"),
             'repair_cost' => new Expression("JSON_UNQUOTE(JSON_EXTRACT(evidence, '$.costs.repair_cost'))"),
         ])->where('outcome = ?', Picks::PICKED)->order('pick_id ASC'));
         if ($picks === []) {

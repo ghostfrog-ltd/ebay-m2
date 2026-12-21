@@ -89,6 +89,12 @@ class Settings
         return $this->flag('messages/text_enabled');
     }
 
+    /** How far under the asking price the offer suggested on a Buy It Now pick is, in percent. 0 suggests none. */
+    public function offerPercent(): float
+    {
+        return max(0.0, min(90.0, (float)$this->value('messages/offer_percent')));
+    }
+
     /** Where the Mac's text helper listens, as the site's container reaches it. */
     public function textHelperUrl(): string
     {

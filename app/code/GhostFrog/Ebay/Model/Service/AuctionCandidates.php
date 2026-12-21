@@ -124,6 +124,7 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                     'listing_id' => $id,
                     'sale_type' => (string)$listing['sale_type'],
                     'is_accessory' => (bool)($listing['is_accessory'] ?? false),
+                    'best_offer' => (bool)($listing['best_offer'] ?? false),
                     'external_id' => (string)$listing['external_id'],
                     'title' => (string)$listing['title'],
                     'url' => $listing['url'],
