@@ -14,14 +14,14 @@
             <list>
                 <enabled>1</enabled>
                 <window_minutes>1440</window_minutes>
-                <min_profit>10</min_profit>
+                <min_profit>20</min_profit>
                 <min_roi_percent>10</min_roi_percent>
             </list>
             <capital>
                 <default_capital>150</default_capital>
                 <max_item_percent>80</max_item_percent>
                 <max_category_percent>100</max_category_percent>
-                <min_cautious_profit>10</min_cautious_profit>
+                <min_cautious_profit>20</min_cautious_profit>
                 <min_roi_percent>10</min_roi_percent>
             </capital>
             <evidence>
