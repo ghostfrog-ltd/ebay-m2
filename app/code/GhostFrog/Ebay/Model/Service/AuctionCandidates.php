@@ -10,9 +10,11 @@ use GhostFrog\Ebay\Model\Comps\Listings;
 use GhostFrog\Ebay\Model\Comps\Pricing;
 use GhostFrog\Ebay\Model\Comps\Valuation;
 use GhostFrog\Ebay\Model\Condition\Stage;
+use GhostFrog\Ebay\Model\Enrichment\Queue;
 use GhostFrog\Ebay\Model\Opportunities\Rows;
 use GhostFrog\Ebay\Model\ResourceModel\Listing;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Sql\Expression;
 
 /**
  * Live auctions, from the Opportunities index or (for Shadow's own list) all of them, revalued with core's own Valuation and Pricing so the numbers
@@ -82,7 +84,10 @@ final class AuctionCandidates implements AuctionCandidatesInterface
         $db = $this->resource->getConnection();
 
         $extra = [];
-        $select = $db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)], ['id', 'bids_count'])
+        // When the item details (with the seller's description) were fetched and every condition check had read them.
+        $detailsAt = new Expression("JSON_UNQUOTE(JSON_EXTRACT(a.raw_attrs, '$." . Queue::COMPLETED_KEY . "'))");
+        $select = $db->select()->from(['a' => $this->resource->getTableName(Listing::TABLE)],
+            ['id', 'bids_count', 'details_at' => $detailsAt])
             ->where('a.id IN (?)', $ids);
         foreach (Stage::cases() as $stage) {
             $table = $this->resource->getTableName($stage->assessmentTable());
@@ -155,6 +160,7 @@ final class AuctionCandidates implements AuctionCandidatesInterface
                     'visual_review' => isset($listing['visual_review']) ? (bool)$listing['visual_review'] : null,
                     // What would have kept the listing out of core's comparable groups, for Claude to check.
                     'core_flags' => $flags,
+                    'details_at' => ($extra[$id]['details_at'] ?? null) ?: null,
                 ];
             }
         }

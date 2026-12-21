@@ -56,6 +56,8 @@ class Decisions
     public const NOT_THE_ITEM = 'not_the_item';
     /** Reason for a pick left for a later run because Claude's daily limit was reached. */
     public const CLAUDE_LIMIT = 'claude_limit';
+    /** Reason for a listing whose description core has not yet fetched and checked; a later run looks again. */
+    public const DETAILS_PENDING = 'details_pending';
 
     private array $salesCache = [];
 
@@ -281,7 +283,9 @@ class Decisions
         $selected = Selector::selectAgreed($passing, $free, $capital, $snapshot['capital/max_item_percent'],
             $snapshot['capital/max_category_percent'], $committed,
             function ($id) use (&$evaluated, &$reviews, &$questionsLeft, $potId, $listings, $snapshot, $now): array {
-                $earlier = $this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key']);
+                // An answer given before core had the seller's description does not stand: Claude never saw it.
+                $earlier = $this->reviewer->earlierAnswer($potId, (int)$id, (string)$listings[$id]['model_key'],
+                    self::detailsSince($listings[$id]));
                 if ($earlier === null) {
                     if ($questionsLeft <= 0) {
                         return ['agree' => false, 'reserve' => (float)$evaluated[$id]['reserve'],
@@ -355,6 +359,11 @@ class Decisions
             return $this->value($listing, $settings, $capital, $now, $evaluation, $saleGrade, $repairCost,
                 $repairDays);
         }
+        // Nothing is bought, and Claude is not asked, until core has the seller's description and has checked it:
+        // a title and photos can look fine while the description admits a fault or a repair.
+        if (self::detailsPending($listing)) {
+            return $skip(self::DETAILS_PENDING);
+        }
         if ($evaluation['price_age_hours'] > $settings['evidence/max_price_age_hours']) {
             return $skip('stale_price');
         }
@@ -381,6 +390,19 @@ class Decisions
     {
         $end = strtotime($endTime . ' UTC');
         return $reason === 'stale_price' && $end !== false && $end - $now > self::PRICE_CHECK_GRACE_SECONDS;
+    }
+
+    /** Whether core has yet to fetch the listing's details, with the seller's description, and check them. */
+    public static function detailsPending(array $listing): bool
+    {
+        return self::detailsSince($listing) === null;
+    }
+
+    /** When core had the listing's description and had checked it, as Y-m-d H:i:s UTC, or null when not yet. */
+    public static function detailsSince(array $listing): ?string
+    {
+        $at = strtotime((string)($listing['details_at'] ?? ''));
+        return $at === false ? null : gmdate('Y-m-d H:i:s', $at);
     }
 
     /**

@@ -151,6 +151,8 @@ class DecisionView extends Template
                 . 'to trust a resale price.', $decision['comp_count'], $grade, $settings['evidence/min_comparables'] ?? 0),
             'faulty_excluded' => 'Core graded it as faulty (grade F). Shadow does not trade faulty items in this build.',
             'extraction_pending' => 'Qwen had not yet read the description, so Shadow waited.',
+            'details_pending' => 'Core had not yet fetched the seller\'s description and checked it, so Shadow '
+                . 'waited for a later run.',
             'extracted_risk' => 'Qwen found problems in the description: '
                 . self::risks($evidence['extraction']['fields'] ?? []) . '.',
             'review_needed' => 'The description check was unclear or unsure, so it needs a human look.',

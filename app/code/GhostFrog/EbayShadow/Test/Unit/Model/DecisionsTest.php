@@ -40,6 +40,20 @@ final class DecisionsTest extends TestCase
         self::assertFalse(Decisions::needsReview(['text_review' => 1, 'visual_review' => 1], true));
     }
 
+    public function testWaitsUntilCoreHasTheDescription(): void
+    {
+        self::assertTrue(Decisions::detailsPending([]));
+        self::assertTrue(Decisions::detailsPending(['details_at' => null]));
+        self::assertTrue(Decisions::detailsPending(['details_at' => '']));
+        self::assertFalse(Decisions::detailsPending(['details_at' => '2026-12-21T13:13:07Z']));
+    }
+
+    public function testClaudeAnswersCountFromWhenTheDescriptionWasChecked(): void
+    {
+        self::assertSame('2026-12-21 13:13:07', Decisions::detailsSince(['details_at' => '2026-12-21T13:13:07Z']));
+        self::assertNull(Decisions::detailsSince(['details_at' => null]));
+    }
+
     public function testFirstStalePriceWaitsForTheLastHourCheck(): void
     {
         $now = strtotime('2026-12-11 20:10:02 UTC');

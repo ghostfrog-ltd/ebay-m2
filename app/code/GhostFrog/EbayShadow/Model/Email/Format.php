@@ -31,6 +31,7 @@ class Format
         'extracted_risk' => 'risk in the description',
         'item_cap' => 'too big for the pot',
         'extraction_pending' => 'still reading the listing',
+        'details_pending' => 'waiting for the description',
         'no_cash' => 'no cash left',
         'no_slot' => 'already bidding on enough',
         'claude_skip' => 'Claude said skip',

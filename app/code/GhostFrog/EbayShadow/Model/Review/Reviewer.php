@@ -200,15 +200,22 @@ class Reviewer
      * Claude's earlier answer about a listing, so it is asked once however often, and by however many Shadows, the
      * listing is evaluated. This pot's own answer comes first. Only a real answer to the same question counts;
      * after a failure the next run asks again.
+     *
+     * @param string|null $notBefore Y-m-d H:i:s UTC: only an answer given then or later counts, such as one given
+     *     once core had the seller's description.
      */
-    public function earlierAnswer(int $potId, int $listingId, string $modelKey): ?array
+    public function earlierAnswer(int $potId, int $listingId, string $modelKey, ?string $notBefore = null): ?array
     {
         $db = $this->resource->getConnection();
-        $row = $db->fetchRow($db->select()->from($this->resource->getTableName(self::TABLE))
+        $select = $db->select()->from($this->resource->getTableName(self::TABLE))
             ->where('listing_id = ?', $listingId)
             ->where('prompt_version IN (?)', Prompt::reusable(Prompt::needsDock(['model_key' => $modelKey])))
             ->where('status = ?', self::OK)
-            ->order([new Expression('pot_id = ' . $potId . ' DESC'), 'review_id DESC'])->limit(1));
+            ->order([new Expression('pot_id = ' . $potId . ' DESC'), 'review_id DESC'])->limit(1);
+        if ($notBefore !== null) {
+            $select->where('reviewed_at >= ?', $notBefore);
+        }
+        $row = $db->fetchRow($select);
         return $row ?: null;
     }
 

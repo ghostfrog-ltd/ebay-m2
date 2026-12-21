@@ -15,6 +15,7 @@ class Codes implements OptionSourceInterface
             'bought', 'no_cash', 'below_profit', 'below_roi', 'low_confidence', 'few_comparables', 'category_cap',
             'item_cap', 'stale_price', 'already_held', 'review_needed', 'extraction_pending', 'extracted_risk',
             'faulty_excluded', 'category_disabled', 'claude_skip', 'claude_price', 'claude_no_answer', 'claude_not_fixable', 'claude_limit', 'not_the_item',
+            'details_pending',
         ],
         'stage' => [
             'bidding', 'lost', 'void', 'inbound', 'received', 'listed', 'outbound', 'paid_out', 'banked', 'written_off',
@@ -23,7 +24,7 @@ class Codes implements OptionSourceInterface
         'grade' => ['A', 'B', 'C', 'F'],
         // What stops shadow bidding on a Shadow List item now; "ready" when nothing does.
         'blocker' => [
-            'ready', 'awaiting_price_check', 'stale_price', 'low_confidence', 'review_needed', 'extraction_pending', 'extracted_risk',
+            'ready', 'details_pending', 'awaiting_price_check', 'stale_price', 'low_confidence', 'review_needed', 'extraction_pending', 'extracted_risk',
             'below_profit', 'below_roi', 'item_cap', 'few_comparables',
         ],
     ];
