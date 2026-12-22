@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="GhostFrog_Suppliers::suppliers" title="Suppliers" translate="title" module="GhostFrog_Suppliers"
+             sortOrder="55" parent="GhostFrog_Ebay::ghostfrog" resource="GhostFrog_Suppliers::suppliers"/>
+        <add id="GhostFrog_Suppliers::list" title="All Suppliers" translate="title" module="GhostFrog_Suppliers"
+             sortOrder="10" parent="GhostFrog_Suppliers::suppliers" action="ghostfrog_suppliers/supplier/index"
+             resource="GhostFrog_Suppliers::suppliers"/>
+    </menu>
+</config>

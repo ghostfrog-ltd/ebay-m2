@@ -1,0 +1,138 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">ghostfrog_suppliers_form.ghostfrog_suppliers_form_data_source</item>
+        </item>
+        <item name="label" xsi:type="string" translate="true">Supplier</item>
+        <item name="template" xsi:type="string">templates/form/collapsible</item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="back" class="GhostFrog\Suppliers\Block\Adminhtml\Supplier\BackButton"/>
+            <button name="save" class="GhostFrog\Suppliers\Block\Adminhtml\Supplier\SaveButton"/>
+        </buttons>
+        <namespace>ghostfrog_suppliers_form</namespace>
+        <dataScope>data</dataScope>
+        <deps>
+            <dep>ghostfrog_suppliers_form.ghostfrog_suppliers_form_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="ghostfrog_suppliers_form_data_source">
+        <argument name="data" xsi:type="array">
+            <item name="js_config" xsi:type="array">
+                <item name="component" xsi:type="string">Magento_Ui/js/form/provider</item>
+            </item>
+        </argument>
+        <settings>
+            <submitUrl path="ghostfrog_suppliers/supplier/save"/>
+        </settings>
+        <aclResource>GhostFrog_Suppliers::suppliers</aclResource>
+        <dataProvider class="GhostFrog\Suppliers\Model\Supplier\DataProvider" name="ghostfrog_suppliers_form_data_source">
+            <settings>
+                <requestFieldName>supplier_id</requestFieldName>
+                <primaryFieldName>supplier_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <fieldset name="general">
+        <settings>
+            <label translate="true">Supplier</label>
+        </settings>
+        <field name="supplier_id" formElement="input">
+            <settings>
+                <dataType>text</dataType>
+                <visible>false</visible>
+                <dataScope>supplier_id</dataScope>
+            </settings>
+        </field>
+        <field name="name" formElement="input" sortOrder="10">
+            <settings>
+                <validation><rule name="required-entry" xsi:type="boolean">true</rule></validation>
+                <dataType>text</dataType>
+                <label translate="true">Name</label>
+                <dataScope>name</dataScope>
+            </settings>
+        </field>
+        <field name="website" formElement="input" sortOrder="20">
+            <settings>
+                <validation><rule name="validate-url" xsi:type="boolean">true</rule></validation>
+                <dataType>text</dataType>
+                <label translate="true">Website</label>
+                <notice translate="true">In full, starting with https://</notice>
+                <dataScope>website</dataScope>
+            </settings>
+        </field>
+        <field name="type" formElement="select" sortOrder="30">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Type</label>
+                <dataScope>type</dataScope>
+            </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="GhostFrog\Suppliers\Model\Supplier\Type"/>
+                    </settings>
+                </select>
+            </formElements>
+        </field>
+        <field name="status" formElement="select" sortOrder="40">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Status</label>
+                <dataScope>status</dataScope>
+            </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="GhostFrog\Suppliers\Model\Supplier\Status"/>
+                    </settings>
+                </select>
+            </formElements>
+        </field>
+        <field name="stock" formElement="input" sortOrder="50">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">What They Sell</label>
+                <dataScope>stock</dataScope>
+            </settings>
+        </field>
+        <field name="location" formElement="input" sortOrder="60">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Location</label>
+                <dataScope>location</dataScope>
+            </settings>
+        </field>
+        <field name="minimum_order" formElement="input" sortOrder="70">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Minimum Order</label>
+                <dataScope>minimum_order</dataScope>
+            </settings>
+        </field>
+        <field name="delivery" formElement="input" sortOrder="80">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Delivery</label>
+                <dataScope>delivery</dataScope>
+            </settings>
+        </field>
+        <field name="contact" formElement="input" sortOrder="90">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Contact</label>
+                <dataScope>contact</dataScope>
+            </settings>
+        </field>
+        <field name="notes" formElement="textarea" sortOrder="100">
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Notes</label>
+                <dataScope>notes</dataScope>
+            </settings>
+        </field>
+    </fieldset>
+</form>

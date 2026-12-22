@@ -1,0 +1,22 @@
+{
+    "ghostfrog_suppliers_supplier": {
+        "column": {
+            "supplier_id": true,
+            "name": true,
+            "website": true,
+            "type": true,
+            "status": true,
+            "location": true,
+            "stock": true,
+            "minimum_order": true,
+            "delivery": true,
+            "contact": true,
+            "notes": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

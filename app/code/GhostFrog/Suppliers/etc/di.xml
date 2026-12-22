@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Kept out of adminhtml/di.xml: a list there replaces Magento's own, and Orders and every other core grid stop loading. -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="ghostfrog_suppliers_listing_data_source" xsi:type="string">GhostFrog\Suppliers\Model\ResourceModel\Grid\SupplierCollection</item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="GhostFrog\Suppliers\Model\ResourceModel\Grid\SupplierCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">ghostfrog_suppliers_supplier</argument>
+            <argument name="resourceModel" xsi:type="string">GhostFrog\Suppliers\Model\ResourceModel\Supplier</argument>
+        </arguments>
+    </virtualType>
+</config>

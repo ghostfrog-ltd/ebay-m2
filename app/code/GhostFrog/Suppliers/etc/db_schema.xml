@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="ghostfrog_suppliers_supplier" resource="default" engine="innodb" comment="Places to buy stock from">
+        <column xsi:type="int" name="supplier_id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="name" length="150" nullable="false"/>
+        <column xsi:type="varchar" name="website" length="255" nullable="true"/>
+        <column xsi:type="varchar" name="type" length="30" nullable="false" default="other"/>
+        <column xsi:type="varchar" name="status" length="20" nullable="false" default="to_check"/>
+        <column xsi:type="varchar" name="location" length="150" nullable="true"/>
+        <column xsi:type="varchar" name="stock" length="255" nullable="true" comment="What they sell"/>
+        <column xsi:type="varchar" name="minimum_order" length="150" nullable="true"/>
+        <column xsi:type="varchar" name="delivery" length="255" nullable="true"/>
+        <column xsi:type="varchar" name="contact" length="255" nullable="true"/>
+        <column xsi:type="text" name="notes" nullable="true"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="supplier_id"/>
+        </constraint>
+    </table>
+</schema>
