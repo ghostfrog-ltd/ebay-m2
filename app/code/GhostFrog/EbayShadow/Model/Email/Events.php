@@ -107,7 +107,7 @@ class Events
         $select = $db->select()
             ->from(['i' => $this->resource->getTableName(Decisions::ITEMS)], [
                 'item_id', 'pot_id', 'stage', 'stale', 'final_price', 'price_paid', 'buy_cost', 'auction_result',
-                'bought_at', 'planned_sold_at', 'sold_at', 'closed_at',
+                'bought_at', 'planned_sold_at', 'sold_at', 'paid_out_at', 'closed_at',
             ])
             ->join(['d' => $this->resource->getTableName(Decisions::TABLE)], 'd.decision_id = i.decision_id', [
                 'shadow_id', 'title', 'url', 'category', 'sale_type', 'condition_grade', 'comp_count',

@@ -78,6 +78,7 @@ $trend = static fn(array $summary): string => $summary['value'] > $summary['star
                     <?php foreach ([
                         'Simulated spend' => $block->money($s['spend']),
                         'Cash tied up' => $block->money($s['tied_up']),
+                        'Payouts due' => $block->money($s['owed']),
                         'Banked profit' => $block->money($s['banked']),
                         'Auctions won' => $pct($s['win_rate']),
                         'Sales that made a profit' => $pct($s['hit_rate']),

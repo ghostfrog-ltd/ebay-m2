@@ -45,7 +45,7 @@ class HourlyMail
         $potIds = array_map('intval', array_column($pots, 'pot_id'));
         $inPots = static fn (array $rows): array => array_values(array_filter($rows,
             static fn (array $r): bool => in_array((int)$r['pot_id'], $potIds, true)));
-        $holding = array_values(array_diff(Lifecycle::OPEN, ['bidding']));
+        $holding = array_values(array_diff(Lifecycle::OPEN, ['bidding', 'outbound']));
         return [
             'pots' => array_map(fn (array $pot): array => ['name' => Pots::label($pot),
                 'hour' => $this->activity((int)$pot['pot_id'], 1),
@@ -93,9 +93,9 @@ class HourlyMail
 
     private function potLine(array $s): string
     {
-        return sprintf('%s: worth %s (started with %s), cash %s, tied up %s. Won %d, sold %d, profit so far %s.',
+        return sprintf('%s: worth %s (started with %s), cash %s, tied up %s, payouts due %s. Won %d, sold %d, profit so far %s.',
             $s['name'], Format::money($s['value']), Format::money($s['starting_capital']), Format::money($s['cash']),
-            Format::money($s['tied_up']),
+            Format::money($s['tied_up']), Format::money($s['owed']),
             $s['bought'], $s['sold'], Format::money($s['realised']));
     }
 
@@ -154,9 +154,10 @@ class HourlyMail
 
         $out .= $h('Sold (' . count($data['sold']) . ')');
         $out .= $data['sold'] === [] ? '<p style="color:#52514e">Nothing yet.</p>' : $table(
-            ['Listing', 'Cost', 'Sold for', 'Profit', 'Expected'], $data['sold'],
-            static fn (array $i): array => [$f->link($i), $m($i['buy_cost']), $m($i['sell_price']),
-                '<strong>' . $m($i['realised_profit']) . '</strong>', $m($i['cautious_profit'])]);
+            ['Listing', 'Cost', 'Sold for', 'Profit', 'Expected', 'Payout'], $data['sold'],
+            fn (array $i): array => [$f->link($i), $m($i['buy_cost']), $m($i['sell_price']),
+                '<strong>' . $m($i['realised_profit']) . '</strong>', $m($i['cautious_profit']),
+                $f->e($this->payout($i))]);
 
         $out .= $h('What shadow looked at');
         foreach ($this->activityLines($data) as $line) {
@@ -184,6 +185,16 @@ class HourlyMail
             : $this->format->when($item['auction_end_at'], true);
     }
 
+    /** Whether a sold item's money has reached the pot yet. */
+    private function payout(array $item): string
+    {
+        return match ($item['stage']) {
+            'outbound' => 'Due ' . $this->format->when($item['paid_out_at']),
+            'written_off' => 'None, written off',
+            default => 'Paid',
+        };
+    }
+
     private function text(array $data): string
     {
         $m = static fn (mixed $v): string => Format::money($v);
@@ -208,8 +219,8 @@ class HourlyMail
         $lines[] = '';
         $lines[] = 'SOLD (' . count($data['sold']) . ')';
         foreach ($data['sold'] as $i) {
-            $lines[] = sprintf('- %s: cost %s, sold %s, profit %s', $whose($i) . $i['title'], $m($i['buy_cost']),
-                $m($i['sell_price']), $m($i['realised_profit']));
+            $lines[] = sprintf('- %s: cost %s, sold %s, profit %s, payout: %s', $whose($i) . $i['title'], $m($i['buy_cost']),
+                $m($i['sell_price']), $m($i['realised_profit']), $this->payout($i));
         }
         $lines[] = '';
         array_push($lines, ...$this->activityLines($data));
