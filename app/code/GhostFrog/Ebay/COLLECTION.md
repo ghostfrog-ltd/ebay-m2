@@ -31,6 +31,17 @@ Magento's lock and the same scheduling checks. Search settings are in
 Model/Collection/SourceSearches.php. The collector captures Browse evidence for
 downstream processing. Collection-specific relevance filters remain to be ported.
 
+## VR
+
+`ebay-vr` collects UK listings in Virtual Reality (183067), without phone
+viewers (183069) or cases (183070). Buy It Now listings under £15 are left out.
+It costs about 25 to 40 Browse calls a day. `Rules/Vr` keys headsets by model,
+storage and contents, and controllers and official parts as `accessory-vr-...`
+with `is_accessory` set. A headset whose title and description never say
+whether it has controllers ends in `-contents-unstated`, because many of those
+are bare headsets. The source is `collect_only` from 2026-12-25: remove that in
+`SourceSearches` once enough sold prices have built up.
+
 ## Price precision
 
 Run Magento's `setup:upgrade` to apply the declarative price changes before

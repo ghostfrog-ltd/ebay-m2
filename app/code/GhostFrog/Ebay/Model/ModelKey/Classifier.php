@@ -22,6 +22,7 @@ use GhostFrog\Ebay\Model\ModelKey\Rules\RcCars;
 use GhostFrog\Ebay\Model\ModelKey\Rules\RetroPc;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Samsung;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Tools;
+use GhostFrog\Ebay\Model\ModelKey\Rules\Vr;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Watches;
 
 final class Classifier
@@ -29,6 +30,8 @@ final class Classifier
     private const CONSOLES = 'ebay-consoles';
     /** Switch games and stick-drift controllers have their own sources but share the console rules. */
     private const CONSOLE_SOURCES = [self::CONSOLES, 'ebay-switch-games', 'ebay-stick-drift'];
+    /** Sources that key accessories as well as the main item. */
+    private const ACCESSORY_SOURCES = [...self::CONSOLE_SOURCES, Vr::SOURCE];
 
     /** Columns a classification may set besides the key. Sources without item types leave them alone. */
     public const DETAIL_COLUMNS = ['item_type', 'key_source', 'brand', 'is_accessory'];
@@ -72,7 +75,7 @@ final class Classifier
     {
         if (strtolower(trim($source)) !== RcCars::SOURCE) {
             $key = $this->plainKey($source, $title, $attrs);
-            if (!in_array(strtolower(trim($source)), self::CONSOLE_SOURCES, true)) {
+            if (!in_array(strtolower(trim($source)), self::ACCESSORY_SOURCES, true)) {
                 return ['model_key' => $key];
             }
             return ['model_key' => $key, 'is_accessory' => ConsoleAccessories::isAccessoryKey($key) ? '1' : '0'];
@@ -145,6 +148,7 @@ final class Classifier
             'ebay-retro-pc' => RetroPc::key($attrs, $title),
             'ebay-samsung' => Samsung::samsungModelKey($attrs, $title),
             'ebay-tools' => Tools::toolsModelKey($attrs, $title),
+            Vr::SOURCE => Vr::key($attrs, $title),
             'ebay-watches' => Watches::watchModelKey($attrs, $title),
             'motomine' => $this->motomine($attrs, $title),
             'ebay-motorcycles' => Bikes::bikeModelKey($attrs, $title),

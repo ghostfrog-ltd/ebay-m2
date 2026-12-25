@@ -234,6 +234,24 @@ final class SourceSearches
                 '(ocd, "ep booster", "morning glory", whammy, dl4, "hx stomp")',
             ],
         ],
+        'ebay-vr' => [
+            // VR headsets, their controllers and official parts (Rules/Vr). Collected for price history only from
+            // 2026-12-25; switch collect_only off after three or four weeks to start valuing and alerting.
+            'collect_only' => true,
+            // All of Virtual Reality (183067, from the Taxonomy API), without Smartphone VR Headsets (183069) and
+            // Cases, Covers & Skins (183070). On 2026-12-25 it held about 200 UK auctions and 5,500 Buy It Now
+            // listings, so one search of 200 results per sale type covers it. The Buy It Now floor drops cheap new
+            // straps, face covers and grips. Auctions have none, because headsets often start at 99p.
+            'categories' => [183067],
+            'exclude_leaf_categories' => [183069, 183070],
+            'filters' => [
+                'bin' => 'itemLocationCountry:GB,price:[15..],priceCurrency:GBP',
+                'auction' => 'itemLocationCountry:GB',
+            ],
+            'page_size' => 200,
+            // No search words: the whole category.
+            'queries' => [''],
+        ],
         'ebay-retro-pc' => [
             'getitem_needs_title_key' => true,
             'categories' => [

@@ -126,6 +126,12 @@ final class ClassifierTest extends TestCase
             [],
             'pedal-boss-ds-1',
         ];
+        yield 'ebay-vr' => [
+            'ebay-vr',
+            'Meta Quest 3 512GB VR Headset + 2 Controllers',
+            [],
+            'vr-meta-quest-3-512gb',
+        ];
         yield 'ebay-stick-drift' => [
             'ebay-stick-drift',
             'Sony DualSense PS5 Wireless Controller - stick drift',
