@@ -47,6 +47,8 @@ final class VrTest extends TestCase
         yield 'contents unstated' => ['Meta Quest 2 Standalone VR Headset, White', 'vr-meta-quest-2-contents-unstated'];
         yield 'controllers missing in the description' => ['Meta Quest 2 Standalone VR Headset, White', 'vr-meta-quest-2-headset-only', ['Trading Description' => 'Works well. Controllers are not included.']];
         yield 'controllers present in the description' => ['Meta Quest 2 Standalone VR Headset, White', 'vr-meta-quest-2', ['Trading Description' => 'Comes with both controllers and charger.']];
+        yield 'controller missing its strap' => ['Sony PlayStation VR2 Headset & Controllers - White', 'vr-sony-psvr2', ['Trading Description' => 'Note : Left controller is missing the wrist strap as shown']];
+        yield 'one controller missing' => ['Meta Quest 2 VR Headset', 'unknown', ['Trading Description' => 'The right controller is missing.']];
         yield 'one controller' => ['Oculus Meta Quest 2 128GB Headset - With Left Controller', 'unknown'];
         yield 'first quest' => ['Oculus Quest 64GB VR Gaming Headset + Controllers', 'vr-oculus-quest-1-64gb'];
         yield 'unnumbered quest' => ['Meta Quest Standalone VR Headset 120Hz White', 'unknown'];

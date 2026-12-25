@@ -91,7 +91,7 @@ final class Vr
     private const NOT_TRACKED = '~\b(?:job ?lot|bulk|mother ?board|logic ?board|main ?board|pcb|flex(?: cable)?|disassembled|'
         . 'gear ?vr|cardboard|daydream|for smart ?phones?|classvr|treadmill|gaming (?:pc|chair)|haptic|'
         . 'ray-?bans?|smart ?glasses|dji|goggles? (?:n3|v2|2)|prescription|lens(?:es)? (?:inserts?|adapt[eo]rs?|protectors?|covers?)|'
-        . 'empty|heat ?sink|proximity|ear ?muffs|brow pad|eye padding|inner face|face (?:bracket|eye mask)|power brick|storage box|head ?band only|'
+        . 'empty|heat ?sink|illuminators?|proximity|ear ?muffs|brow pad|eye padding|inner face|face (?:bracket|eye mask)|power brick|storage box|head ?band only|'
         . 'accessor(?:y|ies) (?:set|pack|kit|item|for|compatible|including)|vr accessories|fit pack|protective|replacement parts?|repair parts|horn|'
         . 'headset (?:headphones|speakers?|cable)|link headset cable|incomplete|choose|goji|venom white|logitech|'
         . 'compatible with (?:the )?(?:oculus|meta|quest|playstation|ps ?vr|pico|htc)|box (?:only|and packaging|& packaging)|manual only|g-?un ?stock|skins?|stickers?|decals?)\b'
@@ -228,13 +228,16 @@ final class Vr
 
         $controllers = '(?:(?:the|any|a|touch|touch plus|motion|sense|hand|vr|move|original|oculus|meta) )*controllers?\b';
         $extras = '(?:(?:[\w-]+ ){0,2}[\w-]+ ?(?:,|/|&|or|and) ?(?:no )?){0,3}';
+        // Not "the left controller is missing its wrist strap".
+        $gone = '(?:are |is )?(?:not (?:included|supplied|available)|missing(?! (?:the|a|an|its|it\'s|their|one|both|wrist|battery|some)\b)|sold separately)\b';
         $noControllers = preg_match('~\b(?:no|without|missing|excluding|less) ' . $extras . $controllers . '(?! (?:drift|issues?|faults?|charger|charging|problems?))'
             . '|\b(?:not|n\'t|doesn\'t|does not|do not|don\'t) (?:include|come with|have|got|supplied with) ' . $extras . $controllers
-            . '|\bcontrollers? (?:are |is )?(?:not (?:included|supplied|available)|missing|sold separately)\b~u', $said);
+            . '|(?<!left )(?<!right )(?<!hand )(?<!one )\bcontrollers? ' . $gone . '~u', $said);
         $alone = preg_match('~\b(?:headset|unit|visor|body|hmd)\b(?: (?:unit|and strap|\+ strap|itself))?[^\w,.+&]{0,4}only\b~u', $title)
             || preg_match('~\b(?:only|just) the (?:vr )?headset\b|\bheadset(?: unit)? only\b(?! (?:used|been|worn|tested|works))~u', $said);
         $one = preg_match('~\b(?:1|one|single|(?<!and )(?:left|right)(?:[ -]hand)?) (?:touch |motion |sense |working )?controller\b(?!s)~u', $title)
             && !preg_match('~\bleft\b.*\bright\b|\bright\b.*\bleft\b~u', $title);
+        $one = $one || preg_match('~\b(?:left|right|one)(?:[ -]hand)? controller ' . $gone . '~u', $said);
         // The Go came with a single remote.
         if ($one && $model !== 'oculus-go') {
             return 'unknown';
