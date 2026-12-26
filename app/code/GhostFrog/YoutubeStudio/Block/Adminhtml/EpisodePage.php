@@ -133,13 +133,9 @@ class EpisodePage extends Template
     }
 
     /** Where the work is, between the shots being planned and the video being made. */
-    public function tab(array $shots): string
+    public function tab(): string
     {
-        return match (true) {
-            $this->missing() !== [] => 'Scenes',
-            $this->isStory() && $this->films->get($this->episode)['scenes'] === [] => '3D Scene',
-            default => 'Video',
-        };
+        return $this->missing() !== [] ? 'Scenes' : 'Video';
     }
 
     /** @return list<array> Every clip of every scene, with what is made of it. */
@@ -171,6 +167,11 @@ class EpisodePage extends Template
     public function clipForMidjourney(array $clip): string
     {
         return $this->spec->clipForMidjourney($clip, $this->episode);
+    }
+
+    public function isOutdated(array $clip): bool
+    {
+        return ClipList::outdated($clip);
     }
 
     public function isRough(array $clip): bool

@@ -3,10 +3,10 @@
 **GhostFrog → YouTube → Episodes.** Each episode goes through these steps and stops at every one marked ✔ until a
 person presses the button. Nothing is uploaded by itself.
 
-title, topic and shape → you paste the script in → scenes from Claude's JSON ✔ → you add the pictures → 3D scene from an AI ✔ →
-the renderer makes the video ✔ → you upload it → you review how it did ✔
+title, topic and shape → you paste the script in → scenes from Claude's JSON ✔ → you add the pictures → short clips,
+made in Midjourney or on the Mac ✔ → the renderer makes the video ✔ → you upload it → you review how it did ✔
 
-The script, the scenes and the 3D scene are made with an AI outside Magento and pasted in, so an episode costs nothing in API credit.
+The script, the scenes, the clip plan and the 3D scene, which is optional and not used in the video, are made with an AI outside Magento and pasted in, so an episode costs nothing in API credit.
 
 ## Styles
 
@@ -61,7 +61,7 @@ An episode has one 3D scene that plays all of it (`Films`, `Film`). An AI makes 
 it everything (`FilmPack`): the instructions from the tab, what the player can do, the layout of the JSON, the scenes, the script, the pictures and the 3D there is.
 It comes back as `pub/media/ghostfrog_youtube/episodes/<id>/scene.json`, saved there by Claude Code or by the paste box and Generate, and is taken in when the page is
 opened (`Films::collect`). `FilmJson` checks it first and says what is wrong in words to give back to the AI. When an episode gets new scenes the old file is put
-aside. What happens in each shot goes to the footage in words; the footage does not follow the 3D exactly yet.
+aside. The video does not use it: it is made from the clips.
 
 **GhostFrog → YouTube → 3D Scenes** makes single scenes that belong to no episode. Say what happens and Claude builds it, then say what to change. Each answer takes about 20 to 30
 seconds and 6 to 8 US cents, and the browser makes the clip by itself, without the renderer.

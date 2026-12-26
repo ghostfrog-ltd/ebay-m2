@@ -81,6 +81,13 @@ final class ClipList
         return ($clip['made']['type'] ?? '') === self::KEPT_AS[self::ROUGH];
     }
 
+    /** Whether a clip was made from a picture that its scene has since swapped for another. */
+    public static function outdated(array $clip): bool
+    {
+        return $clip['picture'] === '' && $clip['made'] !== null && $clip['start'] !== null
+            && (int)($clip['start']['asset_id'] ?? 0) > (int)($clip['made']['asset_id'] ?? 0);
+    }
+
     /** The clips of one scene, once every one of them is made. @return list<array{file: string, seconds: float}> */
     public static function finished(array $clips, string $sceneId): array
     {

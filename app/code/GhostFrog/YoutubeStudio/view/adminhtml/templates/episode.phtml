@@ -28,7 +28,7 @@ foreach (Workflow::STEPS as $name => $statuses) {
     $at = in_array($status, $statuses, true) ? $name : $at;
 }
 $rendering = in_array($status, [Workflow::DRAWING, Workflow::RENDERING], true) && $open['Video'];
-$at = $rendering ? 'Video' : ($at === 'Scenes' && $shots !== [] ? $block->tab($shots) : $at);
+$at = $rendering ? 'Video' : ($at === 'Scenes' && $shots !== [] ? $block->tab() : $at);
 $start = $open[$at] ? $at : (string)array_key_last(array_filter(array_slice($open, 0, array_search($at, array_keys($open), true) + 1)));
 $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="tabpanel"' . ($name === $start ? '' : ' hidden');
 /* What is being made, or what went wrong. The renderer's work is on the Video tab only. */
@@ -62,7 +62,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 <div class="gfy gfs" data-stage="<?= $a($working && !$failed ? $status : '') ?>">
     <div class="gfs-steps" role="tablist">
         <?php $before = true; foreach ($open as $name => $can): $before = $before && $name !== $at; ?>
-            <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e(__($name)) ?></button>
+            <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before && ($name !== '3D Scene' || $block->hasFilm()) ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e($name === '3D Scene' ? __('3D Scene (optional)') : __($name)) ?></button>
         <?php endforeach; ?>
     </div>
 
@@ -129,7 +129,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <?php }; ?>
         <div <?= $panel('Scenes') ?>>
         <?php if ($generate): ?>
-            <button type="submit" name="do" value="generate" hidden data-generate<?php if ($shots !== []): ?> data-ask="<?= $a(__('This replaces every scene, its picture and the 3D scene. Carry on?')) ?>"<?php endif; ?>></button>
+            <button type="submit" name="do" value="generate" hidden data-generate<?php if ($shots !== []): ?> data-ask="<?= $a(__('This deletes every scene, with its picture, all its clips on the Video tab and the 3D scene, and makes new ones. Carry on?')) ?>"<?php endif; ?>></button>
             <details class="gfs-writer"<?= $shots === [] ? ' open' : '' ?>><summary><?= $e(__('Make the scenes from the script')) ?></summary>
                 <div class="gfs-editor"><label for="gfs_shots_prompt"><?= $e(__('1. The scene writer')) ?></label><?= /* @noEscape */ $block->editor('shots_prompt', $block->prompt('shots_prompt'), 'gfs_shots_prompt', 14) ?>
                     <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
@@ -143,7 +143,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
             <?php $strip(); ?>
-            <?php if ($block->isStory()): ?><p><?= $e(__('The 3D scene will be about %1 long.', $block->filmLength())) ?></p><?php endif; ?>
+            <?php if ($block->isStory()): ?><p><?= $e(__('The video will be about %1 long.', $block->filmLength())) ?></p><?php endif; ?>
             <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture, or a scene by its handle, to move it. Click a picture to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
             <div class="gfs-rows">
             <?php $number = 0; foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $first = $shot['start']; $again = $shot['same_as'] ?? null; ?>
@@ -172,7 +172,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <button type="button" class="action-secondary" data-copy="<?= $a($shot['midjourney']) ?>"><?= $e(__('Copy for Midjourney')) ?></button>
                         <label class="gfs-upload"><?= $e(__('Add your own')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
                         <?= $block->button('add_scene:' . $shot['id'], (string)__('Add a scene after this')) ?>
-                        <?= $block->button('delete_scene:' . $shot['id'], (string)__('Delete this scene'), 'action-secondary', (string)__('Delete scene %1, with its words and its picture? This cannot be undone.', $number)) ?>
+                        <?= $block->button('delete_scene:' . $shot['id'], (string)__('Delete this scene'), 'action-secondary', (string)__('Delete scene %1, with its words, its picture and its clips on the Video tab? This cannot be undone.', $number)) ?>
                     </div><?php endif; ?>
                 </section>
             <?php endforeach; ?>
@@ -180,7 +180,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <?php if ($editing): ?><div class="gfs-buttons">
                 <?php if ($episode['pictures'] === Workflow::MAC): ?><?= $block->button('redraw', (string)__('Draw the ticked ones'), $block->missing() !== [] ? 'action-primary' : 'action-secondary') ?><?php endif; ?>
                 <?= $block->button('save', (string)__('Save')) ?>
-                <?= $block->button('delete_scenes', (string)__('Delete all scenes'), 'action-secondary', (string)__('Delete every scene, with its picture and the 3D scene? This cannot be undone.')) ?></div>
+                <?= $block->button('delete_scenes', (string)__('Delete all scenes'), 'action-secondary', (string)__('Delete every scene, with its picture, all its clips on the Video tab and the 3D scene? This cannot be undone.')) ?></div>
                 <?php if (!$generate): ?><div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude break it into scenes again. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
                 <?= $block->button('redo_shots', (string)__('Do the scenes again'), 'action-secondary', (string)__('This replaces every scene and its picture. Carry on?')) ?></div><?php endif; ?><?php endif; ?>
         <?php endif; ?>
@@ -188,7 +188,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         <div <?= $panel('3D Scene') ?>>
         <?php if ($shots !== []): ?>
-            <p class="gfy-lead"><?= $e(__('One 3D scene of the whole video, made from the script, the pictures and these instructions.')) ?></p>
+            <p class="gfy-lead"><?= $e(__('You can skip this: the video is made from the clips on the Video tab and does not use it. It is one 3D scene of the whole video, to see how it could move.')) ?></p>
             <div class="gfs-film" data-film="<?= $a($block->film()) ?>">
                 <?php $strip(); ?>
                 <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture to move that scene. Click one to see it in 3D.')) ?> <span data-ordered role="status"></span></p>
@@ -241,6 +241,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <div class="gfs-words">
                         <h3><?= $e(__('Scene %1, clip %2 of %3', $clip['scene'], $clip['number'], $clip['of'])) ?> <span class="gfy-tag"><?= $e(__('%1 s', $clip['seconds'])) ?></span>
                             <span class="gfy-tag"><?= $e($clip['made'] !== null ? ($block->isRough($clip) ? __('Rough clip') : __('Full size')) : ($clip['start'] !== null ? __('Picture ready') : __('Not started'))) ?></span></h3>
+                        <?php if ($block->isOutdated($clip)): ?><div class="message message-warning"><?= $e(__('The picture on the Scenes tab has changed since this clip was made. The clip still shows the old one.')) ?></div><?php endif; ?>
                         <label><?= $e(__('What happens')) ?><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[happens]"><?= $e($clip['happens']) ?></textarea></label>
                         <?php if ($own): ?><label><?= $e(__('Starting picture')) ?><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[picture]"><?= $e($clip['picture']) ?></textarea></label>
                         <?php else: ?><p class="gfy-help"><?= $e(__('Starts on the picture from the Scenes tab.')) ?></p><?php endif; ?>

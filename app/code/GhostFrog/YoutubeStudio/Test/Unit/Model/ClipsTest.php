@@ -79,6 +79,16 @@ final class ClipsTest extends TestCase
         self::assertSame(['x/clips/s01a-6-77.mp4', 'x/clips/s01b-6-77.mp4'], array_column($finished(['s01a' => $clip('s01a'), 's01b' => $clip('s01b')]), 'file'));
     }
 
+    public function testItNoticesThatAScenesPictureWasSwapped(): void
+    {
+        $outdated = static fn(int $picture, string $of): array => array_map(ClipList::outdated(...), ClipList::all(self::episode(self::plan()), [
+            's01' => [['asset_id' => $picture] + self::SCENE['s01'][0]], $of => [['asset_id' => 5, 'type' => 'clip', 'path' => 'x/own/a.mp4', 'picked' => 1]]]));
+        self::assertSame([false, false], $outdated(4, 's01a'));
+        self::assertSame([true, false], $outdated(6, 's01a'));
+        // The second has a picture of its own.
+        self::assertSame([false, false], $outdated(6, 's01b'));
+    }
+
     public function testASceneWithYourOwnVideoNeedsNoClips(): void
     {
         $own = ['s01' => [['type' => 'upload', 'path' => 'x/own/s01.mp4', 'picked' => 1]]];

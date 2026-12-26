@@ -170,7 +170,10 @@ class Actions
         if ($shots === []) {
             return $this->deleteScenes($episode, [], []);
         }
-        $this->episodes->change($id, ['shot_list' => $shots]);
+        // Its clips go too, or they would turn up in a new scene that gets the same number.
+        $clips = $this->episodes->get($id)['clip_list'];
+        $this->episodes->forgetClips($id, array_column($clips[$shotId] ?? [], 'id'));
+        $this->episodes->change($id, ['shot_list' => $shots, 'clip_list' => array_diff_key($clips, [$shotId => 1])]);
         $heir === null ? $this->episodes->forgetPictures($id, $shotId) : $this->episodes->handOver($id, $shotId, $heir);
         return 'Scene deleted.';
     }
