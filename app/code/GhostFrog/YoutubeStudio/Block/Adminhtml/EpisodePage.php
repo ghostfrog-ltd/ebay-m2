@@ -33,6 +33,8 @@ class EpisodePage extends Template
 {
     protected $_template = 'GhostFrog_YoutubeStudio::episode.phtml';
     private ?array $episode = null;
+    /** What is wrong with the finished 3D scene in the folder. */
+    private ?string $filmError = null;
 
     public function __construct(
         Context $context,
@@ -57,6 +59,7 @@ class EpisodePage extends Template
         $this->jobs->sync();
         try {
             $this->episode = $this->episodes->get((int)$this->getRequest()->getParam('id'));
+            $this->filmError = $this->films->collect($this->episode);
             $this->pageConfig->getTitle()->prepend($this->episode['working_title']);
             if ($this->isStory() && $this->can('generate')) {
                 $this->getToolbar()?->addChild('gfs_save', Button::class, ['label' => __('Save'), 'class' => 'secondary', 'id' => 'gfs_save']);
@@ -145,7 +148,7 @@ class EpisodePage extends Template
         $pictures = $this->episodes->pictures((int)$this->episode['episode_id']);
         $scenes = array_column($film['scenes'], 'scene', 'id');
         return json_encode([
-            'tell' => $this->getUrl('*/*/film', ['id' => $this->episode['episode_id'], 'isAjax' => 'true']),
+            
             'shots' => array_map(function (array $shot) use ($pictures, $scenes): array {
                 $still = ShotList::still($shot, $pictures);
                 return ['id' => $shot['id'], 'said' => $shot['said'], 'scene' => $scenes[$shot['id']] ?? null,
@@ -159,6 +162,22 @@ class EpisodePage extends Template
     {
         $seconds = (int)round(array_sum(array_column(Films::shots($this->episode), 'seconds')));
         return $seconds < 60 ? "$seconds seconds" : intdiv($seconds, 60) . ' min ' . ($seconds % 60) . ' s';
+    }
+
+    public function hasFilm(): bool
+    {
+        return $this->films->get($this->episode)['scenes'] !== [];
+    }
+
+    public function filmError(): ?string
+    {
+        return $this->filmError;
+    }
+
+    /** The answer that could not be used, to put right. */
+    public function rejectedFilm(): string
+    {
+        return $this->filmError === null ? '' : $this->films->rejected((int)$this->episode['episode_id']);
     }
 
     /** The script that plays the 3D scene. */

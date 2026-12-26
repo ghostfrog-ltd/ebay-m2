@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
 
 use GhostFrog\YoutubeStudio\Model\Scene\Film;
-use GhostFrog\YoutubeStudio\Model\Scene\FilmPrompt;
+use GhostFrog\YoutubeStudio\Model\Scene\FilmJson;
+use GhostFrog\YoutubeStudio\Model\Scene\FilmPack;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class FilmTest extends TestCase
@@ -54,8 +56,51 @@ class FilmTest extends TestCase
         $shots = Films::shots(['shot_list' => [$shot('s01', 'Sign first.'), $shot('s02', 'It is light.', true), $shot('s03', 'Why?', false, 's01')]]);
         self::assertSame(['s01', 's03'], array_column($shots, 'id'));
         self::assertSame('Sign first. It is light.', $shots[0]['said']);
-        self::assertStringContainsString('The same picture as S01', FilmPrompt::block(self::film(), $shots, false));
-        self::assertStringContainsString('2 shots', FilmPrompt::places($shots, false));
-        self::assertStringEndsWith('Lower', FilmPrompt::question(self::film(), $shots, [['who' => 'you', 'text' => 'Lower']], false));
+    }
+
+    public function testTheZipSaysEverythingAndItsExampleWorks(): void
+    {
+        $episode = ['working_title' => 'The courier', 'script' => '<p>Keith: Hello.</p>', 'format' => 'short', 'style_words' => 'Grainy.', 'cast_list' => [['name' => 'Keith', 'look' => 'a man']],
+            'shot_list' => [['id' => 's03', 'shows' => ['Keith']]]];
+        $shots = [['id' => 's03', 'seconds' => 3.0, 'said' => 'Hello.', 'picture' => 'Keith mid-step', 'happens' => 'He walks in.']];
+        $files = FilmPack::files($episode, 'Make it move.', $shots, ['s03' => '01.png'], [], 'pub/media/x/scene.json');
+        self::assertSame(['instructions.txt', 'scenes.txt', 'script.txt', 'layout.json'], array_keys($files));
+        foreach (['Make it move.', 'Grainy.', 'pub/media/x/scene.json', 'metres'] as $part) {
+            self::assertStringContainsString($part, $files['instructions.txt']);
+        }
+        self::assertStringNotContainsString('as it is now', $files['instructions.txt']);
+        self::assertStringContainsString("SCENE 1\nid: s03\nlength: 3 seconds\npicture: 01.png\nwho is seen: Keith\nsaid over it: \"Hello.\"", $files['scenes.txt']);
+        self::assertArrayHasKey('scene.json', FilmPack::files($episode, '', $shots, [], self::film(), 'x'));
+        $film = FilmJson::read(json_encode(FilmPack::example()), [], [['id' => 's01', 'seconds' => 4.0]]);
+        self::assertCount(1, Film::scenes($film, [['id' => 's01', 'seconds' => 4.0]], false));
+        // Nothing the layout asks for is missing from the example.
+        $schema = FilmPack::schema()['properties'];
+        foreach (['sets', 'people', 'shots'] as $part) {
+            self::assertEqualsCanonicalizing($schema[$part]['items']['required'], array_keys(FilmPack::example()[$part][0]));
+        }
+        self::assertEqualsCanonicalizing($schema['shots']['items']['properties']['camera']['properties']['keys']['items']['required'], array_keys(FilmPack::example()['shots'][0]['camera']['keys'][2]));
+    }
+
+    public function testWhatComesBackIsCheckedAndAChangeIsLaidOverWhatThereWas(): void
+    {
+        $answer = FilmPack::example();
+        $shots = [['id' => 's01', 'seconds' => 4.0], ['id' => 's02', 'seconds' => 2.0]];
+        $second = ['id' => 'S02'] + $answer['shots'][0];
+        $film = FilmJson::read("Here:\n```json\n" . json_encode(['shots' => [$answer['shots'][0], $second]] + $answer) . "\n```", ['sets' => [['name' => 'Old']]], $shots);
+        self::assertSame(['Kitchen'], array_column($film['sets'], 'name'));
+        $changed = FilmJson::read(json_encode(['shots' => [['movement' => 'New.'] + $second]]), $film, $shots);
+        self::assertSame([$film['shots'][0], 'New.'], [$changed['shots'][0], $changed['shots'][1]['movement']]);
+        $bad = $answer;
+        $bad['shots'][0]['set'] = 'Pub';
+        $bad['shots'][0]['people'][0]['keys'][0]['action'] = 'dance';
+        $bad['shots'][0]['people'][] = ['name' => 'Bob', 'keys' => []];
+        try {
+            FilmJson::read(json_encode($bad), [], $shots);
+            self::fail('It would not play.');
+        } catch (InvalidArgumentException $error) {
+            foreach (['missing from shots: s02', 'in "Pub", which is not', 'action is "dance", and can only be stand', '"Bob", who is not in people', 'where Bob is'] as $part) {
+                self::assertStringContainsString($part, $error->getMessage());
+            }
+        }
     }
 }

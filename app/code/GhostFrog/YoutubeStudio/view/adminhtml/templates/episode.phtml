@@ -198,9 +198,16 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             <div class="gfs-film" data-film="<?= $a($block->film()) ?>">
                 <?php $strip(); ?>
                 <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture to move that scene. Click one to see it in 3D.')) ?> <span data-ordered role="status"></span></p>
-                <div class="gfs-editor"><label for="gfs_film_prompt"><?= $e(__('Instructions')) ?></label><?= /* @noEscape */ $block->editor('film_prompt', $block->prompt('film_prompt'), 'gfs_film_prompt', 14) ?>
+                <div class="gfs-editor"><label for="gfs_film_prompt"><?= $e(__('1. Instructions')) ?></label><?= /* @noEscape */ $block->editor('film_prompt', $block->prompt('film_prompt'), 'gfs_film_prompt', 14) ?>
                     <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual instructions, which are in Studio Configuration.')) ?></p></div>
-                <div class="gfs-buttons"><button type="button" class="action-primary" data-make><?= $e(__('Make the 3D scene')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div><?php endif; ?>
+                <div class="gfs-editor"><label><?= $e(__('2. Give this to Claude, or any other AI')) ?></label>
+                    <div class="gfs-buttons"><button type="submit" class="action-secondary" formaction="<?= $a($block->getUrl('*/*/pack', ['id' => $episode['episode_id']])) ?>"><?= $e(__('Download the zip')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div>
+                    <p class="gfy-help"><?= $e(__('It has the instructions, the script, the scenes and the pictures.')) ?></p></div>
+                <?php if ($block->filmError() !== null): ?><div class="message message-error"><?= $e(__('The 3D scene that came back cannot be used yet. Tell Claude: %1', $block->filmError())) ?></div><?php endif; ?>
+                <div class="gfs-editor"><label for="gfs_film_json"><?= $e(__('3. Its answer')) ?></label><textarea id="gfs_film_json" name="film_json" class="admin__control-textarea" rows="6" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here, then press Generate at the top.')) ?>"><?= $e($block->rejectedFilm()) ?></textarea>
+                    <p class="gfy-help"><?= $e(__('Claude Code saves it in the right place by itself. Then just refresh this page.')) ?></p></div>
+                <button type="submit" name="do" value="generate_film" hidden data-generate-film<?php if ($block->hasFilm()): ?> data-ask="<?= $a(__('This replaces the 3D scene there is now. Carry on?')) ?>"<?php endif; ?>></button>
+                <?php endif; ?>
                 <p data-none hidden><?= $e(__('Not made yet.')) ?></p>
                 <p data-said role="status"></p>
                 <div class="gfs-screen"><canvas></canvas><p class="gfs-line" data-line></p>
@@ -316,13 +323,13 @@ $script .= 'document.querySelectorAll("[data-copy-both]").forEach(function (butt
     . 'button.textContent = "Copied"; window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
 $script .= 'var generate = document.getElementById("gfs_generate"), save = document.getElementById("gfs_save"); if (generate) {'
     . 'save.addEventListener("click", function () { document.querySelector(".gfs-form button[value=save]").click(); });'
-    . ' generate.addEventListener("click", function () { var box = document.getElementById("gfs_scene_json");'
-    . 'if (!box.value.trim()) { box.closest("details").open = true; box.scrollIntoView({block: "center"}); box.focus(); return; } document.querySelector("[data-generate]").click(); }); }';
+    . ' generate.addEventListener("click", function () { var film = !document.querySelector("[data-panel=\"3D Scene\"]").hidden, box = document.getElementById(film ? "gfs_film_json" : "gfs_scene_json"), group = box.closest("details");'
+    . 'if (!box.value.trim()) { if (group) { group.open = true; } box.scrollIntoView({block: "center"}); box.focus(); return; } document.querySelector(film ? "[data-generate-film]" : "[data-generate]").click(); }); }';
 // Back to the same tab after a button.
 $script .= 'document.querySelector(".gfs-form").addEventListener("submit", function (event) { event.target.action = event.target.action.split("#")[0] + window.location.hash; });';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
-    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = save.hidden = name !== "Scenes"; } }'
+    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = save.hidden = name !== "Scenes" && !(name === "3D Scene" && document.getElementById("gfs_film_json")); } }'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.addEventListener("click", function () { openTab(tab.dataset.tab);'
     . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab)); }); });'
     . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); openTab(asked ? asked.dataset.tab : ' . json_encode($start) . ');';

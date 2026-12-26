@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model\Scene;
 
-use GhostFrog\Youtube\Model\Claude\Client;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
@@ -12,140 +11,102 @@ use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use InvalidArgumentException;
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\Lock\LockManagerInterface;
 use RuntimeException;
+use ZipArchive;
 
-/** The one 3D scene of an episode: makes it from the storyboard, and changes it by what a person says. */
+/**
+ * The one 3D scene of an episode. An AI makes it from a zip, outside Magento, and it comes back as a file in the episode's folder, saved there by the
+ * AI or by the paste box.
+ */
 class Films
 {
     /** Marks an episode's film among the scenes, in the place of a shot. */
     public const SHOT = 'film';
-    private const LOCK = 'ghostfrog_youtubestudio_film_';
-    private const MOST_TALK = 60;
-    /** Shots in one answer. */
-    private const AT_ONCE = 3;
+    private const FILE = 'scene.json';
 
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Episodes $episodes,
         private readonly Folder $folder,
-        private readonly Client $claude,
-        private readonly LockManagerInterface $lock,
         private readonly Config $config
     ) {
     }
 
-    /** @return array{film: array, talk: list<array>, scenes: list<array>} What there is; empty before it is made. */
+    /** @return array{film: array, scenes: list<array>} What there is; empty before it is made. */
     public function get(array $episode): array
     {
-        $db = $this->resource->getConnection();
-        $row = $db->fetchRow($db->select()->from($this->table())->where('episode_id = ?', $episode['episode_id'])->where('shot_id = ?', self::SHOT)) ?: [];
-        $film = (array)json_decode((string)($row['scene'] ?? ''), true);
-        return ['film' => $film, 'talk' => (array)json_decode((string)($row['talk'] ?? ''), true),
-            'scenes' => Film::scenes($film, self::shots($episode), $episode['format'] !== Workflow::SHORT)];
+        $film = $this->stored((int)$episode['episode_id']);
+        return ['film' => $film, 'scenes' => Film::scenes($film, self::shots($episode), $episode['format'] !== Workflow::SHORT)];
     }
 
-    /**
-     * Makes the film from the storyboard, or the rest of it if it stopped part way: first the places and people, then a few shots at a time, each kept
-     * as soon as it is there.
-     *
-     * @return array As get() gives it.
-     */
-    public function make(int $episodeId, bool $again): array
+    /** Takes in the finished scene if a new one is in the folder. @return ?string What is wrong with it. */
+    public function collect(array $episode): ?string
     {
-        return $this->alone($episodeId, function (array $episode, array $shots, bool $wide) use ($episodeId, $again): array {
-            ['film' => $film, 'talk' => $talk] = $again ? ['film' => [], 'talk' => []] : $this->get($episode);
-            $board = $this->storyboard($episode, $shots);
-            if (($film['sets'] ?? []) === []) {
-                $answer = $this->ask($episode, FilmPrompt::places($shots, $wide), array_values($board));
-                $film = Film::merge([], ['shots' => []] + $answer);
-                $talk = [['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.']];
-                $this->save($episodeId, $film, $talk);
-            }
-            $made = array_column(Film::scenes($film, $shots, $wide), 'id');
-            $left = array_values(array_filter($shots, static fn(array $shot): bool => !in_array($shot['id'], $made, true)));
-            foreach (array_chunk($left, self::AT_ONCE) as $few) {
-                $film = Film::merge($film, $this->ask($episode, FilmPrompt::block($film, $few, $wide), array_values(array_intersect_key($board, array_flip(array_column($few, 'id'))))));
-                $this->save($episodeId, $film, $talk);
-            }
-            return $this->get($episode);
-        });
+        $id = (int)$episode['episode_id'];
+        $text = $episode['status'] === Workflow::IMAGES && $episode['shot_list'] !== [] ? $this->folder->read($this->file($id)) : null;
+        $film = $this->stored($id);
+        if ($text === null || ($film['from'] ?? '') === sha1($text)) {
+            return null;
+        }
+        try {
+            $this->save($id, FilmJson::read($text, $film, self::shots($episode)) + ['from' => sha1($text)]);
+            return null;
+        } catch (InvalidArgumentException $error) {
+            return $error->getMessage();
+        }
     }
 
-    /**
-     * Has Claude compare its shots with the pictures and put right what does not match.
-     *
-     * @param array<string, string> $sheets Shot IDs joined by commas => a JPEG of those shots, each as picture, start and end.
-     * @return array As get() gives it.
-     */
-    public function check(int $episodeId, array $sheets): array
+    /** What was pasted goes where an AI would have saved it. It stays there when something is wrong with it, to be put right. */
+    public function paste(int $episodeId, string $text): void
     {
-        return $this->alone($episodeId, function (array $episode, array $shots, bool $wide) use ($episodeId, $sheets): array {
-            ['film' => $film, 'talk' => $talk] = $this->get($episode);
-            foreach ($sheets as $ids => $sheet) {
-                $these = array_values(array_filter($shots, static fn(array $shot): bool => in_array($shot['id'], explode(',', (string)$ids), true)));
-                if ($these === []) {
-                    continue;
-                }
-                $answer = $this->claude->ask('film check', FilmPrompt::system($this->instructions($episode)), FilmPrompt::check($film, $these, $wide), FilmPrompt::schema(), 0, [
-                    ['label' => 'Shots ' . strtoupper((string)$ids) . ', from the top left, left to right.', 'media_type' => 'image/jpeg', 'data' => base64_encode($sheet)]], 'medium')['answer'];
-                $film = Film::merge($film, $answer);
-                $talk[] = ['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.'];
-                $this->save($episodeId, $film, $talk);
-            }
-            return $this->get($episode);
-        });
+        if (trim($text) === '') {
+            throw new InvalidArgumentException('Paste Claude\'s answer in first.');
+        }
+        $this->folder->write($this->file($episodeId), $text);
+        $wrong = $this->collect($this->episodes->get($episodeId));
+        if ($wrong !== null) {
+            throw new InvalidArgumentException($wrong);
+        }
     }
 
-    /** For when an episode gets other scenes. */
+    /** What is in the folder, when it could not be used. */
+    public function rejected(int $episodeId): string
+    {
+        return (string)$this->folder->read($this->file($episodeId));
+    }
+
+    /** @return array{name: string, zip: string} */
+    public function pack(int $episodeId): array
+    {
+        $episode = $this->episodes->get($episodeId);
+        $shots = self::shots($episode);
+        if ($shots === []) {
+            throw new InvalidArgumentException('There are no scenes yet. Make them on the Scenes tab first.');
+        }
+        $all = $this->episodes->pictures($episodeId);
+        $list = array_column($episode['shot_list'], null, 'id');
+        $names = $pictures = [];
+        foreach ($shots as $n => $shot) {
+            $still = ShotList::still($list[$shot['id']], $all);
+            if ($still !== null) {
+                $names[$shot['id']] = sprintf('%02d.%s', $n + 1, pathinfo($still['path'], PATHINFO_EXTENSION));
+                $pictures[$names[$shot['id']]] = (string)$this->folder->read($still['path']);
+            }
+        }
+        $film = array_diff_key($this->stored($episodeId), ['from' => 1]);
+        $files = FilmPack::files($episode, $this->config->prompt('film_prompt', $episode), $shots, $names, $film, 'pub/media/' . $this->file($episodeId));
+        $name = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)$episode['working_title'])), '-') ?: 'episode-' . $episodeId;
+        return ['name' => "$name-3d.zip", 'zip' => self::zip("$name-3d", $files + $pictures)];
+    }
+
+    /** For when an episode gets other scenes. A finished scene in the folder is for the old ones, so it is put aside. */
     public function forget(int $episodeId): void
     {
         $this->resource->getConnection()->delete($this->table(), ['episode_id = ?' => $episodeId, 'shot_id = ?' => self::SHOT]);
+        $this->folder->putAside($this->file($episodeId));
     }
 
-    /** Changes the film. @return array As get() gives it. */
-    public function tell(int $episodeId, string $words): array
-    {
-        return $this->alone($episodeId, function (array $episode, array $shots, bool $wide) use ($episodeId, $words): array {
-            $words = mb_substr(trim($words), 0, 4000);
-            ['film' => $film, 'talk' => $talk] = $this->get($episode);
-            if ($words === '' || ($film['shots'] ?? []) === []) {
-                throw new InvalidArgumentException($words === '' ? 'Say what to change.' : 'Make the 3D scene first.');
-            }
-            $talk[] = ['who' => 'you', 'text' => $words];
-            $answer = $this->ask($episode, FilmPrompt::question($film, $shots, $talk, $wide));
-            $this->save($episodeId, Film::merge($film, $answer), [...$talk, ['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.']]);
-            return $this->get($episode);
-        });
-    }
-
-    private function ask(array $episode, string $question, array $pictures = []): array
-    {
-        return $this->claude->ask('film', FilmPrompt::system($this->instructions($episode)), $question, FilmPrompt::schema(), 0, $pictures, 'low')['answer'];
-    }
-
-    /** The maker's instructions, with the look this video was given. */
-    private function instructions(array $episode): string
-    {
-        $look = trim((string)($episode['style_words'] ?? ''));
-        return $this->config->prompt('film_prompt', $episode) . ($look === '' ? '' : "\n\nThe look of this video: " . $look);
-    }
-
-    /** One at a time, so two clicks are not paid for twice. */
-    private function alone(int $episodeId, callable $work): array
-    {
-        if (!$this->lock->lock(self::LOCK . $episodeId, 0)) {
-            throw new RuntimeException('Claude is still working on this. Give it a minute, then refresh the page.');
-        }
-        try {
-            $episode = $this->episodes->get($episodeId);
-            return $work($episode, self::shots($episode), $episode['format'] !== Workflow::SHORT);
-        } finally {
-            $this->lock->unlock(self::LOCK . $episodeId);
-        }
-    }
-
-    /** Each shot with a picture, in order. @return list<array{id: string, seconds: float, said: string, picture: string, same_as: ?string}> */
+    /** Each shot with a picture, in order. @return list<array{id: string, seconds: float, said: string, picture: string, happens: string}> */
     public static function shots(array $episode): array
     {
         $shots = [];
@@ -154,31 +115,44 @@ class Films
                 $shots[count($shots) - 1]['said'] = trim(($shots[count($shots) - 1]['said'] ?? '') . ' ' . $shot['narration']);
             } elseif (ShotList::needsImage($shot)) {
                 $shots[] = ['id' => $shot['id'], 'seconds' => round(ShotList::seconds($episode['shot_list'], $i), 1), 'said' => $shot['narration'],
-                    'picture' => $shot['image_prompt'], 'happens' => $shot['moves'] ?? '', 'same_as' => $shot['same_as'] ?? null];
+                    'picture' => $shot['image_prompt'], 'happens' => $shot['moves'] ?? ''];
             }
         }
         return $shots;
     }
 
-    /** The pictures as Claude is shown them, each after what goes with it. @return array<string, array> Shot ID => its picture. */
-    private function storyboard(array $episode, array $shots): array
+    /** @param array<string, string> $files */
+    private static function zip(string $folder, array $files): string
     {
-        $pictures = $this->episodes->pictures((int)$episode['episode_id']);
-        $board = [];
-        foreach ($shots as $shot) {
-            $still = $shot['same_as'] === null ? ShotList::still($shot, $pictures) : null;
-            if ($still !== null) {
-                $board[$shot['id']] = ['label' => FilmPrompt::label($shot), 'media_type' => 'image/jpeg', 'data' => base64_encode($this->folder->small($still['path']))];
-            }
+        $path = (string)tempnam(sys_get_temp_dir(), 'gfs');
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('The zip could not be made.');
         }
-        return $board !== [] ? $board : throw new InvalidArgumentException('It is made from the pictures, and there are none yet.');
+        foreach ($files as $name => $data) {
+            $zip->addFromString("$folder/$name", $data);
+        }
+        $zip->close();
+        $data = (string)file_get_contents($path);
+        unlink($path);
+        return $data;
     }
 
-    private function save(int $episodeId, array $film, array $talk): void
+    private function file(int $episodeId): string
+    {
+        return Folder::ROOT . "/episodes/$episodeId/" . self::FILE;
+    }
+
+    private function stored(int $episodeId): array
     {
         $db = $this->resource->getConnection();
-        $json = static fn(array $value): string => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $data = ['scene' => $json($film), 'talk' => $json(array_slice($talk, -self::MOST_TALK)), 'updated_at' => gmdate('Y-m-d H:i:s')];
+        return (array)json_decode((string)$db->fetchOne($db->select()->from($this->table(), 'scene')->where('episode_id = ?', $episodeId)->where('shot_id = ?', self::SHOT)), true);
+    }
+
+    private function save(int $episodeId, array $film): void
+    {
+        $db = $this->resource->getConnection();
+        $data = ['scene' => json_encode($film, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), 'talk' => '[]', 'updated_at' => gmdate('Y-m-d H:i:s')];
         if ($db->update($this->table(), $data, ['episode_id = ?' => $episodeId, 'shot_id = ?' => self::SHOT]) === 0) {
             $db->insert($this->table(), $data + ['name' => 'Episode ' . $episodeId, 'episode_id' => $episodeId, 'shot_id' => self::SHOT]);
         }

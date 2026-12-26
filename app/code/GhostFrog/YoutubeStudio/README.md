@@ -49,7 +49,7 @@ the prompt.
 An episode has a tab for each step, open at any time: Topic, Script, Scenes, 3D Scene, Video, Upload and Review. The script is broken into scenes of about 12 seconds, each with one
 picture as the reference for how it looks. (In the code a scene is still called a shot.) What Claude and the Mac are told is
 a setting for five of them (`Config::PROMPTS`): the script writer, the script editor, the scenes, the 3D scene and the video. A video can have its own version,
-on the tab where that work is seen. The half of the writer's, the editor's and the 3D scene's that the code depends on is in `StoryPrompt` and `FilmPrompt`, and always added.
+on the tab where that work is seen. The half of the writer's, the editor's and the 3D scene's that the code depends on is in `StoryPrompt` and `FilmPack`, and always added.
 
 Each picture shows somebody already in the middle of doing something. "Copy for Midjourney" gives the prompt for one;
 Midjourney is always used by hand. Footage is made from them by LTX-2.5 (`movement.py`, installed in `ghostfrog-animate` beside the project), about 2 minutes of work for
@@ -57,9 +57,11 @@ a second of video, and each clip is taken in as soon as it is done. A picture th
 
 ## 3D scenes
 
-An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). It is made from the script, the reference pictures and the instructions on
-its tab, which are the only place to say what it should be like: the places and people first, then the scenes, three at a time, with cuts inside them. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
-goes to the footage in words; the footage does not follow the 3D exactly yet. A one-minute episode costs about 90 US cents for this.
+An episode has one 3D scene that plays all of it (`Films`, `Film`). An AI makes it outside Magento, without the API. "Download the zip" on the 3D Scene tab gives
+it everything (`FilmPack`): the instructions from the tab, what the player can do, the layout of the JSON, the scenes, the script, the pictures and the 3D there is.
+It comes back as `pub/media/ghostfrog_youtube/episodes/<id>/scene.json`, saved there by Claude Code or by the paste box and Generate, and is taken in when the page is
+opened (`Films::collect`). `FilmJson` checks it first and says what is wrong in words to give back to the AI. When an episode gets new scenes the old file is put
+aside. What happens in each shot goes to the footage in words; the footage does not follow the 3D exactly yet.
 
 **GhostFrog → YouTube → 3D Scenes** makes single scenes that belong to no episode. Say what happens and Claude builds it, then say what to change. Each answer takes about 20 to 30
 seconds and 6 to 8 US cents, and the browser makes the clip by itself, without the renderer.
@@ -74,7 +76,7 @@ to Claude, and `Director` asks. The page's code is in
 | `stage.js` | Builds the place, things and people, and draws them, with [Three.js](https://threejs.org) |
 | `clip.js` | Makes the MP4, frame by frame |
 | `editor.js` | The page of a single scene |
-| `film.js` | An episode's 3D Scene tab, and the sheets Claude compares |
+| `film.js` | An episode's 3D Scene tab |
 
 To add something Claude can use (an action, a thing, a place or a hairstyle), draw it there, add it to the list in `Spec` and
 explain it in `Prompt`; a test compares them. Three.js 0.188.0 and mp4-muxer 5.2.2 are in `js/lib`, both MIT.

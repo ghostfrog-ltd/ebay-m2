@@ -106,3 +106,4 @@
 .gfs-writer .gfs-editor { margin-top: 1.6rem; }
 .gfs-writer textarea[readonly] { background: #f5f5f5; }
 #gfs_scene_json { font-family: Menlo, Consolas, monospace; font-size: 1.2rem; }
+#gfs_film_json { font-family: Menlo, Consolas, monospace; font-size: 1.2rem; }

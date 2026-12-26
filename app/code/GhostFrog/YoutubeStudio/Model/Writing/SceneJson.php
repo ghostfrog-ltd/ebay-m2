@@ -21,7 +21,7 @@ final class SceneJson
      */
     public static function read(string $pasted, string $script, array $cast, string $voice): array
     {
-        $answer = self::decode($pasted);
+        $answer = Pasted::json($pasted);
         $scenes = $answer['scenes'] ?? null;
         if (!is_array($scenes) || !array_is_list($scenes) || $scenes === [] || count($scenes) > self::MOST || array_filter($scenes, 'is_array') !== $scenes) {
             throw new InvalidArgumentException('There are no scenes in it. It should have a list called "scenes".');
@@ -34,21 +34,6 @@ final class SceneJson
         $people = Lines::cast(self::people((array)($answer['people'] ?? []), $cast), $lines, $voice);
         return ['shots' => StoryShots::build($plans, $pieces, $people, $voice), 'cast' => $people,
             'style' => mb_substr(self::text($answer, 'style'), 0, 1000) ?: null];
-    }
-
-    /** Claude may put a sentence or a code fence around it. */
-    private static function decode(string $pasted): array
-    {
-        $from = strpos($pasted, '{');
-        $to = strrpos($pasted, '}');
-        if ($from === false || $to === false || $to < $from) {
-            throw new InvalidArgumentException(trim($pasted) === '' ? 'Paste Claude\'s answer in first.' : 'That is not JSON. Copy the whole of Claude\'s answer, from the first { to the last }.');
-        }
-        $answer = json_decode(substr($pasted, $from, $to - $from + 1), true);
-        if (!is_array($answer)) {
-            throw new InvalidArgumentException('The JSON is broken (' . json_last_error_msg() . '). Copy the whole of Claude\'s answer, or ask Claude to fix it.');
-        }
-        return $answer;
     }
 
     /** Goes through the script word by word, giving each scene the words it says it has. @return array{0: list<array>, 1: list<array>} */

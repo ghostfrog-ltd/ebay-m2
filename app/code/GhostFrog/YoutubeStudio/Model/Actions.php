@@ -43,6 +43,14 @@ class Actions
         if (preg_match('/^(add|delete)_scene:(s\d{2,3})$/', $action, $match) === 1) {
             return $this->changeScenes($episode, $match[1], $match[2], $data, $files);
         }
+        if ($action === 'generate_film') {
+            if ($status !== Workflow::IMAGES) {
+                throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+            }
+            $this->save($episode, $data, $files);
+            $this->films->paste($id, (string)($data['film_json'] ?? ''));
+            return 'The 3D scene is in.';
+        }
         if ($action === 'delete_scenes') {
             return $this->deleteScenes($episode, $data, $files);
         }

@@ -153,6 +153,25 @@ class Folder
         $this->media()->delete(self::ROOT . "/scenes/$sceneId");
     }
 
+    /** A file in the folder, or null when it is not there. */
+    public function read(string $path): ?string
+    {
+        return $this->has($path) ? $this->media()->readFile($path) : null;
+    }
+
+    public function write(string $path, string $text): void
+    {
+        $this->media()->writeFile($path, $text);
+    }
+
+    /** Keeps a file under another name, where nothing looks for it. */
+    public function putAside(string $path): void
+    {
+        if ($this->has($path)) {
+            $this->media()->renameFile($path, preg_replace('/(\.\w+)$/', '-old-' . self::unique() . '$1', $path));
+        }
+    }
+
     public function has(?string $path): bool
     {
         return $path !== null && $path !== '' && $this->media()->isFile($path);

@@ -40,7 +40,7 @@
                 </field>
                 <field id="film_prompt" translate="label comment" type="textarea" sortOrder="38" showInDefault="1">
                     <label>3D Scene</label>
-                    <comment>What Claude is told when it makes the 3D scene from the pictures. A video can have its own, on its 3D Scene tab.</comment>
+                    <comment>How the 3D scene should look and move. It goes in the zip you give Claude. A video can have its own, on its 3D Scene tab.</comment>
                 </field>
                 <field id="footage_prompt" translate="label comment" type="textarea" sortOrder="39" showInDefault="1">
                     <label>Video</label>
