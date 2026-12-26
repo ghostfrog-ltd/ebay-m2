@@ -35,9 +35,6 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e(__($name)) ?></button>
         <?php endforeach; ?>
     </div>
-    <p class="gfy-lead"><span class="gfy-tag <?= $failed && $working ? 'gfy-bad' : 'gfy-wait' ?>"><?= $e(__(Workflow::label($status, $failed))) ?></span>
-        <?= $e($episode['niche'] ?? '') ?> <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Upright') : __('Wide')) ?></span>
-        <span class="gfy-tag"><?= $e($episode['style_words'] !== null ? mb_strimwidth($episode['style_words'], 0, 60, '...') : __($block->style()['name'])) ?></span></p>
 
     <form method="post" enctype="multipart/form-data" class="gfs-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/act', ['id' => $episode['episode_id']])) ?>">
         <?= $block->getBlockHtml('formkey') ?>
@@ -50,7 +47,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php if ($working): ?>
             <?php if (!$failed): ?>
                 <p><?php if (in_array($status, [Workflow::WRITING, Workflow::PLANNING], true)): ?>
-                    <?= $e(__('This takes a few minutes. The page refreshes by itself.')) ?>
+                    <?= $e(__(Workflow::label($status))) ?>. <?= $e(__('This takes a few minutes. The page refreshes by itself.')) ?>
                 <?php elseif ($job !== null): ?>
                     <progress max="100" value="<?= (int)$job['progress'] ?>"></progress> <?= $e($job['log'] ?: __('Waiting for the renderer.')) ?>
                 <?php endif; ?></p>
