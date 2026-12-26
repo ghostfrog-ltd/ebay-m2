@@ -83,9 +83,9 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                 <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic'], 'gfs_topic') ?></div>
                 <label><?= $e(__('What you want from it')) ?><textarea name="about[angle]" class="admin__control-textarea" rows="5"><?= $e($episode['angle']) ?></textarea></label>
                 <label><?= $e(__('Style, in your own words')) ?><textarea name="about[style_words]" class="admin__control-textarea" rows="3" placeholder="<?= $a(__('Leave empty to use the %1 style', $block->style()['name'])) ?>"><?= $e($episode['style_words']) ?></textarea></label>
-                <p class="gfy-help"><?= $e(__('Changing this does not change a script that is already written. To use it, go to the Script tab and have a new one written.')) ?></p>
             </div>
-            <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?></div>
+            <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?>
+                <?php if ($block->can('new_script')): ?><?= $block->button('new_script', (string)__('Write a new script from this'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?><?php endif; ?></div>
         <?php endif; ?>
         </div>
 
@@ -123,9 +123,6 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                 <?= $block->button('approve_script', (string)($planned ? __('Break it into scenes again') : __('Approve it and break it into scenes')), $planned ? 'action-secondary' : 'action-primary',
                     $planned ? (string)__('This replaces every scene and its picture. Carry on?') : '') ?>
             </div>
-            <div class="gfy-form gfs-redo">
-                <?php if ($block->isStory()): ?><?= $block->prompts(['writer_prompt', 'editor_prompt']) ?><?php endif; ?>
-                <?= $block->button('new_script', (string)__('Write a new one'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?></div>
         <?php endif; ?>
 
         </div>
