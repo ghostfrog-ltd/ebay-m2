@@ -16,8 +16,8 @@ final class WorkflowTest extends TestCase
 {
     public function testTheWholeWayThrough(): void
     {
-        $status = Workflow::TOPIC;
-        foreach (['approve_topic', null, 'approve_script', null, null, 'approve_images', null, 'approve_final', 'publish',
+        $status = Workflow::SCRIPT;
+        foreach (['generate', 'approve_images', null, 'approve_final', 'publish',
             'review'] as $action) {
             $status = $action === null ? Workflow::finished($status) : Workflow::apply($status, $action);
         }

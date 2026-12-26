@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Block\Adminhtml;
 
-use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
@@ -39,7 +38,6 @@ class EpisodePage extends Template
     public function __construct(
         Context $context,
         private readonly Episodes $episodes,
-        private readonly Niches $niches,
         private readonly Jobs $jobs,
         private readonly Styles $styles,
         private readonly Folder $folder,
@@ -74,11 +72,6 @@ class EpisodePage extends Template
     public function episode(): ?array
     {
         return $this->episode;
-    }
-
-    public function niches(): array
-    {
-        return $this->niches->all();
     }
 
     /** @return array<string, array> */
@@ -243,12 +236,6 @@ class EpisodePage extends Template
     public function review(): array
     {
         return $this->episodes->reviewed((int)$this->episode['episode_id']);
-    }
-
-    /** The fields that say what kind of video it is, the same when adding an episode and at its first step. */
-    public function brief(): string
-    {
-        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->toHtml();
     }
 
     /** Prompts for this video, to change where their work is seen. @param string[] $which */

@@ -47,9 +47,6 @@ final class Workflow
 
     /** What a person can do: action => [from steps, to step]. */
     private const ACTIONS = [
-        'approve_topic' => [[self::TOPIC], self::WRITING],
-        'redo_script' => [self::SCRIPTING, self::WRITING],
-        'new_script' => [self::SCRIPTING, self::WRITING],
         'approve_script' => [self::SCRIPTING, self::PLANNING],
         'generate' => [self::SCRIPTING, self::IMAGES],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
@@ -65,7 +62,7 @@ final class Workflow
         'review' => [[self::PUBLISHED, self::REVIEWED], self::REVIEWED],
         'drop' => [[self::TOPIC, self::WRITING, self::SCRIPT, self::PLANNING, self::DRAWING, self::IMAGES,
             self::RENDERING, self::FINAL, self::READY], self::DROPPED],
-        'restore' => [[self::DROPPED], self::TOPIC],
+        'restore' => [[self::DROPPED], self::SCRIPT],
     ];
 
     /** What finishes by itself: working step => checkpoint it stops at. Planning goes on to the pictures. */
@@ -115,7 +112,7 @@ final class Workflow
             return 'Stopped, needs you';
         }
         return [
-            self::TOPIC => 'Approve the topic', self::WRITING => 'Claude is writing', self::SCRIPT => 'Approve the script',
+            self::TOPIC => 'Write the script', self::WRITING => 'Claude is writing', self::SCRIPT => 'Write the script',
             self::PLANNING => 'Claude is planning shots', self::DRAWING => 'The Mac is working', self::IMAGES => 'Pick the pictures',
             self::RENDERING => 'Making the video', self::FINAL => 'Approve the video', self::READY => 'Ready to upload',
             self::PUBLISHED => 'Published, review it', self::REVIEWED => 'Done', self::DROPPED => 'Dropped',

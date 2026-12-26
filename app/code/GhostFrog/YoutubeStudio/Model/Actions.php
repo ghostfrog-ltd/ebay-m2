@@ -58,9 +58,7 @@ class Actions
         // Changes typed in before pressing the button count too.
         $this->save($episode, $data, $files);
         $extra = match ($action) {
-            'redo_script' => ['feedback' => self::need($data, 'script_feedback', 'Say what to change in the script.')],
             'redo_shots' => ['feedback' => self::need($data, 'feedback', 'Say what to change.')],
-            'new_script' => ['feedback' => null],
             'generate' => $this->scenes($this->episodes->get($id)),
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
@@ -112,8 +110,6 @@ class Actions
                 break;
         }
         return [
-            'approve_topic' => 'Topic approved. Claude is writing the script; it takes a few minutes.',
-            'redo_script' => 'Claude is changing the script.', 'new_script' => 'Claude is writing a new script.',
             'approve_script' => 'Claude is breaking the script into scenes.',
             'generate' => 'The scenes are made. Give each one its picture.',
             'redo_shots' => 'Claude is planning the shots again.',
@@ -185,18 +181,13 @@ class Actions
     private function save(array $episode, array $data, array $files): string
     {
         $id = (int)$episode['episode_id'];
-        if ($episode['status'] !== Workflow::TOPIC && is_array($data['about'] ?? null)) {
-            $this->episodes->changeAbout($id, $data['about']);
+        if (is_array($data['about'] ?? null)) {
+            $this->episodes->changeAbout($id, $data['about'], $episode['status'] === Workflow::SCRIPT);
         }
         if (in_array($episode['status'], Workflow::SCRIPTING, true)) {
             $this->saveScript($episode, $data);
         }
         switch ($episode['status']) {
-            case Workflow::TOPIC:
-                if (isset($data['working_title'])) {
-                    $this->episodes->changeBrief($id, $data);
-                }
-                break;
             case Workflow::IMAGES:
                 $this->savePictures($episode, $data, $files);
                 if (isset($data['film_json'])) {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Block\Adminhtml;
 
-use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Gate;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
@@ -20,7 +19,6 @@ class EpisodeList extends Template
     public function __construct(
         Context $context,
         private readonly Episodes $episodes,
-        private readonly Niches $niches,
         private readonly Jobs $jobs,
         array $data = []
     ) {
@@ -31,16 +29,6 @@ class EpisodeList extends Template
     {
         $this->jobs->sync();
         return $this->episodes->all();
-    }
-
-    public function niches(): array
-    {
-        return $this->niches->all();
-    }
-
-    public function brief(): string
-    {
-        return $this->getLayout()->createBlock(Brief::class)->toHtml();
     }
 
     public function gate(array $episodes): array

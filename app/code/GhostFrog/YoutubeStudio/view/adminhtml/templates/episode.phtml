@@ -21,7 +21,7 @@ $video = $block->videoUrl();
 // Scenes are made from what Claude says in a chat, pasted in.
 $generate = $block->isStory() && $block->can('generate');
 // What there is to open, whatever step it is at.
-$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '', 'Scenes' => $shots !== [] || $generate, '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
+$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '' || $status === Workflow::SCRIPT, 'Scenes' => $shots !== [] || $generate && (string)$episode['script'] !== '', '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
     'Upload' => $status === Workflow::READY, 'Review' => in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)];
 $at = 'Topic';
 foreach (Workflow::STEPS as $name => $statuses) {
@@ -63,36 +63,19 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php endif; ?>
 
         <div <?= $panel('Topic') ?>>
-        <?php if ($status === Workflow::TOPIC): ?>
             <div class="gfy-form">
-                <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
-                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic'], 'gfs_topic', 16) ?></div>
-                <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
-                    <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
-                <?= $block->brief() ?>
-            </div>
-            <div class="gfs-buttons">
-                <?= $block->button('approve_topic', (string)__('Approve the topic'), 'action-primary') ?>
-                <?= $block->button('save', (string)__('Save')) ?>
-            </div>
-        <?php else: ?>
-            <div class="gfy-form">
-                <?php if ($status !== Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="about[working_title]" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
+                <label><?= $e(__('Title')) ?><input type="text" name="about[working_title]" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
                 <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic'], 'gfs_topic', 16) ?></div>
+                <?php if ($status === Workflow::SCRIPT): ?><label><?= $e(__('Shape')) ?><select name="about[format]" class="admin__control-select"><?php foreach ([Workflow::SHORT => __('Upright, for Shorts'), Workflow::LONG => __('Wide')] as $value => $name): ?><option value="<?= $a($value) ?>"<?= $episode['format'] === $value ? ' selected' : '' ?>><?= $e($name) ?></option><?php endforeach; ?></select></label><?php endif; ?>
             </div>
-            <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?>
-                <?php if ($block->can('new_script')): ?><?= $block->button('new_script', (string)__('Write a new script from this'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?><?php endif; ?></div>
-        <?php endif; ?>
+            <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?></div>
         </div>
 
         <div <?= $panel('Script') ?>>
         <?php $scripting = in_array($status, Workflow::SCRIPTING, true) && $open['Script']; $planned = $shots !== []; ?>
         <?php if ($scripting): ?>
             <div class="gfy-form gfs-wide">
-                <?php if ($status === Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="working_title" list="gfs-titles" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
-                <datalist id="gfs-titles"><?php foreach ($notes['titles'] ?? [] as $title): ?><option value="<?= $a($title) ?>"></option><?php endforeach; ?></datalist>
-                <?php if (!empty($notes['titles']) && $status === Workflow::SCRIPT): ?><p class="gfy-help"><?= $e(__('Claude\'s titles:')) ?> <?= $e(implode(' / ', $notes['titles'])) ?></p><?php endif; ?>
-                <div class="gfs-editor"><label for="gfs_script"><?= $e($block->isStory() ? __('Script: who says what, a line each, like "Keith: Hello." (%1 words, aiming for about %2)', $block->words(), $block->targetWords())
+                <div class="gfs-editor"><label for="gfs_script"><?= $e($block->isStory() ? __('Script: who says what, a line each, like "Keith: Hello." (%1 words)', $block->words())
                     : __('Script: exactly what the narrator says (%1 words, aiming for about %2)', $block->words(), $block->targetWords())) ?></label>
                     <?= /* @noEscape */ $block->editor('script', (string)$episode['script'], 'gfs_script', $episode['format'] === Workflow::SHORT ? 20 : 34) ?></div>
             </div>

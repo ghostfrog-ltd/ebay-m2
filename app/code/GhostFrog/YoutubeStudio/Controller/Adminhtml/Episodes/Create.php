@@ -25,7 +25,7 @@ class Create extends Change
         $reportId = (int)$request->getParam('report_id');
         $id = $reportId ? $this->episodes->createFromIdea($reportId, (int)$request->getParam('idea'))
             : $this->episodes->create((array)$request->getPostValue());
-        $this->messageManager->addSuccessMessage(__('Episode added. Check the topic, then approve it.'));
+        $this->messageManager->addSuccessMessage(__('Episode added. Paste its script in on the Script tab.'));
         return ['id' => $id];
     }
 }

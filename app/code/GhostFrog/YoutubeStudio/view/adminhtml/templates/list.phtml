@@ -54,9 +54,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
         <?= $block->getBlockHtml('formkey') ?>
         <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255"/></label>
         <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="8" placeholder="<?= $escaper->escapeHtmlAttr(__('What happens, what you want from it, and how it should look')) ?>"></textarea></label>
-        <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
-            <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
-        <?= $block->brief() ?>
+        <label><?= $e(__('Shape')) ?><select name="format" class="admin__control-select"><option value="<?= $e(Workflow::SHORT) ?>"><?= $e(__('Upright, for Shorts')) ?></option><option value="<?= $e(Workflow::LONG) ?>"><?= $e(__('Wide')) ?></option></select></label>
         <button type="submit" class="action-primary"><?= $e(__('Add episode')) ?></button>
     </form>
 </div>

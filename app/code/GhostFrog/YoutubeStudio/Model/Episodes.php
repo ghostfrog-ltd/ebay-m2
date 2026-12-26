@@ -31,7 +31,7 @@ class Episodes
 
     public function create(array $data): int
     {
-        $row = $this->brief($data) + ['status' => Workflow::TOPIC, 'niche_id' => (int)($data['niche_id'] ?? 0) ?: null];
+        $row = $this->brief($data) + ['status' => Workflow::SCRIPT, 'niche_id' => (int)($data['niche_id'] ?? 0) ?: null];
         $db = $this->resource->getConnection();
         $db->insert($this->table(), $row);
         return (int)$db->lastInsertId($this->table());
@@ -97,18 +97,17 @@ class Episodes
         $this->update($id, $data);
     }
 
-    /** Changes what an episode is about at any step. What was already made from it stays as it is. */
-    public function changeAbout(int $id, array $data): void
+    /**
+     * Changes what an episode is about at any step. What was already made from it stays as it is.
+     *
+     * @param bool $shape Whether its shape may change too: not once there are scenes made for it.
+     */
+    public function changeAbout(int $id, array $data, bool $shape = false): void
     {
         $title = mb_substr(trim((string)($data['working_title'] ?? '')), 0, 255);
         $this->update($id, ($title === '' ? [] : ['working_title' => $title]) + [
             'topic' => trim((string)($data['topic'] ?? '')),
-        ]);
-    }
-
-    public function changeBrief(int $id, array $data): void
-    {
-        $this->update($id, $this->brief($data) + ['niche_id' => (int)($data['niche_id'] ?? 0) ?: null], Workflow::TOPIC);
+        ] + ($shape && isset($data['format']) ? ['format' => self::shape($data)] : []));
     }
 
     public function failed(int $id, string $step, string $error): void
@@ -216,14 +215,15 @@ class Episodes
             throw new InvalidArgumentException('Give the episode a title.');
         }
         return $this->ownPrompts($data) + [
-            'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')),
-            'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
-            'look' => $this->styles->pick((string)($data['look'] ?? '')),
-            'kind' => in_array($data['kind'] ?? '', [Workflow::STORY, Workflow::VOICE], true) ? $data['kind'] : Workflow::EXPLAINER,
-            'seconds' => ($seconds = (int)($data['seconds'] ?? 0)) > 0
-                ? min(max(15, $seconds), ($data['format'] ?? '') === Workflow::SHORT ? Workflow::LONGEST_SHORT : Workflow::LONGEST) : null,
-            'pictures' => ($data['pictures'] ?? '') === Workflow::OWN ? Workflow::OWN : Workflow::MAC,
+            'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')), 'format' => self::shape($data),
+            // Every video is people talking over pictures made in Midjourney. How it looks comes with its scenes.
+            'kind' => Workflow::STORY, 'pictures' => Workflow::OWN, 'look' => $this->styles->pick(''),
         ];
+    }
+
+    private static function shape(array $data): string
+    {
+        return ($data['format'] ?? '') === Workflow::LONG ? Workflow::LONG : Workflow::SHORT;
     }
 
     /** The prompts among what was typed, ready to keep. */
