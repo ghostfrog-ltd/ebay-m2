@@ -7,7 +7,6 @@
     </head>
     <body>
         <referenceContainer name="content">
-            <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\RendererState" name="ghostfrog_youtubestudio_renderer"/>
             <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodeList" name="ghostfrog_youtubestudio_list"/>
         </referenceContainer>
     </body>

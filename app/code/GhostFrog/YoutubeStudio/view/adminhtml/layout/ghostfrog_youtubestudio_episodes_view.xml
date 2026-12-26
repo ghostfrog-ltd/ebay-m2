@@ -8,7 +8,6 @@
     <update handle="editor"/>
     <body>
         <referenceContainer name="content">
-            <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\RendererState" name="ghostfrog_youtubestudio_renderer"/>
             <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage" name="ghostfrog_youtubestudio_episode"/>
         </referenceContainer>
     </body>
