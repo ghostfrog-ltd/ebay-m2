@@ -244,7 +244,8 @@ class Episodes
         $usual = $this->config->usualPrompt($which);
         $typed = mb_substr(trim(str_replace("\r\n", "\n", (string)$typed)), 0, 20000);
         // Opened in Magento's editor and left alone, it is still the usual one.
-        return in_array(Plain::text($typed), ['', Plain::text($usual)], true) ? null : $typed;
+        $words = static fn(string $text): string => trim(preg_replace('/\s+/u', ' ', Plain::text($text)));
+        return in_array($words($typed), ['', $words($usual)], true) ? null : $typed;
     }
 
     private function table(): string

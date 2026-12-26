@@ -51,6 +51,7 @@ final class Workflow
         'redo_script' => [self::SCRIPTING, self::WRITING],
         'new_script' => [self::SCRIPTING, self::WRITING],
         'approve_script' => [self::SCRIPTING, self::PLANNING],
+        'generate' => [self::SCRIPTING, self::IMAGES],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
         'redraw' => [[self::IMAGES], self::DRAWING],
         'animate' => [[self::IMAGES], self::DRAWING],

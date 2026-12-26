@@ -16,12 +16,14 @@ use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
+use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
 use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
 use InvalidArgumentException;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Block\Widget\Button;
 use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
 use Magento\Framework\Data\Form\Element\Factory as ElementFactory;
 use Magento\Framework\Data\FormFactory;
@@ -56,6 +58,9 @@ class EpisodePage extends Template
         try {
             $this->episode = $this->episodes->get((int)$this->getRequest()->getParam('id'));
             $this->pageConfig->getTitle()->prepend($this->episode['working_title']);
+            if ($this->isStory() && $this->can('generate')) {
+                $this->getToolbar()?->addChild('gfs_generate', Button::class, ['label' => __('Generate'), 'class' => 'primary', 'id' => 'gfs_generate']);
+            }
         } catch (InvalidArgumentException) {
             $this->episode = null;
         }
@@ -223,6 +228,12 @@ class EpisodePage extends Template
     public function prompts(array $which, bool $open = false): string
     {
         return $this->getLayout()->createBlock(Brief::class)->setData(['episode' => $this->episode, 'open' => $open])->promptFields($which);
+    }
+
+    /** What goes to Claude after the scene writer's prompt. */
+    public function scriptForClaude(): string
+    {
+        return SceneJson::script($this->episode, $this->episode['format'] === Workflow::SHORT);
     }
 
     /** Instructions as they were typed for this video, or the usual ones. */

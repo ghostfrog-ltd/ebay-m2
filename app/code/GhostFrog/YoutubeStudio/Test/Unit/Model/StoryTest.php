@@ -85,6 +85,7 @@ class StoryTest extends TestCase
         $episodes = new Episodes($this->createStub(ResourceConnection::class), $this->createStub(Reports::class), $this->createStub(Styles::class), $config);
         self::assertNull($episodes->ownPrompt('writer_prompt', "Write well.\r\nBe funny. "));
         self::assertNull($episodes->ownPrompt('writer_prompt', ''));
+        self::assertNull($episodes->ownPrompt('writer_prompt', '<p>Write well.<br>  Be funny.</p>'), 'Opened in the editor and left alone.');
         self::assertSame('Be sad.', $episodes->ownPrompt('writer_prompt', 'Be sad.'));
     }
 
@@ -101,34 +102,10 @@ class StoryTest extends TestCase
             ['people' => [['name' => 'Keith', 'wants' => 'a', 'hides' => 'b', 'talks' => 'c']], 'lines' => [['who' => 'Keith', 'says' => 'Hello.']]], 60));
     }
 
-    /** The maker said it more than once: things happen, and nothing pans over a picture. */
-    public function testShotsAreNeverPlannedAsAPanOverAPicture(): void
-    {
-        self::assertStringStartsWith('Be bold.', StoryPrompt::planner('Be bold.'));
-        self::assertStringNotContainsString('over a still', StoryPrompt::planner(''));
-        self::assertArrayNotHasKey('move', StoryPrompt::shotSchema()['properties']['shots']['items']['properties']);
-        $shots = StoryShots::build([['first' => 1, 'last' => 1, 'picture' => 'P', 'moves' => 'He gets up.']], Lines::pieces(Lines::parse('Keith: Hello there.')), self::CAST, 'bm_george');
-        self::assertSame(['still', 'He gets up.'], [$shots[0]['motion'], $shots[0]['moves']]);
-    }
-
-    public function testTheScriptIsBrokenIntoAFewScenesNotManyShots(): void
-    {
-        $piece = ['line' => 0, 'who' => 'Keith', 'text' => implode(' ', array_fill(0, 150, 'word'))];
-        self::assertSame(5, StoryPrompt::sceneCount([$piece]));
-        self::assertArrayNotHasKey('same_as', StoryPrompt::shotSchema()['properties']['shots']['items']['properties']);
-    }
-
     public function testAScriptWrittenInTheEditorIsSpokenTheSame(): void
     {
         $html = '<p><strong>Keith:</strong> I waited there all night, and in the end nobody came. Not one.</p>' . "\n" . '<p>Maya: I <em>came</em>.</p><p>It was 3:15 in&nbsp;the morning.</p>';
         self::assertSame(Lines::parse(self::SCRIPT), Lines::parse($html));
         self::assertSame(['One.', 'Two & three.'], Sentences::split('<p>One.<br />Two &amp; three.</p>'));
-    }
-
-    public function testTheStyleComesFromWhatTheMakerWrote(): void
-    {
-        $episode = ['working_title' => 'T', 'topic' => '<p>A pub.</p><p>Style: grainy, at night.</p>', 'format' => 'short', 'cast_list' => [], 'feedback' => ''];
-        self::assertStringContainsString("A pub.\n\nStyle: grainy, at night.", StoryPrompt::shots($episode, Lines::pieces(Lines::parse(self::SCRIPT))));
-        self::assertArrayHasKey('style', StoryPrompt::shotSchema()['properties']);
     }
 }

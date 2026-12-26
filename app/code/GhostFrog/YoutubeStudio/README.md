@@ -41,10 +41,15 @@ In a story the voice carries on over the cuts: shots with the same `take` are sp
 `joined` shot is the next person speaking over the same picture, and `same_as` shows an earlier shot's picture again. Claude is
 given a number of shots and new pictures to keep to, as every new picture is work for someone.
 
+The scenes of a story or a one-voice video are made without the API. The Scenes tab has the scene writer's prompt (a setting, which a video can
+override) and the script, to copy into a chat with Claude, and a box for the JSON it gives back. Generate, in the toolbar, turns that into scenes
+(`SceneJson`): the words always come from the script, and nothing changes when the JSON is broken or does not match it. The layout of the JSON is in
+the prompt.
+
 An episode has a tab for each step, open at any time: Topic, Script, Scenes, 3D Scene, Video, Upload and Review. The script is broken into scenes of about 12 seconds, each with one
 picture as the reference for how it looks. (In the code a scene is still called a shot.) What Claude and the Mac are told is
 a setting for five of them (`Config::PROMPTS`): the script writer, the script editor, the scenes, the 3D scene and the video. A video can have its own version,
-on the tab where that work is seen. The half of each that the code depends on is in `StoryPrompt` and `FilmPrompt`, and always added.
+on the tab where that work is seen. The half of the writer's, the editor's and the 3D scene's that the code depends on is in `StoryPrompt` and `FilmPrompt`, and always added.
 
 Each picture shows somebody already in the middle of doing something. "Copy for Midjourney" gives the prompt for one;
 Midjourney is always used by hand. Footage is made from them by LTX-2.5 (`movement.py`, installed in `ghostfrog-animate` beside the project), about 2 minutes of work for

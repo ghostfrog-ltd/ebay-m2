@@ -6,8 +6,10 @@ namespace GhostFrog\YoutubeStudio\Model;
 
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
+use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
 use GhostFrog\YoutubeStudio\Model\Writing\SceneList;
 use InvalidArgumentException;
 
@@ -18,7 +20,8 @@ class Actions
         private readonly Episodes $episodes,
         private readonly Jobs $jobs,
         private readonly Folder $folder,
-        private readonly Config $config
+        private readonly Config $config,
+        private readonly Films $films
     ) {
     }
 
@@ -47,11 +50,15 @@ class Actions
             'redo_script' => ['feedback' => self::need($data, 'script_feedback', 'Say what to change in the script.')],
             'redo_shots' => ['feedback' => self::need($data, 'feedback', 'Say what to change.')],
             'new_script' => ['feedback' => null],
+            'generate' => $this->scenes($this->episodes->get($id)),
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
             'approve_images', 'draft' => ['music' => $this->music($data)],
             default => [],
         };
+        if (in_array($action, ['approve_script', 'redo_shots'], true) && Workflow::spoken($episode['kind'])) {
+            throw new InvalidArgumentException('Scenes are made on the Scenes tab, with Generate.');
+        }
         if ($action === 'approve_script' && Plain::text($this->episodes->get($id)['script']) === '') {
             throw new InvalidArgumentException('The script is empty.');
         }
@@ -72,6 +79,11 @@ class Actions
             $this->jobs->cancel($id);
         }
         switch ($action) {
+            case 'generate':
+                // They belong to the scenes that were there before.
+                $this->episodes->clearPictures($id);
+                $this->films->forget($id);
+                break;
             case 'redraw':
                 $this->episodes->clearPictures($id, $redraw);
                 $this->jobs->draw($id, $redraw);
@@ -92,6 +104,7 @@ class Actions
             'approve_topic' => 'Topic approved. Claude is writing the script; it takes a few minutes.',
             'redo_script' => 'Claude is changing the script.', 'new_script' => 'Claude is writing a new script.',
             'approve_script' => 'Claude is breaking the script into scenes.',
+            'generate' => 'The scenes are made. Give each one its picture.',
             'redo_shots' => 'Claude is planning the shots again.',
             'animate' => 'Making them move. Each one appears here as it is done, so you can leave it running.',
             'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
@@ -109,6 +122,16 @@ class Actions
             throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
         }
         $this->episodes->change($id, ['shot_list' => SceneList::order($episode['shot_list'], $ids)]);
+    }
+
+    /** The scenes in what was pasted from Claude. Nothing is changed when something is wrong with it. */
+    private function scenes(array $episode): array
+    {
+        if (!Workflow::spoken($episode['kind'])) {
+            throw new InvalidArgumentException('This is for videos with people talking or one voice.');
+        }
+        $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice());
+        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -159,6 +182,9 @@ class Actions
         $change = $title === '' ? [] : ['working_title' => mb_substr($title, 0, 255)];
         if (isset($data['script'])) {
             $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
+        }
+        if (isset($data['scene_json'])) {
+            $change['scene_json'] = mb_substr(trim((string)$data['scene_json']), 0, 500000) ?: null;
         }
         $change += $this->episodes->ownPrompts($data);
         if (isset($data['cast']) && Workflow::spoken($episode['kind'])) {

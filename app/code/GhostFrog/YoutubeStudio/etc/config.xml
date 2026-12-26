@@ -51,7 +51,7 @@ Then fix it by making it plainer, not better. Use the most boring words that sti
 
 The last line gets the hardest look. If it's trying to be a good last line, replace it with an ordinary one.</editor_prompt>
                 <examples></examples>
-                <shots_prompt>You are the director. The script is done. Break it into scenes.
+                <shots_prompt>Claude, you are a scene writer. You get a script that is finished. Break it into scenes and give them back as JSON.
 
 A scene is one thing happening in one place, for about 10 to 15 seconds: he crosses the car park and goes into the pub; she comes down the stairs and finds the parcel. It is not a camera angle. Start a new scene when the place, the time or what is going on changes, and not before.
 
@@ -65,7 +65,39 @@ Tell the story with what people do. It should make sense with the sound off. Wha
 
 Each scene has one picture. It is the reference for how the scene looks: the place, the people, the light. It catches them mid-step, mid-turn or mid-reach, with the space they are moving through around them.
 
-Keep it real: ordinary places, ordinary light, people doing things the way people do them.</shots_prompt>
+Keep it real: ordinary places, ordinary light, people doing things the way people do them.
+
+Give back only JSON, laid out like this:
+
+{
+  "style": "how every picture looks",
+  "people": [
+    {"name": "Keith", "look": "a man in his fifties, grey hair, navy jacket", "voice": "bm_george"}
+  ],
+  "scenes": [
+    {
+      "said": "the words of the script over this scene",
+      "seconds": 0,
+      "shows": ["Keith"],
+      "happens": "what happens, from start to finish",
+      "picture": "what the one picture shows"
+    }
+  ]
+}
+
+style: one or two sentences for the artist: the light, the colours, the time of day, the lens. Take it from what the video is about. If nothing is said there, choose a realistic look that suits the story.
+
+people: everybody who speaks or is seen. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
+
+said: copied from the script word for word, without the name of who says it. Every word of the script is in one scene, in order. Start a new line when somebody else speaks. Leave it empty for a scene where nobody speaks.
+
+seconds: how long a scene is when nobody speaks, from 2 to 6. Otherwise 0. Speech runs at about 2.5 words a second.
+
+shows: the names of the people seen in the picture.
+
+happens: two to five sentences. Who does what, in order, where they go, what the whole body does and what else moves. Nobody moves their lips, as the voice is laid over it.
+
+picture: who and what, what they are in the middle of doing, which foot is forward, where the hands are, what is near the camera and what is behind, the place, the light and the hour. Use people's names, and leave out their faces and clothes, as those are added. No signs, shop or pub fronts, posters, labels or menus facing us. No real people or brands.</shots_prompt>
                 <film_prompt>Make one 3D scene that plays the whole video, start to finish, from the script and the reference pictures. It is the plan for the finished video, so what matters is who moves, when, where to, and what the camera does.
 
 Style: a film, not a cartoon and not a slideshow. Cut like a music video, with the voice carrying on over the cuts.

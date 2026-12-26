@@ -6,7 +6,7 @@ namespace GhostFrog\YoutubeStudio\Model\Writing;
 
 use GhostFrog\YoutubeStudio\Model\Workflow;
 
-/** What Claude is asked for a video with characters: first the script, then its shots. Pure. */
+/** What Claude is asked for a video with characters: the script, and the editor's go at it. Pure. */
 final class StoryPrompt
 {
     /** What the script must be, after the writer's prompt, which is a setting. */
@@ -39,25 +39,6 @@ You get the brief, what the writer knows about the people, and the script. Give 
 - marked: each line you would not let through, quoted, with what is wrong with it in a few words.
 - lines: the whole script after your changes, every line in order, with the ones you left alone word for word. Same people, same names, about the same
   length in all, and no new facts about the real world. No stage directions, brackets or emojis: a voice reads out exactly what is there.
-TXT;
-
-/** What a plan of shots must be, after the shot planner's prompt, which is a setting. */
-    private const PLANNING = <<<'TXT'
-The script is approved and fixed. You get it as numbered pieces, each with who says it. Every piece belongs to one scene, in order: first and last are the numbers it runs
-from and to, and it may take in what several people say. Speech runs at about 2.5 words a second. A scene without words is first and last 0, with seconds 2 to 6, and goes
-between lines. seconds is 0 for a scene with words.
-
-picture describes the scene's one picture, for an artist: who and what, what they are in the middle of doing, as in a photo taken while they do it (which foot is forward,
-where the hands are), what is near the camera and what is behind, the place, light and mood, and the hour. Concrete and simple. Name the people in shows and call them by
-name in the picture, but do not describe their faces or clothes, as those are added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere
-for one: no shop or pub fronts, name boards, menus, posters, labels or packets facing us. If a food or an object is unusual, describe its shape and colour, not only its
-name. No real people, brands, artists or film styles; the style is added too. In an upright picture keep what matters near the middle.
-
-moves says what happens in the scene from start to finish, in two to five sentences: who does what, in order, where they go, what the whole body does, and what else moves. It
-must fit in the scene's seconds. Nobody speaks or moves their lips, as the voice is laid over it.
-
-style is how every picture of the video looks, in one or two sentences for the artist: the medium, the light, the colours, the time of day, the lens. Take it from what the
-maker wrote about the video, in their words where they gave any. If they gave none, choose a realistic look that suits the story. No artists or film titles.
 TXT;
 
     public static function scriptSchema(): array
@@ -125,41 +106,6 @@ TXT;
             $lines[] = "\nThe maker wants this changed. Change what that needs and leave every other line word for word, unless they ask for a new script:\n" . $episode['feedback'];
         }
         return implode("\n", $lines);
-    }
-
-    /** @param string $craft The shot planner's prompt: this video's, or the usual one. */
-    public static function planner(string $craft): string
-    {
-        return trim($craft) . "\n\n" . self::PLANNING;
-    }
-
-    public static function shotSchema(): array
-    {
-        return Schema::object(['shots' => Schema::list(Schema::object([
-            'first' => Schema::whole(), 'last' => Schema::whole(), 'seconds' => Schema::number(), 'shows' => Schema::list(Schema::text()),
-            'picture' => Schema::text(), 'moves' => Schema::text(),
-        ])), 'style' => Schema::text()]);
-    }
-
-    /** @param list<array{line: int, who: string, text: string}> $pieces */
-    public static function shots(array $episode, array $pieces): string
-    {
-        $numbered = [];
-        foreach ($pieces as $i => $piece) {
-            $new = $i === 0 || $pieces[$i - 1]['line'] !== $piece['line'];
-            $numbered[] = ($new ? "\n{$piece['who']}:\n" : '') . ($i + 1) . '. ' . $piece['text'];
-        }
-                return 'Title: ' . $episode['working_title'] . "\nWhat the maker wrote about it: " . (Plain::text($episode['topic']) ?: 'nothing more') . "\nPicture: "
-            . ($episode['format'] === Workflow::SHORT ? 'upright, 9:16' : 'wide, 16:9')
-            . "\nScenes: about " . self::sceneCount($pieces) . ".\n\nCast:\n" . self::people($episode['cast_list'])
-            . "\n\nPieces:" . implode("\n", $numbered)
-            . (trim((string)$episode['feedback']) === '' ? '' : "\n\nChange this from the last plan:\n" . $episode['feedback']);
-    }
-
-    /** One about every 12 seconds. */
-    public static function sceneCount(array $pieces): int
-    {
-        return max(2, (int)round(Sentences::words(implode(' ', array_column($pieces, 'text'))) / 2.5 / 12));
     }
 
     private static function people(array $cast): string

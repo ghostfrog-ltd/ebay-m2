@@ -97,6 +97,12 @@ class Films
         });
     }
 
+    /** For when an episode gets other scenes. */
+    public function forget(int $episodeId): void
+    {
+        $this->resource->getConnection()->delete($this->table(), ['episode_id = ?' => $episodeId, 'shot_id = ?' => self::SHOT]);
+    }
+
     /** Changes the film. @return array As get() gives it. */
     public function tell(int $episodeId, string $words): array
     {

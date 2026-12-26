@@ -35,8 +35,8 @@
                     <comment>Paste in words from videos or films where you like how people talk. Claude learns the rhythm and never copies the words.</comment>
                 </field>
                 <field id="shots_prompt" translate="label comment" type="textarea" sortOrder="37" showInDefault="1">
-                    <label>Scenes</label>
-                    <comment>What Claude is told when it breaks a script into scenes. A video can have its own, on its Scenes tab.</comment>
+                    <label>Scene Writer</label>
+                    <comment>What you give Claude, with the script, to get the scenes as JSON. A video can have its own, on its Scenes tab. The layout at the end is what Generate reads, so keep the names in it.</comment>
                 </field>
                 <field id="film_prompt" translate="label comment" type="textarea" sortOrder="38" showInDefault="1">
                     <label>3D Scene</label>

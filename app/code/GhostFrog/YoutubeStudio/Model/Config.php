@@ -30,7 +30,7 @@ class Config
     }
 
     /** The instructions Claude and the Mac work to. An episode can have its own version of each. */
-    public const PROMPTS = ['writer_prompt' => 'Script writer', 'editor_prompt' => 'Script editor', 'shots_prompt' => 'Scenes',
+    public const PROMPTS = ['writer_prompt' => 'Script writer', 'editor_prompt' => 'Script editor', 'shots_prompt' => 'Scene writer',
         'film_prompt' => '3D scene', 'footage_prompt' => 'Video'];
 
     /** What every video is made with. */

@@ -29,6 +29,7 @@
             "writer_prompt": true,
             "editor_prompt": true,
             "shots_prompt": true,
+            "scene_json": true,
             "film_prompt": true,
             "footage_prompt": true
         },

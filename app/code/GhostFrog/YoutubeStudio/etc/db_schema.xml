@@ -14,6 +14,7 @@
         <column xsi:type="text" name="writer_prompt" nullable="true" comment="Script writer for this video, or the usual one"/>
         <column xsi:type="text" name="editor_prompt" nullable="true" comment="Script editor for this video, or the usual one"/>
         <column xsi:type="text" name="shots_prompt" nullable="true" comment="Shot planner for this video, or the usual one"/>
+        <column xsi:type="mediumtext" name="scene_json" nullable="true" comment="Scenes as Claude gave them, pasted in"/>
         <column xsi:type="text" name="film_prompt" nullable="true" comment="3D scene instructions for this video, or the usual ones"/>
         <column xsi:type="text" name="footage_prompt" nullable="true" comment="Footage instructions for this video, or the usual ones"/>
         <column xsi:type="text" name="cast_list" nullable="true" comment="Characters with looks and voices, JSON"/>

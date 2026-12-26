@@ -18,8 +18,10 @@ $notes = $episode['script_notes'];
 $job = $block->job();
 $shots = in_array($status, [Workflow::TOPIC, Workflow::WRITING, Workflow::SCRIPT, Workflow::PLANNING], true) ? [] : $block->shots();
 $video = $block->videoUrl();
+// Scenes are made from what Claude says in a chat, pasted in.
+$generate = $block->isStory() && $block->can('generate');
 // What there is to open, whatever step it is at.
-$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '', 'Scenes' => $shots !== [], '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
+$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '', 'Scenes' => $shots !== [] || $generate, '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
     'Upload' => $status === Workflow::READY, 'Review' => in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)];
 $at = 'Topic';
 foreach (Workflow::STEPS as $name => $statuses) {
@@ -111,11 +113,12 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php endif; ?>
 
         <?php if ($scripting): ?>
-            <?php if ($planned): ?><p class="gfy-help"><?= $e(__('Saving leaves the scenes as they are. To have them follow the new words, break it into scenes again.')) ?></p><?php endif; ?>
+            <?php if ($generate): ?><p class="gfy-help"><?= $e($planned ? __('Saving leaves the scenes as they are. To have them follow the new words, generate them again on the Scenes tab.') : __('When it is done, make the scenes on the Scenes tab.')) ?></p>
+            <?php elseif ($planned): ?><p class="gfy-help"><?= $e(__('Saving leaves the scenes as they are. To have them follow the new words, break it into scenes again.')) ?></p><?php endif; ?>
             <div class="gfs-buttons">
-                <?= $block->button('save', (string)__('Save'), $planned ? 'action-primary' : 'action-secondary') ?>
-                <?= $block->button('approve_script', (string)($planned ? __('Break it into scenes again') : __('Approve it and break it into scenes')), $planned ? 'action-secondary' : 'action-primary',
-                    $planned ? (string)__('This replaces every scene and its picture. Carry on?') : '') ?>
+                <?= $block->button('save', (string)__('Save'), $planned || $generate ? 'action-primary' : 'action-secondary') ?>
+                <?php if (!$generate): ?><?= $block->button('approve_script', (string)($planned ? __('Break it into scenes again') : __('Approve it and break it into scenes')), $planned ? 'action-secondary' : 'action-primary',
+                    $planned ? (string)__('This replaces every scene and its picture. Carry on?') : '') ?><?php endif; ?>
             </div>
         <?php endif; ?>
 
@@ -131,6 +134,17 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             </ol>
         <?php }; ?>
         <div <?= $panel('Scenes') ?>>
+        <?php if ($generate): ?>
+            <button type="submit" name="do" value="generate" hidden data-generate<?php if ($shots !== []): ?> data-ask="<?= $a(__('This replaces every scene, its picture and the 3D scene. Carry on?')) ?>"<?php endif; ?>></button>
+            <details class="gfs-writer"<?= $shots === [] ? ' open' : '' ?>><summary><?= $e(__('Make the scenes from the script')) ?></summary>
+                <div class="gfs-editor"><label for="gfs_shots_prompt"><?= $e(__('1. The scene writer')) ?></label><?= /* @noEscape */ $block->editor('shots_prompt', $block->prompt('shots_prompt'), 'gfs_shots_prompt', 14) ?>
+                    <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
+                <div class="gfs-editor"><label for="gfs_for_claude"><?= $e(__('2. The script')) ?></label><textarea id="gfs_for_claude" class="admin__control-textarea" rows="10" readonly><?= $e($block->scriptForClaude()) ?></textarea>
+                    <p class="gfy-help"><?= $e(__('From the Topic and Script tabs. Change it there.')) ?></p></div>
+                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both><?= $e(__('Copy both for Claude')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div>
+                <div class="gfs-editor"><label for="gfs_scene_json"><?= $e(__('3. Claude\'s answer')) ?></label><textarea id="gfs_scene_json" name="scene_json" class="admin__control-textarea" rows="10" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here, then press Generate at the top.')) ?>"><?= $e($episode['scene_json'] ?? '') ?></textarea></div>
+            </details>
+        <?php endif; ?>
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
             <?php $strip(); ?>
@@ -170,9 +184,8 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             <?php if ($editing): ?><div class="gfs-buttons">
                 <?php if ($episode['pictures'] === Workflow::MAC): ?><?= $block->button('redraw', (string)__('Draw the ticked ones'), $block->missing() !== [] ? 'action-primary' : 'action-secondary') ?><?php endif; ?>
                 <?= $block->button('save', (string)__('Save')) ?></div>
-                <div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude break it into scenes again. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
-                <?php if ($block->isStory()): ?><?= $block->prompts(['shots_prompt']) ?><?php endif; ?>
-                <?= $block->button('redo_shots', (string)__('Do the scenes again'), 'action-secondary', (string)__('This replaces every scene and its picture. Carry on?')) ?></div><?php endif; ?>
+                <?php if (!$generate): ?><div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude break it into scenes again. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
+                <?= $block->button('redo_shots', (string)__('Do the scenes again'), 'action-secondary', (string)__('This replaces every scene and its picture. Carry on?')) ?></div><?php endif; ?><?php endif; ?>
         <?php endif; ?>
         </div>
 
@@ -290,14 +303,24 @@ $script .= 'document.addEventListener("click", function (event) { var button = e
     . 'var box = document.getElementById(button.id.slice(6)); if (!box || box.style.display === "none" || /<\\/?[a-z][^>]*>/i.test(box.value) || !box.value.trim()) { return; }'
     . 'var safe = document.createElement("div"); safe.textContent = box.value.trim();'
     . 'box.value = safe.innerHTML.split(/\\n\\s*\\n/).map(function (part) { return "<p>" + part.replace(/\\n/g, "<br>") + "</p>"; }).join("\\n"); }, true);';
+// The words as they are now, saved or not, from Magento's editor or from the text box.
+$script .= 'function plainText(box) { var editor = window.tinymce && window.tinymce.get(box.id); if (editor && !editor.isHidden()) { editor.save(); }'
+    . 'if (!/<\\/?(p|br|div|ul|ol|li|strong|em|span|h[1-6])\\b[^>]*>/i.test(box.value)) { return box.value.trim(); }'
+    . 'var html = box.value.replace(/\\s*\\n\\s*/g, " ").replace(/<li\\b[^>]*>/gi, "- ").replace(/<br\\s*\\/?>|<\\/li>/gi, "\\n").replace(/<\\/(p|div|h[1-6]|ul|ol)>/gi, "\\n\\n");'
+    . 'return new DOMParser().parseFromString("<pre>\\n" + html + "</pre>", "text/html").body.textContent.replace(/\\u00a0/g, " ").replace(/[ \\t]*\\n[ \\t]*/g, "\\n").replace(/\\n{3,}/g, "\\n\\n").trim(); }';
+$script .= 'document.querySelectorAll("[data-copy-both]").forEach(function (button) { button.addEventListener("click", function () {'
+    . 'navigator.clipboard.writeText(plainText(document.getElementById("gfs_shots_prompt")) + "\\n\\n" + document.getElementById("gfs_for_claude").value).then(function () { var was = button.textContent;'
+    . 'button.textContent = "Copied"; window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
+$script .= 'var generate = document.getElementById("gfs_generate"); if (generate) { generate.addEventListener("click", function () { var box = document.getElementById("gfs_scene_json");'
+    . 'if (!box.value.trim()) { box.closest("details").open = true; box.scrollIntoView({block: "center"}); box.focus(); return; } document.querySelector("[data-generate]").click(); }); }';
 // Back to the same tab after a button.
 $script .= 'document.querySelector(".gfs-form").addEventListener("submit", function (event) { event.target.action = event.target.action.split("#")[0] + window.location.hash; });';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
-    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); }'
+    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = name !== "Scenes"; } }'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.addEventListener("click", function () { openTab(tab.dataset.tab);'
     . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab)); }); });'
-    . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); if (asked) { openTab(asked.dataset.tab); }';
+    . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); openTab(asked ? asked.dataset.tab : ' . json_encode($start) . ');';
 if ($working && !$failed) {
     $script .= 'window.setInterval(function () { if (!typed) { window.location.reload(); } }, 15000);';
 }
