@@ -3,7 +3,9 @@ import math
 import numpy as np
 import pytest
 
-from ghostfrog_renderer.captions import groups, srt
+from ghostfrog_renderer import captions
+from ghostfrog_renderer.captions import groups, phrases, srt
+from ghostfrog_renderer.style import frame
 from ghostfrog_renderer.motion import cues, gear_angles, number
 from ghostfrog_renderer.shots import _around, _gear_layout, _positions
 from ghostfrog_renderer.voice import RATE, Silent, trim, words_from
@@ -117,3 +119,24 @@ def test_silence_round_the_words_is_cut_and_they_move_with_it():
 def test_film_captions_hold_a_whole_sentence_and_do_not_break_at_commas():
     words = [(word, n * .3, n * .3 + .28) for n, word in enumerate("You didn't, though. Keith, is it?".split())]
     assert [" ".join(word[0] for word in group) for group in groups(words, 9, stops=".!?")] == ["You didn't, though.", "Keith, is it?"]
+
+
+def spoken(text):
+    return [(word, n * .3, n * .3 + .28) for n, word in enumerate(text.split())]
+
+
+def test_long_sentences_are_cut_evenly_with_no_scraps():
+    cut = lambda text: [" ".join(word[0] for word in part) for part in phrases(spoken(text))]
+    assert cut("So she said half nine, at the Crown on Fenwick Street.") == ["So she said half nine,", "at the Crown on Fenwick Street."]
+    parts = cut("It was dead in there, it was just me and Dave, and he'd wiped the same table about three times.")
+    assert all(3 <= len(part.split()) <= 9 for part in parts) and parts[0].endswith(",")
+    assert cut("Fine. Not one.") == ["Fine.", "Not one."]
+
+
+def test_each_shot_shows_its_own_words(monkeypatch):
+    """A list of words that is gone can leave its place in memory to the next shot's."""
+    shown = []
+    monkeypatch.setattr(captions, "_phrase", lambda canvas, frame, style, words: shown.append(" ".join(words)))
+    for n in range(50):
+        captions.overlay(None, frame("short", True), spoken(f"Shot {n}."), .1)
+    assert shown == [f"Shot {n}." for n in range(50)]

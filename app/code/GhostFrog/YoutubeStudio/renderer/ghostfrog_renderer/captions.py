@@ -1,5 +1,6 @@
 """Captions in the picture, and the caption file for YouTube."""
 from dataclasses import dataclass
+from functools import lru_cache
 
 import skia
 
@@ -46,22 +47,35 @@ def groups(words: list, most: int, longest_gap: float = .6, stops: str = ".!?,;:
 
 def overlay(canvas, frame: Frame, words: list, time: float, style: str = "yellow") -> None:
     """The phrase being spoken, still and whole, like the subtitles of a film."""
-    phrases = _cached(words)
-    for n, phrase in enumerate(phrases):
-        following = phrases[n + 1][0][1] if n + 1 < len(phrases) else float("inf")
+    shown = _cached(tuple(words))
+    for n, phrase in enumerate(shown):
+        following = shown[n + 1][0][1] if n + 1 < len(shown) else float("inf")
         if phrase[0][1] - .05 <= time < min(phrase[-1][2] + .35, following - .05):
             _phrase(canvas, frame, STYLES.get(style, STYLES["yellow"]), [word[0] for word in phrase])
             return
 
 
-_memo: dict = {}
+MOST = 9  # Words on screen at once.
 
 
-def _cached(words: list) -> list:
-    if id(words) not in _memo:
-        _memo.clear()
-        _memo[id(words)] = groups(words, 9, stops=".!?…")
-    return _memo[id(words)]
+def phrases(words: list) -> list:
+    """Whole sentences, with long ones cut into parts of about the same length, at a comma where there is one near."""
+    result = []
+    for sentence in groups(words, len(words) + 1, stops=".!?…"):
+        while len(sentence) > MOST:
+            parts = -(-len(sentence) // MOST)
+            even = len(sentence) / parts
+            cut = min(range(3, min(MOST, len(sentence) - 3) + 1),
+                      key=lambda n: abs(n - even) - (2.5 if sentence[n - 1][0][-1] in ",;:" else 0))
+            result.append(sentence[:cut])
+            sentence = sentence[cut:]
+        result.append(sentence)
+    return result
+
+
+@lru_cache(maxsize=8)
+def _cached(words: tuple) -> list:
+    return phrases(list(words))
 
 
 def _phrase(canvas, frame: Frame, style: Style, words: list) -> None:
