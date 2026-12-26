@@ -46,10 +46,11 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <div class="message message-warning"><strong><?= $e(__($standing['says'])) ?></strong>
                             <p><?= $e(__('Open Terminal on the Mac, paste this in and press Return. Leave that window open.')) ?></p>
                             <p><code><?= $e($block->startCommand()) ?></code></p>
-                            <button type="button" class="action-secondary" data-copy="<?= $a($block->startCommand()) ?>"><?= $e(__('Copy')) ?></button></div>
+                            <button type="button" class="action-secondary" data-copy="<?= $a($block->startCommand()) ?>"><?= $e(__('Copy')) ?></button>
+                            <p><?= $e(__('To stop it later, press Ctrl+C in that window. Start it again and it carries on.')) ?></p></div>
                     <?php endif; ?>
                     <?php if (!$standing['off'] || (int)$job['progress'] > 0): ?><p><progress max="100" value="<?= (int)$job['progress'] ?>"></progress> <?= $e($standing['off'] ? __('%1% done', (int)$job['progress']) : __($standing['says'])) ?></p><?php endif; ?>
-                    <p class="gfs-checking"><?= $e(__('This page keeps checking by itself.')) ?><?= $standing['off'] ? '' : ' ' . $e(__('You can close it, and the work carries on.')) ?></p>
+                    <p class="gfs-checking"><?= $e(__('This page keeps checking by itself.')) ?><?= $standing['off'] ? '' : ' ' . $e(__('You can close it, and the work carries on. To stop the work, press Ctrl+C in the Terminal window it runs in.')) ?></p>
                 <?php endif; ?></div>
             <?php endif; ?>
             <?php if ($failed): ?><div class="gfs-buttons">

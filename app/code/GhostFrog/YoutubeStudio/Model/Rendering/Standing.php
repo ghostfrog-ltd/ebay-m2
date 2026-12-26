@@ -10,6 +10,11 @@ class Standing
     /** The renderer says it is there every 15 seconds, also in the middle of a long job. */
     private const SILENT_SECONDS = 90;
 
+    public static function off(?array $renderer): bool
+    {
+        return $renderer === null || $renderer['age'] > self::SILENT_SECONDS;
+    }
+
     /**
      * @param array{status: string, log: ?string} $job
      * @param array{age: int}|null $renderer
@@ -18,7 +23,7 @@ class Standing
     public static function of(array $job, ?array $renderer): array
     {
         $begun = $job['status'] !== 'queued';
-        if ($renderer === null || $renderer['age'] > self::SILENT_SECONDS) {
+        if (self::off($renderer)) {
             return ['off' => true, 'says' => $begun
                 ? 'The renderer has stopped, so this is not getting any further. Start it again and it carries on.'
                 : 'Nothing is being made yet: the renderer is not running. Start it and this begins by itself.'];

@@ -147,8 +147,10 @@ class Jobs
             $this->collect($job, (array)($status['result'] ?? []));
         } elseif ($state === self::FAILED) {
             $this->finish($job, self::FAILED, (string)($status['message'] ?? 'The renderer failed.'));
-        } elseif (time() - (int)($status['updated_at'] ?? 0) > self::SILENT_SECONDS) {
-            $this->finish($job, self::FAILED, 'The renderer stopped part way. Start it and try again.');
+        } elseif (time() - (int)($status['updated_at'] ?? 0) > self::SILENT_SECONDS
+            && !$this->folder->waiting((int)$job['job_id']) && !Standing::off($this->folder->renderer())) {
+            // Only when the renderer is on. Stopped, it carries on with this once it is started again.
+            $this->finish($job, self::FAILED, 'The renderer got stuck on this. Try again.');
         } else {
             $this->resource->getConnection()->update($this->table(), [
                 'status' => self::RUNNING, 'progress' => (int)min(99, max(0, round(100 * (float)($status['progress'] ?? 0)))),

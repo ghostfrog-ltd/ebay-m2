@@ -48,6 +48,12 @@ class Folder
         return $this->json(self::ROOT . "/jobs/$jobId.status.json");
     }
 
+    /** Whether a job is still to be picked up, for the first time or again after the renderer was stopped. */
+    public function waiting(int $jobId): bool
+    {
+        return $this->media()->isFile(self::ROOT . "/jobs/$jobId.json");
+    }
+
     /** What the renderer last said about itself, with how long ago in seconds. */
     public function renderer(): ?array
     {
