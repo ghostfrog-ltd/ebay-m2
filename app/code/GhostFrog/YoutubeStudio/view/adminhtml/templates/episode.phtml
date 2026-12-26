@@ -135,7 +135,10 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                     </div><?php endif; ?>
                     <div class="gfs-words">
                         <h3><?= $e(__('Scene %1', ++$number)) ?> <span class="gfy-tag"><?= $e(__('about %1 s', $shot['about'])) ?></span></h3>
-                        <?php foreach ($shot['said'] as $said): ?><p><?php if ($said['who'] !== ''): ?><strong><?= $e($said['who']) ?>:</strong> <?php endif; ?><?= $e($said['text'] !== '' ? $said['text'] : __('No words')) ?></p><?php endforeach; ?>
+                        <?php if ($editing && ($shot['added'] ?? false)): ?>
+                            <label><?= $e(__('What is said')) ?><textarea class="admin__control-textarea" rows="2" name="<?= $a($name) ?>[said]" placeholder="<?= $a(__('Leave empty if nobody speaks')) ?>"><?= $e($shot['narration'] === '' ? '' : ($shot['who'] === '' ? '' : $shot['who'] . ': ') . $shot['narration']) ?></textarea></label>
+                            <?php if ($shot['narration'] === ''): ?><label><?= $e(__('How many seconds')) ?><input type="number" class="admin__control-text gfs-short-field" min="1" max="20" step="0.5" name="<?= $a($name) ?>[seconds]" value="<?= $a($shot['seconds']) ?>"/></label><?php endif; ?>
+                        <?php else: ?><?php foreach ($shot['said'] as $said): ?><p><?php if ($said['who'] !== ''): ?><strong><?= $e($said['who']) ?>:</strong> <?php endif; ?><?= $e($said['text'] !== '' ? $said['text'] : __('No words')) ?></p><?php endforeach; ?><?php endif; ?>
                         <?php if ($shot['items'] !== []): ?><p class="gfy-help"><?= $e(implode(', ', array_map(static fn(array $item): string => $item['label'] . ($item['value'] > 0 && $shot['type'] !== 'diagram' ? ' ' . $item['value'] . ' ' . $shot['unit'] : ''), $shot['items']))) ?></p><?php endif; ?>
                         <?php if (($shot['people'] ?? []) !== []): ?><p class="gfy-help"><?= $e(implode('; ', array_map(static fn(array $person): string => $person['action'] . ', ' . $person['mood'] . ($person['says'] === '' ? '' : ', says "' . $person['says'] . '"'), $shot['people']))) ?> (<?= $e($shot['setting']) ?>)</p><?php endif; ?>
                         <?php if (!$block->isStory() && $editing): ?><label><?= $e(__('Words on screen')) ?><input type="text" class="admin__control-text" name="<?= $a($name) ?>[screen_text]" maxlength="200" value="<?= $a($shot['screen_text']) ?>"/></label><?php endif; ?>
@@ -148,6 +151,8 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                         <?php if ($episode['pictures'] === Workflow::MAC && $again === null): ?><label class="gfy-check"><input type="checkbox" name="redraw[]" value="<?= $a($shot['id']) ?>"<?= $first === null ? ' checked' : '' ?>/> <?= $e($first === null ? __('Draw it') : __('Draw it again')) ?></label><?php endif; ?>
                         <button type="button" class="action-secondary" data-copy="<?= $a($shot['midjourney']) ?>"><?= $e(__('Copy for Midjourney')) ?></button>
                         <label class="gfs-upload"><?= $e(__('Add your own')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
+                        <?= $block->button('add_scene:' . $shot['id'], (string)__('Add a scene after this')) ?>
+                        <?= $block->button('delete_scene:' . $shot['id'], (string)__('Delete this scene'), 'action-secondary', (string)__('Delete scene %1, with its words and its picture? This cannot be undone.', $number)) ?>
                     </div><?php endif; ?>
                 </section>
             <?php endforeach; ?>
@@ -280,6 +285,8 @@ $script .= 'document.addEventListener("click", function (event) { var button = e
     . 'var box = document.getElementById(button.id.slice(6)); if (!box || box.style.display === "none" || /<\\/?[a-z][^>]*>/i.test(box.value) || !box.value.trim()) { return; }'
     . 'var safe = document.createElement("div"); safe.textContent = box.value.trim();'
     . 'box.value = safe.innerHTML.split(/\\n\\s*\\n/).map(function (part) { return "<p>" + part.replace(/\\n/g, "<br>") + "</p>"; }).join("\\n"); }, true);';
+// Back to the same tab after a button.
+$script .= 'document.querySelector(".gfs-form").addEventListener("submit", function (event) { event.target.action = event.target.action.split("#")[0] + window.location.hash; });';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); }'

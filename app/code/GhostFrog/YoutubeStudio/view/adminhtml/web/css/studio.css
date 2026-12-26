@@ -91,3 +91,4 @@
 .gfs-editor > label { display: block; font-weight: 600; margin-bottom: .4rem; }
 .gfs-editor textarea { box-sizing: border-box; width: 100%; }
 .gfs-editor .buttons-set { margin-bottom: .6rem; }
+.gfs-words .gfs-short-field { width: 10rem; }

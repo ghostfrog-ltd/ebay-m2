@@ -8,6 +8,7 @@ use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
+use GhostFrog\YoutubeStudio\Model\Writing\SceneList;
 use InvalidArgumentException;
 
 /** What each button on an episode does. Every move past a checkpoint comes through here. */
@@ -16,7 +17,8 @@ class Actions
     public function __construct(
         private readonly Episodes $episodes,
         private readonly Jobs $jobs,
-        private readonly Folder $folder
+        private readonly Folder $folder,
+        private readonly Config $config
     ) {
     }
 
@@ -34,6 +36,9 @@ class Actions
         }
         if ($action === 'retry') {
             return $this->retry($episode);
+        }
+        if (preg_match('/^(add|delete)_scene:(s\d{2,3})$/', $action, $match) === 1) {
+            return $this->changeScenes($episode, $match[1], $match[2], $data, $files);
         }
         $to = Workflow::apply($status, $action);
         // Changes typed in before pressing the button count too.
@@ -96,6 +101,26 @@ class Actions
         ][$action] ?? 'Done.';
     }
 
+    /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
+    private function changeScenes(array $episode, string $what, string $shotId, array $data, array $files): string
+    {
+        $id = (int)$episode['episode_id'];
+        if ($episode['status'] !== Workflow::IMAGES) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        $this->save($episode, $data, $files);
+        $shots = $this->episodes->get($id)['shot_list'];
+        if ($what === 'add') {
+            [$shots] = SceneList::add($shots, $shotId);
+            $this->episodes->change($id, ['shot_list' => $shots]);
+            return 'Scene added. Say what happens in it and give it a picture.';
+        }
+        [$shots, $heir] = SceneList::remove($shots, $shotId);
+        $this->episodes->change($id, ['shot_list' => $shots]);
+        $heir === null ? $this->episodes->forgetPictures($id, $shotId) : $this->episodes->handOver($id, $shotId, $heir);
+        return 'Scene deleted.';
+    }
+
     private function save(array $episode, array $data, array $files): string
     {
         $id = (int)$episode['episode_id'];
@@ -144,6 +169,9 @@ class Actions
                 if (isset($typed[$field])) {
                     $shots[$i][$field] = trim((string)$typed[$field]);
                 }
+            }
+            if (($shot['added'] ?? false) && isset($typed['said'])) {
+                $shots[$i] = SceneList::say($shots[$i], (string)$typed['said'], (float)($typed['seconds'] ?? $shot['seconds'] ?: 4), $episode['cast_list'], $this->config->voice());
             }
             if (isset($data['pick'][$shot['id']])) {
                 $this->episodes->pick($id, $shot['id'], (int)$data['pick'][$shot['id']]);

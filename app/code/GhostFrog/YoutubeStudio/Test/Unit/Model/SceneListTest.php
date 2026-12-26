@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
+
+use GhostFrog\YoutubeStudio\Model\Writing\SceneList;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+class SceneListTest extends TestCase
+{
+    private static function shots(): array
+    {
+        $shot = static fn(string $id, bool $joined = false, ?string $same = null): array => ['id' => $id, 'type' => 'image', 'joined' => $joined, 'same_as' => $same, 'narration' => $id];
+        return [$shot('s01'), $shot('s02', true), $shot('s03'), $shot('s04', false, 's01'), $shot('s05', false, 's01')];
+    }
+
+    public function testANewSceneGoesAfterTheWholeOfTheOneBefore(): void
+    {
+        [$shots, $id] = SceneList::add(self::shots(), 's01');
+        self::assertSame('s06', $id);
+        self::assertSame(['s01', 's02', 's06', 's03', 's04', 's05'], array_column($shots, 'id'));
+        self::assertSame(['image', '', true], [$shots[2]['type'], $shots[2]['narration'], $shots[2]['added']]);
+    }
+
+    public function testADeletedSceneTakesItsWordsAndLeavesItsPictureToWhoeverUsesIt(): void
+    {
+        [$shots, $heir] = SceneList::remove(self::shots(), 's01');
+        self::assertSame(['s03', 's04', 's05'], array_column($shots, 'id'));
+        self::assertSame('s04', $heir);
+        self::assertSame([null, null, 's04'], array_column($shots, 'same_as'));
+        self::assertNull(SceneList::remove(self::shots(), 's03')[1]);
+    }
+
+    public function testTheOnlySceneStays(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        SceneList::remove([self::shots()[0]], 's01');
+    }
+
+    public function testWhatIsSaidInANewScene(): void
+    {
+        $cast = [['name' => 'Keith', 'voice' => 'bm_lewis']];
+        $shot = SceneList::say(['id' => 's06', 'seconds' => 4], 'I went home.', 9, $cast, 'bm_george');
+        self::assertSame(['I went home.', 'Keith', 'bm_lewis', 1006, 0], [$shot['narration'], $shot['who'], $shot['voice'], $shot['take'], $shot['seconds']]);
+        $quiet = SceneList::say($shot, ' ', 99, $cast, 'bm_george');
+        self::assertSame(['', null, 20.0], [$quiet['narration'], $quiet['take'], $quiet['seconds']]);
+    }
+}

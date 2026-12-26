@@ -160,6 +160,18 @@ class Episodes
         $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), $where);
     }
 
+    /** The files stay on the disk. */
+    public function forgetPictures(int $id, string $shotId): void
+    {
+        $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), ['episode_id = ?' => $id, 'shot_id = ?' => $shotId]);
+    }
+
+    /** Gives a shot's pictures to another that was showing them again. */
+    public function handOver(int $id, string $from, string $to): void
+    {
+        $this->resource->getConnection()->update($this->resource->getTableName(self::ASSET), ['shot_id' => $to], ['episode_id = ?' => $id, 'shot_id = ?' => $from]);
+    }
+
     /** Whether a shot uses a file from this folder. */
     public function uses(string $folder): bool
     {
