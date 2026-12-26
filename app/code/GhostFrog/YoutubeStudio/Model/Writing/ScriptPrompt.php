@@ -38,7 +38,7 @@ for real places or history it mentions, and may be empty.
 Write original material. Do not follow another video's script or structure.
 
 Also give: three honest title options of at most 70 characters; a two to four sentence description for YouTube; up to
-12 tags; at most four words for the thumbnail; and in notes anything the maker should double-check or decide.
+12 tags; and at most four words for the thumbnail.
 TXT;
 
     public static function schema(): array
@@ -51,7 +51,6 @@ TXT;
             'description' => Schema::text(),
             'tags' => Schema::list(Schema::text()),
             'thumbnail_text' => Schema::text(),
-            'notes' => Schema::text(),
         ]);
     }
 

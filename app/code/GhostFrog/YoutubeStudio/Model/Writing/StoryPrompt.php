@@ -29,8 +29,8 @@ cast lists everyone who speaks or is seen. Somebody only heard, never seen, has 
 the same every time, starting with "a man" or "a woman" and the like: age, build, face, hair, clothes with colours, one thing that marks them out. At
 most 40 words, no names of real people or artists. voice is one of the voices; give each a different one that suits.
 
-Also give three honest title options of at most 70 characters, a two to four sentence description for YouTube, up to 12 tags, at most four
-words for the thumbnail, and in notes anything the maker should decide or check, briefly.
+Also give three honest title options of at most 70 characters, a two to four sentence description for YouTube, up to 12 tags, and at most four
+words for the thumbnail.
 TXT;
 
     /** What the editor must give back, after the editor's prompt. */
@@ -68,7 +68,7 @@ TXT;
                 'voice' => Schema::oneOf(array_keys(Lines::VOICES))])),
             'lines' => $lines,
             'claims' => Schema::list($claim), 'titles' => Schema::list(Schema::text()), 'description' => Schema::text(),
-            'tags' => Schema::list(Schema::text()), 'thumbnail_text' => Schema::text(), 'notes' => Schema::text(),
+            'tags' => Schema::list(Schema::text()), 'thumbnail_text' => Schema::text(),
         ]);
     }
 
