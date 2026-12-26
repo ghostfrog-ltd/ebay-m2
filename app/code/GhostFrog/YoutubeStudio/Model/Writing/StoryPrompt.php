@@ -19,7 +19,7 @@ lines in a row by the same person.
 Work in this order:
 1. people: for each one, what they want, what they hide and how they talk, in a sentence each.
 2. takes: three really different ways into this, each with its idea in one sentence and its first four or so lines.
-3. chosen: which take is most alive and why, in a sentence.
+3. chosen: which take sounds most like somebody really talking, and why, in a sentence.
 4. lines: the whole script, from that take. It keeps to the length asked for.
 
 It must be wholly original: no existing characters, plots, songs or real people. If it states facts about the real world, search the web and check
@@ -121,8 +121,8 @@ TXT;
         return [
             'Working title: ' . $episode['working_title'], 'What it is about: ' . ($episode['topic'] ?: 'as the title says'),
             'What the maker wants: ' . ($episode['angle'] ?: 'yours to choose'),
-            $episode['kind'] === Workflow::VOICE ? 'Who speaks: one person only, over the pictures. They talk to us, or to themselves, like someone telling you '
-                . 'something late at night, not like a presenter. Others may be seen but never speak.' : 'Who speaks: two people, or up to four when it needs them.',
+            $episode['kind'] === Workflow::VOICE ? 'Who speaks: one person only, over the pictures. They are telling a mate what '
+                . 'happened, not presenting. Others may be seen but never speak.' : 'Who speaks: two people, or up to four when it needs them.',
             'Length: about ' . $words . ' words spoken in all, between ' . (int)round($words * .9) . ' and ' . (int)round($words * 1.08) . '.',
         ];
     }

@@ -30,7 +30,8 @@ class JobSpec
         }
         $upright = $episode['format'] === Workflow::SHORT;
         return $this->head($episode, self::IMAGES) + ['look' => $episode['look'],
-            'count' => $this->config->imagesPerShot(), 'steps' => $this->config->imageSteps(),
+            // Quick cuts need many pictures at minutes each, so one to start with; any can be drawn again.
+            'count' => Workflow::spoken($episode['kind']) ? 1 : $this->config->imagesPerShot(), 'steps' => $this->config->imageSteps(),
             'width' => $upright ? 768 : 1344, 'height' => $upright ? 1344 : 768, 'shots' => $shots,
         ];
     }
