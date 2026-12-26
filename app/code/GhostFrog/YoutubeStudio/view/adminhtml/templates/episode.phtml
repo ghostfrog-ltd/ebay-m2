@@ -1,5 +1,6 @@
 <?php
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 
 /** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage $block */
@@ -20,8 +21,10 @@ $shots = in_array($status, [Workflow::TOPIC, Workflow::WRITING, Workflow::SCRIPT
 $video = $block->videoUrl();
 // Scenes are made from what Claude says in a chat, pasted in.
 $generate = $block->isStory() && $block->can('generate');
+$assets = $block->isStory() ? $block->assets() : [];
+$faceless = Assets::missing($assets);
 // What there is to open, whatever step it is at.
-$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '' || $status === Workflow::SCRIPT, 'Scenes' => $shots !== [] || $generate && (string)$episode['script'] !== '', '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
+$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '' || $status === Workflow::SCRIPT, 'Cast' => $block->isStory() && (string)$episode['script'] !== '', 'Scenes' => $shots !== [] || $generate && (string)$episode['script'] !== '', '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
     'Upload' => $status === Workflow::READY, 'Review' => in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)];
 $at = 'Topic';
 foreach (Workflow::STEPS as $name => $statuses) {
@@ -62,7 +65,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 <div class="gfy gfs" data-stage="<?= $a($working && !$failed ? $status : '') ?>">
     <div class="gfs-steps" role="tablist">
         <?php $before = true; foreach ($open as $name => $can): $before = $before && $name !== $at; ?>
-            <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before && ($name !== '3D Scene' || $block->hasFilm()) ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e($name === '3D Scene' ? __('3D Scene (optional)') : __($name)) ?></button>
+            <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before && ($name !== '3D Scene' || $block->hasFilm()) && ($name !== 'Cast' || $faceless === []) ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e(match ($name) { '3D Scene' => __('3D Scene (optional)'), 'Cast' => __('Cast & Places'), default => __($name) }) ?></button>
         <?php endforeach; ?>
     </div>
 
@@ -118,6 +121,35 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         </div>
 
+        <div <?= $panel('Cast') ?>>
+        <?php if ($open['Cast']): $changing = in_array($status, Workflow::SCRIPTING, true); ?>
+            <p class="gfy-lead"><?= $e(__('One picture of each person and place. Every other picture is made from these, so they look the same all the way through. Get these right first.')) ?></p>
+            <?php if ($shots === []): ?><div class="message message-notice"><?= $e(__('Paste the scenes in on the Scenes tab first. The people and places come with them, and appear here.')) ?></div><?php endif; ?>
+            <div class="gfs-cliprows"><?php foreach ($assets as $asset): $isStyle = $asset['kind'] === Assets::STYLE; ?>
+                <section class="gfs-cliprow">
+                    <div class="gfs-see"><?php if ($asset['picture'] !== null): ?><img src="<?= $escaper->escapeUrl($block->fileUrl($asset['picture']['path'])) ?>" alt="<?= $a($asset['name']) ?>" loading="lazy"/><?php else: ?><div class="gfs-empty"><?= $e(__('No picture yet')) ?></div><?php endif; ?></div>
+                    <div class="gfs-words">
+                        <h3><?= $e($asset['name']) ?> <span class="gfy-tag"><?= $e(match ($asset['kind']) { Assets::PERSON => __('Person'), Assets::PLACE => __('Place'), default => __('For every picture') }) ?></span>
+                            <?php if (!$isStyle): ?><span class="gfy-tag"><?= $e($asset['scenes'] === [] ? __('Not in a scene') : __('Scenes %1', implode(', ', $asset['scenes']))) ?></span><?php endif; ?></h3>
+                        <label><?= $e($isStyle ? __('How every picture looks') : __('What it looks like')) ?><textarea class="admin__control-textarea" rows="4" name="asset[<?= $a($asset['key']) ?>]"<?= $changing ? '' : ' readonly' ?>><?= $e($asset['look']) ?></textarea></label>
+                        <?php if ($isStyle): ?><p class="gfy-help"><?= $e(__('Add the one picture that looks best. Use it as the style reference in Midjourney every time.')) ?></p>
+                        <?php elseif ($asset['kind'] === Assets::PLACE && $changing): ?><p class="gfy-help"><?= $e(__('Empty this and save to take the place out.')) ?></p><?php endif; ?>
+                        <div class="gfs-buttons"><?php if (!$isStyle): ?><button type="button" class="action-secondary" data-copy="<?= $a($block->assetForMidjourney($asset)) ?>"><?= $e(__('Copy for Midjourney')) ?></button><?php endif; ?>
+                            <?php if ($asset['picture'] !== null): ?><a class="action-secondary" href="<?= $escaper->escapeUrl($block->fileUrl($asset['picture']['path'])) ?>" download="<?= $a(trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($asset['name'])), '-') . '.' . pathinfo($asset['picture']['path'], PATHINFO_EXTENSION)) ?>"><?= $e(__('Download the picture')) ?></a><?php endif; ?></div>
+                        <?php if ($changing): ?><label class="gfs-upload"><?= $e($asset['picture'] === null ? __('Add its picture, then Save') : __('Use another picture, then Save')) ?> <input type="file" name="picture[<?= $a($asset['key']) ?>]" accept="image/png,image/jpeg,image/webp"/></label><?php endif; ?>
+                    </div>
+                </section><?php endforeach; ?></div>
+            <?php if ($changing): ?>
+            <details class="gfs-writer"><summary><?= $e(__('Add a place')) ?></summary>
+                <div class="gfy-form"><label><?= $e(__('Name')) ?><input type="text" class="admin__control-text" name="new_place[name]" maxlength="60"/></label>
+                    <label><?= $e(__('What it looks like')) ?><textarea class="admin__control-textarea" rows="3" name="new_place[look]"></textarea></label></div>
+                <p class="gfy-help"><?= $e(__('Only for places you see more than once. Then choose it in its scenes, on the Scenes tab.')) ?></p>
+            </details>
+            <div class="gfs-buttons gfs-next"><?= $block->button('save', (string)__('Save'), 'action-primary') ?></div>
+            <?php endif; ?>
+        <?php endif; ?>
+        </div>
+
         <?php $editing = $status === Workflow::IMAGES; $stills = count(array_filter(array_column($shots, 'still'))); $clips = $shots !== [] && $block->isStory() ? $block->clips() : [];
         $change = !$editing && $block->can('back_to_images') ? '<div class="gfs-buttons">' . $block->button('back_to_images', (string)__('Change the shots')) . '</div>' : ''; ?>
         <?php /* The pictures in a row, on the Scenes tab and the 3D Scene tab. */ $strip = static function () use ($block, $escaper, $a, $shots, $episode, $editing): void { ?>
@@ -129,7 +161,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <?php }; ?>
         <div <?= $panel('Scenes') ?>>
         <?php if ($generate): ?>
-            <button type="submit" name="do" value="generate" hidden data-generate<?php if ($shots !== []): ?> data-ask="<?= $a(__('This deletes every scene, with its picture, all its clips on the Video tab and the 3D scene, and makes new ones. Carry on?')) ?>"<?php endif; ?>></button>
+            <button type="submit" name="do" value="generate" hidden data-generate<?php if ($shots !== []): ?> data-ask="<?= $a(__('This deletes every scene, with its picture, all its clips on the Video tab and the 3D scene, and makes new ones. The pictures of people and places are kept. Carry on?')) ?>"<?php endif; ?>></button>
             <details class="gfs-writer"<?= $shots === [] ? ' open' : '' ?>><summary><?= $e(__('Make the scenes from the script')) ?></summary>
                 <div class="gfs-editor"><label for="gfs_shots_prompt"><?= $e(__('1. The scene writer')) ?></label><?= /* @noEscape */ $block->editor('shots_prompt', $block->prompt('shots_prompt'), 'gfs_shots_prompt', 14) ?>
                     <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
@@ -142,6 +174,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <?php endif; ?>
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
+            <?php if ($editing && $faceless !== []): ?><div class="message message-notice"><?= $e(__('No picture yet of %1. Make those first, on Cast & Places, or they look different in every scene.', implode(', ', array_column($faceless, 'name')))) ?></div><?php endif; ?>
             <?php $strip(); ?>
             <?php if ($block->isStory()): ?><p><?= $e(__('The video will be about %1 long.', $block->filmLength())) ?></p><?php endif; ?>
             <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture, or a scene by its handle, to move it. Click a picture to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
@@ -165,11 +198,13 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <?php if ($shot['needs_image'] && $editing): ?>
                             <?php if ($block->isStory()): ?><label><?= $e(__('What happens')) ?><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[moves]"><?= $e($shot['moves'] ?? '') ?></textarea></label><?php endif; ?>
                             <label><?= $e(__('The picture')) ?><textarea class="admin__control-textarea" rows="3" name="<?= $a($name) ?>[image_prompt]"><?= $e($shot['image_prompt']) ?></textarea></label>
+                            <?php if ($episode['places'] !== []): ?><label><?= $e(__('Place')) ?><select class="admin__control-select" name="<?= $a($name) ?>[place]"><option value=""><?= $e(__('Only in this scene')) ?></option><?php foreach ($episode['places'] as $place): ?><option value="<?= $a($place['name']) ?>"<?= mb_strtolower($place['name']) === mb_strtolower((string)($shot['place'] ?? '')) ? ' selected' : '' ?>><?= $e($place['name']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
                         <?php elseif ($shot['needs_image']): ?><p><?= $e($shot['moves'] ?? '') ?></p><p class="gfy-help"><?= $e($shot['image_prompt']) ?></p><?php endif; ?>
                     </div>
                     <?php if ($shot['needs_image'] && $editing): ?><div class="gfs-do">
                         <?php if ($episode['pictures'] === Workflow::MAC && $again === null): ?><label class="gfy-check"><input type="checkbox" name="redraw[]" value="<?= $a($shot['id']) ?>"<?= $first === null ? ' checked' : '' ?>/> <?= $e($first === null ? __('Draw it') : __('Draw it again')) ?></label><?php endif; ?>
                         <button type="button" class="action-secondary" data-copy="<?= $a($shot['midjourney']) ?>"><?= $e(__('Copy for Midjourney')) ?></button>
+                        <?= /* @noEscape */ $block->references($assets, $shot['shows'] ?? [], (string)($shot['place'] ?? '')) ?>
                         <label class="gfs-upload"><?= $e(__('Add your own')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
                         <?= $block->button('add_scene:' . $shot['id'], (string)__('Add a scene after this')) ?>
                         <?= $block->button('delete_scene:' . $shot['id'], (string)__('Delete this scene'), 'action-secondary', (string)__('Delete scene %1, with its words, its picture and its clips on the Video tab? This cannot be undone.', $number)) ?>
@@ -250,6 +285,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <div class="gfs-buttons"><?php if ($own): ?><button type="button" class="action-secondary" data-copy="<?= $a($block->clipForMidjourney($clip)) ?>"><?= $e(__('Copy picture for Midjourney')) ?></button> <?php endif; ?>
                             <?php if ($clip['start'] !== null): ?><a class="action-secondary" href="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" download="<?= $a(sprintf('scene-%d-clip-%d.%s', $clip['scene'], $clip['number'], pathinfo($clip['start']['path'], PATHINFO_EXTENSION))) ?>"><?= $e(__('Download the picture')) ?></a><?php endif; ?>
                             <button type="button" class="action-secondary" data-copy="<?= $a(preg_replace('/\s+/u', ' ', $clip['happens'])) ?>"><?= $e(__('Copy movement for Midjourney')) ?></button></div>
+                        <?php if ($own): $scene = $shots[$clip['scene'] - 1]; ?><?= /* @noEscape */ $block->references($assets, $clip['shows'], (string)($scene['place'] ?? ''), $scene['start']) ?><?php endif; ?>
                         <label class="gfs-upload"><?= $e(__('Add it from Midjourney: a picture or a clip, then Save')) ?> <input type="file" name="picture[<?= $a($clip['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
                     </div>
                 </section><?php endforeach; ?></div>

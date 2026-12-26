@@ -17,9 +17,10 @@ final class SceneJson
     /**
      * @param array $cast The people the episode has already.
      * @param string $voice The usual voice.
-     * @return array{shots: list<array>, cast: list<array>, style: ?string}
+     * @param array $places The places it has already.
+     * @return array{shots: list<array>, cast: list<array>, places: list<array>, style: ?string}
      */
-    public static function read(string $pasted, string $script, array $cast, string $voice): array
+    public static function read(string $pasted, string $script, array $cast, string $voice, array $places = []): array
     {
         $answer = Pasted::json($pasted);
         $scenes = $answer['scenes'] ?? null;
@@ -33,6 +34,7 @@ final class SceneJson
         [$plans, $pieces] = self::match($scenes, $lines);
         $people = Lines::cast(self::people((array)($answer['people'] ?? []), $cast), $lines, $voice);
         return ['shots' => StoryShots::build($plans, $pieces, $people, $voice), 'cast' => $people,
+            'places' => self::placesUsed(Assets::places($places, (array)($answer['places'] ?? []), array_map(static fn(array $plan): array => ['name' => $plan['place']], $plans)), $plans),
             'style' => mb_substr(self::text($answer, 'style'), 0, 1000) ?: null];
     }
 
@@ -73,7 +75,7 @@ final class SceneJson
             }
             $spoken = $at > $start;
             $plans[] = ['first' => $spoken ? $first : 0, 'last' => $spoken ? count($pieces) : 0, 'seconds' => (float)($scene['seconds'] ?? 0) ?: 3, 'shows' => (array)($scene['shows'] ?? []),
-                'picture' => self::text($scene, 'picture'), 'moves' => self::text($scene, 'happens')];
+                'picture' => self::text($scene, 'picture'), 'moves' => self::text($scene, 'happens'), 'place' => mb_substr(self::text($scene, 'place'), 0, 60)];
         }
         if ($at < count($words)) {
             throw new InvalidArgumentException('The end of the script is missing from the scenes. After the last one it still says: "' . self::quote(array_slice($words, $at)) . '".');
@@ -91,6 +93,13 @@ final class SceneJson
             }
         }
         return null;
+    }
+
+    /** Places of scenes that are gone are left out, as they would only be in the way. */
+    private static function placesUsed(array $places, array $plans): array
+    {
+        $used = array_map('mb_strtolower', array_column($plans, 'place'));
+        return array_values(array_filter($places, static fn(array $place): bool => in_array(mb_strtolower($place['name']), $used, true)));
     }
 
     /** Letters and numbers only, as quotes and dashes often change when text is pasted. */
@@ -127,7 +136,8 @@ final class SceneJson
     {
         $about = Plain::text($episode['topic']);
         $people = implode("\n", array_map(static fn(array $person): string => "- {$person['name']}: " . (rtrim($person['look'], '. ') ?: 'heard, not seen') . ". Voice: {$person['voice']}", $episode['cast_list']));
+        $places = implode("\n", array_map(static fn(array $place): string => "- {$place['name']}: {$place['look']}", $episode['places'] ?? []));
         return implode("\n\n", array_filter(['Title: ' . $episode['working_title'], 'The video is ' . ($upright ? 'upright, 9:16.' : 'wide, 16:9.'), $about === '' ? '' : "What it is about:\n" . $about,
-            $people === '' ? '' : "The people so far:\n" . $people, "Here is your script:\n\n" . Plain::text($episode['script'])]));
+            $people === '' ? '' : "The people so far:\n" . $people, $places === '' ? '' : "The places so far. Use these names again:\n" . $places, "Here is your script:\n\n" . Plain::text($episode['script'])]));
     }
 }

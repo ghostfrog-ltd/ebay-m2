@@ -88,6 +88,7 @@ final class StoryShots
             'shows' => array_values(array_intersect($known, array_map('strval', (array)($plan['shows'] ?? [])))),
             'image_prompt' => $picture !== '' ? $picture : 'The place where this happens', 'same_as' => (int)($plan['same_as'] ?? 0),
             'moves' => mb_substr(trim((string)($plan['moves'] ?? '')), 0, 800), 'motion' => 'still',
+            'place' => (string)($plan['place'] ?? ''),
             // What the other kind of video uses.
             'screen_text' => '', 'character' => false, 'focus_x' => .5, 'focus_y' => .5, 'items' => [], 'unit' => '', 'layout' => 'row',
             'joined' => false, 'links' => [], 'source' => null, 'people' => [], 'setting' => 'plain',

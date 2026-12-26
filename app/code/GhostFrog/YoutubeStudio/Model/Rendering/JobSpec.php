@@ -7,6 +7,7 @@ namespace GhostFrog\YoutubeStudio\Model\Rendering;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 
@@ -132,6 +133,17 @@ class JobSpec
     public function clipForMidjourney(array $clip, array $episode): string
     {
         return $this->midjourney(['image_prompt' => $clip['picture']] + $clip, $episode);
+    }
+
+    /** One person or place alone, for every other picture to be made from. */
+    public function assetForMidjourney(array $asset, array $episode): string
+    {
+        $look = rtrim($asset['look'], '. ');
+        $words = $asset['kind'] === Assets::PLACE
+            ? ['An empty place with nobody in it: ' . $look, 'The whole place can be seen, at eye level', $this->style($episode)]
+            : ['Full body picture of one character: ' . $look, 'Standing, facing us, seen from head to feet, arms a little away from the body, plain light grey background, nothing else in the picture',
+                $this->style($episode)];
+        return preg_replace('/\s+/u', ' ', implode('. ', array_filter($words))) . ($episode['format'] === Workflow::SHORT ? ' --ar 9:16' : ' --ar 16:9');
     }
 
     private function style(array $episode): string

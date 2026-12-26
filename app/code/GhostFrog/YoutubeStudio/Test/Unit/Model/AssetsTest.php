@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
+
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
+use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
+use PHPUnit\Framework\TestCase;
+
+final class AssetsTest extends TestCase
+{
+    private static function made(array $places = []): array
+    {
+        $scene = static fn(string $said, string $place): array => ['said' => $said, 'shows' => ['Sarah'], 'place' => $place, 'happens' => 'x', 'picture' => 'y'];
+        $made = SceneJson::read(json_encode(['people' => [['name' => 'Sarah', 'look' => 'red hands'], ['name' => 'Voice', 'look' => '']],
+            'places' => [['name' => 'Lane', 'look' => 'muddy'], ['name' => 'Unused', 'look' => 'z']], 'scenes' => [$scene('One two.', 'lane'), $scene('Three.', 'Attic')]]),
+            "Sarah: One two.\nVoice: Three.", [], 'bm_george', $places);
+        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'style_words' => 'Cold'];
+    }
+
+    public function testPeopleAndPlacesComeWithTheScenes(): void
+    {
+        $episode = self::made([['name' => 'Attic', 'look' => 'dark'], ['name' => 'Gone', 'look' => 'old']]);
+        self::assertSame(['Attic' => 'dark', 'Lane' => 'muddy'], array_column($episode['places'], 'look', 'name'));
+        $assets = Assets::all($episode, []);
+        // Somebody who is only heard needs no picture.
+        self::assertSame(['Sarah', 'Attic', 'Lane', 'Style'], array_column($assets, 'name'));
+        self::assertSame([[1, 2], [2], [1], []], array_column($assets, 'scenes'));
+        self::assertSame(['Sarah'], array_column(Assets::missing($assets), 'name'));
+    }
+
+    public function testASceneIsGivenTheRightPictures(): void
+    {
+        $picture = [['type' => 'upload', 'path' => 'x/a.png', 'picked' => 1]];
+        $assets = Assets::all(self::made(), [Assets::key('person', 'sarah') => $picture, Assets::key('place', 'Lane') => $picture, 'style' => $picture]);
+        self::assertSame(['Sarah', 'Lane', 'Style'], array_column(Assets::in($assets, ['Sarah'], 'lane'), 'name'));
+        self::assertSame(['Style'], array_column(Assets::in($assets, [], ''), 'name'));
+        self::assertSame([], Assets::missing($assets));
+    }
+
+    public function testKeysAreSafeAsFileNames(): void
+    {
+        foreach (['person', 'place', 'style'] as $kind) {
+            self::assertTrue(Assets::isKey(Assets::key($kind, '../Ünïque "Name"')));
+        }
+        self::assertNotSame(Assets::key('person', 'Lane'), Assets::key('place', 'Lane'));
+        self::assertFalse(Assets::isKey('s01'));
+        self::assertFalse(Assets::isKey('pe-../../x'));
+    }
+}

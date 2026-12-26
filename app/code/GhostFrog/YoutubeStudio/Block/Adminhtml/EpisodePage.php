@@ -15,6 +15,7 @@ use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
@@ -167,6 +168,30 @@ class EpisodePage extends Template
     public function clipForMidjourney(array $clip): string
     {
         return $this->spec->clipForMidjourney($clip, $this->episode);
+    }
+
+    /** @return list<array> The people, the places and the style, with their pictures. */
+    public function assets(): array
+    {
+        return Assets::all($this->episode, $this->episodes->pictures((int)$this->episode['episode_id']));
+    }
+
+    public function assetForMidjourney(array $asset): string
+    {
+        return $this->spec->assetForMidjourney($asset, $this->episode);
+    }
+
+    /** Pictures to give Midjourney with a prompt, so that people and places come out the same. @param string[] $shows */
+    public function references(array $assets, array $shows, string $place, ?array $scene = null): string
+    {
+        $links = '';
+        foreach ([...($scene === null ? [] : [['name' => (string)__('This scene'), 'key' => 'scene', 'picture' => $scene]]), ...Assets::in($assets, $shows, $place)] as $asset) {
+            $url = $this->escapeUrl($this->folder->url($asset['picture']['path']));
+            $file = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($asset['name'])), '-') . '.' . pathinfo($asset['picture']['path'], PATHINFO_EXTENSION);
+            $links .= '<a href="' . $url . '" download="' . $this->escapeHtmlAttr($file) . '" title="' . $this->escapeHtmlAttr(__('Download %1', $asset['name'])) . '"><img src="' . $url . '" alt="" loading="lazy"/>'
+                . $this->escapeHtml($asset['name']) . '</a>';
+        }
+        return $links === '' ? '' : '<div class="gfs-refs"><span>' . $this->escapeHtml(__('Give Midjourney these too:')) . '</span>' . $links . '</div>';
     }
 
     public function isOutdated(array $clip): bool

@@ -7,6 +7,7 @@ namespace GhostFrog\YoutubeStudio\Model;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
@@ -148,8 +149,8 @@ class Actions
         if (!Workflow::spoken($episode['kind'])) {
             throw new InvalidArgumentException('This is for videos with people talking or one voice.');
         }
-        $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice());
-        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
+        $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice(), $episode['places']);
+        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -259,6 +260,7 @@ class Actions
         }
         if (in_array($episode['status'], Workflow::SCRIPTING, true)) {
             $this->saveScript($episode, $data);
+            $this->saveAssets($this->episodes->get($id), $data, $files);
         }
         switch ($episode['status']) {
             case Workflow::IMAGES:
@@ -291,13 +293,39 @@ class Actions
         }
     }
 
+    /** What people and places look like, their pictures, and a place that was added. */
+    private function saveAssets(array $episode, array $data, array $files): void
+    {
+        $id = (int)$episode['episode_id'];
+        $typed = static fn(string $key): string => trim((string)($data['asset'][$key] ?? ''));
+        $cast = array_map(static fn(array $person): array => ['look' => mb_substr($typed(Assets::key(Assets::PERSON, $person['name'])), 0, 500) ?: $person['look']] + $person, $episode['cast_list']);
+        // A place without a description is taken out.
+        $places = array_values(array_filter(array_map(static fn(array $place): array => ['name' => $place['name'],
+            'look' => isset($data['asset'][Assets::key(Assets::PLACE, $place['name'])]) ? $typed(Assets::key(Assets::PLACE, $place['name'])) : $place['look']], $episode['places']),
+            static fn(array $place): bool => $place['look'] !== '' || !isset($data['asset'][Assets::key(Assets::PLACE, $place['name'])])));
+        $new = (array)($data['new_place'] ?? []);
+        if (trim((string)($new['name'] ?? '')) !== '') {
+            $places = Assets::places($places, [$new]);
+        }
+        $change = array_filter(['cast_list' => $cast, 'places' => $places], static fn(array $list, string $field): bool => $list != $episode[$field], ARRAY_FILTER_USE_BOTH)
+            + (isset($data['asset'][Assets::STYLE]) && $typed(Assets::STYLE) !== (string)$episode['style_words'] ? ['style_words' => mb_substr($typed(Assets::STYLE), 0, 1000) ?: null] : []);
+        if ($change !== []) {
+            $this->episodes->change($id, $change);
+        }
+        foreach (Assets::all($change + $episode, []) as $asset) {
+            if (($files[$asset['key']]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $this->episodes->addPicture($id, $asset['key'], $this->folder->upload($id, $asset['key'], $files[$asset['key']]), null, Episodes::UPLOAD);
+            }
+        }
+    }
+
     private function savePictures(array $episode, array $data, array $files): void
     {
         $id = (int)$episode['episode_id'];
         $shots = $episode['shot_list'];
         foreach ($shots as $i => $shot) {
             $typed = (array)($data['shot'][$shot['id']] ?? []);
-            foreach (['screen_text', 'image_prompt', 'moves'] as $field) {
+            foreach (['screen_text', 'image_prompt', 'moves', 'place'] as $field) {
                 if (isset($typed[$field])) {
                     $shots[$i][$field] = trim((string)$typed[$field]);
                 }

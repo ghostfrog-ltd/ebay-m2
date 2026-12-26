@@ -3,7 +3,8 @@
 **GhostFrog → YouTube → Episodes.** Each episode goes through these steps and stops at every one marked ✔ until a
 person presses the button. Nothing is uploaded by itself.
 
-title, topic and shape → you paste the script in → scenes from Claude's JSON ✔ → you add the pictures → short clips,
+title, topic and shape → you paste the script in → scenes from Claude's JSON ✔ → a picture of each person
+and place (Cast & Places, `Assets`), which every other picture is made from → a picture of each scene → short clips,
 made in Midjourney or on the Mac ✔ → the renderer makes the video ✔ → you upload it → you review how it did ✔
 
 The script, the scenes, the clip plan and the 3D scene, which is optional and not used in the video, are made with an AI outside Magento and pasted in, so an episode costs nothing in API credit.

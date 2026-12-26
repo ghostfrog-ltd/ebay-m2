@@ -18,7 +18,7 @@ class Episodes
     /** Where a shot's picture came from. */
     public const DRAWN = 'image';
     public const UPLOAD = 'upload';
-    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list', 'clip_list'];
+    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list', 'clip_list', 'places'];
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -148,13 +148,15 @@ class Episodes
             ['episode_id = ?' => $id, 'shot_id = ?' => $shotId]);
     }
 
-    /** Forgets generated pictures, for all shots or the given ones. Your own uploads stay unless the shots change. */
+    /** Forgets generated pictures, for all shots or the given ones. Your own uploads stay unless the shots change; people and places always keep theirs. */
     public function clearPictures(int $id, ?array $shotIds = null): void
     {
         $where = ['episode_id = ?' => $id];
         if ($shotIds !== null) {
             $where['shot_id IN (?)'] = $shotIds === [] ? [''] : $shotIds;
             $where['type = ?'] = self::DRAWN;
+        } else {
+            $where[] = "shot_id NOT LIKE 'pe-%' AND shot_id NOT LIKE 'pl-%' AND shot_id <> 'style'";
         }
         $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), $where);
     }

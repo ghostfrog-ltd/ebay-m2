@@ -74,11 +74,15 @@ Give back only JSON, laid out like this:
   "people": [
     {"name": "Keith", "look": "a man in his fifties, grey hair, navy jacket", "voice": "bm_george"}
   ],
+  "places": [
+    {"name": "Pub", "look": "a small old pub, low black beams, a dark wooden bar on the left, green tiles, one window at the back"}
+  ],
   "scenes": [
     {
       "said": "the words of the script over this scene",
       "seconds": 0,
       "shows": ["Keith"],
+      "place": "Pub",
       "happens": "what happens, from start to finish",
       "picture": "what the one picture shows"
     }
@@ -89,11 +93,15 @@ style: one or two sentences for the artist: the light, the colours, the time of 
 
 people: everybody who speaks or is seen. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
 
+places: every place a scene is in, once each. look is what an artist needs to draw it the same every time, with nobody in it: how big, what it is made of, colours, what is where. A place seen from inside and from outside is two places.
+
 said: copied from the script word for word, without the name of who says it. Every word of the script is in one scene, in order. Start a new line when somebody else speaks. Leave it empty for a scene where nobody speaks.
 
 seconds: how long a scene is when nobody speaks, from 2 to 6. Otherwise 0. Speech runs at about 2.5 words a second.
 
 shows: the names of the people seen in the picture.
+
+place: the name of the place it is in, from places.
 
 happens: two to five sentences. Who does what, in order, where they go, what the whole body does and what else moves. Nobody moves their lips, as the voice is laid over it.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model\Rendering;
 
+use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
@@ -119,15 +120,16 @@ class Folder
     public function upload(int $episodeId, string $shotId, array $file): string
     {
         $this->arrived($file);
-        if (!preg_match('/^s\d{2,3}[a-z]?$/', $shotId)) {
+        $asset = Assets::isKey($shotId);
+        if (!$asset && !preg_match('/^s\d{2,3}[a-z]?$/', $shotId)) {
             throw new RuntimeException('That shot does not exist.');
         }
-        if (self::isVideo($file['tmp_name'])) {
+        if (!$asset && self::isVideo($file['tmp_name'])) {
             return $this->clip("episodes/$episodeId/own", $file, $shotId);
         }
         $type = (string)(@getimagesize($file['tmp_name'])['mime'] ?? '');
         if (!isset(self::PICTURES[$type])) {
-            throw new RuntimeException('Use a PNG, JPEG or WebP picture, or an MP4 or MOV clip.');
+            throw new RuntimeException($asset ? 'Use a PNG, JPEG or WebP picture.' : 'Use a PNG, JPEG or WebP picture, or an MP4 or MOV clip.');
         }
         $path = sprintf('%s/episodes/%d/own/%s-%s.%s', self::ROOT, $episodeId, $shotId, self::unique(), self::PICTURES[$type]);
         $this->media()->writeFile($path, (string)file_get_contents($file['tmp_name']));
