@@ -50,6 +50,8 @@ def main() -> None:
 
 
 def check(root: Path) -> None:
+    if root.is_dir():
+        jobs.say_where(root)
     rows = [("ffmpeg", shutil.which("ffmpeg") is not None, "brew install ffmpeg"),
             ("Magento's folder", root.parent.is_dir(), f"expected {root.parent}"),
             ("Picture model", pictures.ready(), "run it once with: run pictures"),

@@ -95,6 +95,9 @@ app/code/GhostFrog/YoutubeStudio/renderer/run styles   # the clips on the Styles
 app/code/GhostFrog/YoutubeStudio/renderer/run pictures # once: the model that draws the pictures
 ```
 
+When it is off, the episode page says so and gives the command to start it. `run watch` and `run check` leave that command
+in `start.txt`, and `renderer.json` says every 15 seconds that it is on.
+
 It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python packages into
 `~/.cache/ghostfrog-renderer` (about 1 GB, outside the project so DDEV does not copy them) and downloads the voice.
 

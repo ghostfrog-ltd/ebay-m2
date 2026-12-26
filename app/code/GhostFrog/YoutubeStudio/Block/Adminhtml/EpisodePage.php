@@ -9,6 +9,7 @@ use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Rendering\Standing;
 use GhostFrog\YoutubeStudio\Model\Scene\Film;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
@@ -88,6 +89,17 @@ class EpisodePage extends Template
     public function job(): ?array
     {
         return $this->jobs->latest((int)$this->episode['episode_id']);
+    }
+
+    /** @return array{off: bool, says: string} Whether the renderer is there, and what it is doing. */
+    public function standing(array $job): array
+    {
+        return Standing::of($job, $this->folder->renderer());
+    }
+
+    public function startCommand(): string
+    {
+        return $this->folder->startCommand();
     }
 
     public function isStory(): bool

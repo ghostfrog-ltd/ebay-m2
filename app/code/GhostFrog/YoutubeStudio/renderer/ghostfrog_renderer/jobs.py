@@ -2,6 +2,7 @@
 import fcntl
 import json
 import re
+import shlex
 import shutil
 import signal
 import threading
@@ -174,6 +175,11 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
             return
 
 
+def say_where(root: Path) -> None:
+    """Leaves the command that starts the renderer, for Magento to show when it is off."""
+    (root / "start.txt").write_text(shlex.quote(str(Path(__file__).resolve().parents[1] / "run")) + " watch\n", encoding="utf-8")
+
+
 def _stop(*_) -> None:
     raise KeyboardInterrupt
 
@@ -189,6 +195,7 @@ def watch(root: Path, log=print) -> None:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise SystemExit("The renderer is already running.")
+    say_where(root)
     again = recover(root)
     stop = threading.Event()
     threading.Thread(target=_heartbeat, args=(root, stop), daemon=True).start()

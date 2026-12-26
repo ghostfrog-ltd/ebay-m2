@@ -27,11 +27,38 @@ $at = 'Topic';
 foreach (Workflow::STEPS as $name => $statuses) {
     $at = in_array($status, $statuses, true) ? $name : $at;
 }
-$at = $at === 'Scenes' && $shots !== [] ? $block->tab($shots) : $at;
+$rendering = in_array($status, [Workflow::DRAWING, Workflow::RENDERING], true) && $open['Video'];
+$at = $rendering ? 'Video' : ($at === 'Scenes' && $shots !== [] ? $block->tab($shots) : $at);
 $start = $open[$at] ? $at : (string)array_key_last(array_filter(array_slice($open, 0, array_search($at, array_keys($open), true) + 1)));
 $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="tabpanel"' . ($name === $start ? '' : ' hidden');
-?>
-<div class="gfy gfs">
+/* What is being made, or what went wrong. The renderer's work is on the Video tab only. */
+$work = static function () use ($block, $e, $a, $episode, $status, $failed, $working, $job): void { ?>
+        <?php if ($failed): ?>
+            <div class="message message-error"><?= $e($episode['error']) ?></div>
+        <?php endif; ?>
+        <?php if ($working): ?>
+            <?php if (!$failed): ?>
+                <div id="gfs_standing" data-again="<?= $job !== null && $job['status'] === 'running' ? 60 : 15 ?>">
+                <?php if (in_array($status, [Workflow::WRITING, Workflow::PLANNING], true)): ?>
+                    <?= $e(__(Workflow::label($status))) ?>. <?= $e(__('This takes a few minutes. This page keeps checking by itself.')) ?>
+                <?php elseif ($job !== null): $standing = $block->standing($job); ?>
+                    <?php if ($standing['off']): ?>
+                        <div class="message message-warning"><strong><?= $e(__($standing['says'])) ?></strong>
+                            <p><?= $e(__('Open Terminal on the Mac, paste this in and press Return. Leave that window open.')) ?></p>
+                            <p><code><?= $e($block->startCommand()) ?></code></p>
+                            <button type="button" class="action-secondary" data-copy="<?= $a($block->startCommand()) ?>"><?= $e(__('Copy')) ?></button></div>
+                    <?php endif; ?>
+                    <?php if (!$standing['off'] || (int)$job['progress'] > 0): ?><p><progress max="100" value="<?= (int)$job['progress'] ?>"></progress> <?= $e($standing['off'] ? __('%1% done', (int)$job['progress']) : __($standing['says'])) ?></p><?php endif; ?>
+                    <p class="gfs-checking"><?= $e(__('This page keeps checking by itself.')) ?><?= $standing['off'] ? '' : ' ' . $e(__('You can close it, and the work carries on.')) ?></p>
+                <?php endif; ?></div>
+            <?php endif; ?>
+            <?php if ($failed): ?><div class="gfs-buttons">
+                <?= $block->button('retry', (string)__('Try again'), 'action-primary') ?>
+                <?php if ($block->can('back_to_images')): ?><?= $block->button('back_to_images', (string)__('Back to the pictures')) ?><?php endif; ?>
+            </div><?php endif; ?>
+        <?php endif; ?>
+<?php }; ?>
+<div class="gfy gfs" data-stage="<?= $a($working && !$failed ? $status : '') ?>">
     <div class="gfs-steps" role="tablist">
         <?php $before = true; foreach ($open as $name => $can): $before = $before && $name !== $at; ?>
             <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e(__($name)) ?></button>
@@ -43,24 +70,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php /* Enter in a text field presses the first button, which must never be an approval. */ ?>
         <button type="submit" name="do" value="save" hidden tabindex="-1" aria-hidden="true"></button>
 
-        <?php if ($failed): ?>
-            <div class="message message-error"><?= $e($episode['error']) ?></div>
-        <?php endif; ?>
-        <?php if ($working): ?>
-            <?php if (!$failed): ?>
-                <p><?php if (in_array($status, [Workflow::WRITING, Workflow::PLANNING], true)): ?>
-                    <?= $e(__(Workflow::label($status))) ?>. <?= $e(__('This takes a few minutes. The page refreshes by itself.')) ?>
-                <?php elseif ($job !== null): ?>
-                    <progress max="100" value="<?= (int)$job['progress'] ?>"></progress> <?= $e($job['log'] ?: __('Waiting for the renderer.')) ?>
-                <?php endif; ?></p>
-            <?php endif; ?>
-            <div class="gfs-buttons">
-                <?= $failed ? $block->button('retry', (string)__('Try again'), 'action-primary') : '' ?>
-                <?php if ($status === Workflow::DRAWING): ?><?= $block->button('back_to_images', (string)__('Use my own pictures instead')) ?><?php endif; ?>
-                <?php if ($status === Workflow::RENDERING): ?><?= $block->button('back_to_images', (string)__('Back to the pictures')) ?><?php endif; ?>
-                <?php if ($block->can('back_to_script')): ?><?= $block->button('back_to_script', (string)__('Back to the script')) ?><?php endif; ?>
-            </div>
-        <?php endif; ?>
+        <div id="gfs_above"><?php if (!$rendering) { $work(); } ?></div>
 
         <div <?= $panel('Topic') ?>>
             <div class="gfy-form">
@@ -201,6 +211,11 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         </div>
 
         <div <?= $panel('Video') ?>>
+        <?php if ($rendering): $work(); ?>
+            <div id="gfs_clips" class="gfs-clips"><?php foreach ($shots as $n => $shot): if ($shot['shown'] !== null && str_ends_with((string)$shot['shown']['path'], '.mp4')): ?>
+                <figure><video controls muted preload="metadata" src="<?= $escaper->escapeUrl($block->fileUrl($shot['shown']['path'])) ?>"></video><figcaption><?= $e(__('Scene %1', (int)$n + 1)) ?></figcaption></figure>
+            <?php endif; endforeach; ?></div>
+        <?php endif; ?>
         <?php if ($editing): ?>
             <?php if ($stills > 0): ?><div class="message message-notice"><?= $e(__('%1 of these scenes are still only pictures, and would sit still in the video.', $stills)) ?></div><?php endif; ?>
             <?php if ($music = $block->music()): ?>
@@ -286,11 +301,12 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
     </form>
 </div>
 <?php
-$script = 'document.querySelectorAll(".gfs-form button[data-ask]").forEach(function (button) {'
-    . 'button.addEventListener("click", function (event) { if (!window.confirm(button.dataset.ask)) { event.preventDefault(); } }); });';
-$script .= 'document.querySelectorAll("[data-copy]").forEach(function (button) { button.addEventListener("click", function () {'
+// On the document, as buttons are swapped for newer ones while work goes on.
+$script = 'document.addEventListener("click", function (event) { var button = event.target.closest(".gfs-form button[data-ask]");'
+    . 'if (button && !window.confirm(button.dataset.ask)) { event.preventDefault(); } });';
+$script .= 'document.addEventListener("click", function (event) { var button = event.target.closest("[data-copy]"); if (!button) { return; }'
     . 'navigator.clipboard.writeText(button.dataset.copy).then(function () { var was = button.textContent; button.textContent = "Copied";'
-    . 'window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
+    . 'window.setTimeout(function () { button.textContent = was; }, 1500); }); });';
 // Magento's editor would run lines typed without it into one. Caught before the editor sees them, they become paragraphs.
 $script .= 'document.addEventListener("click", function (event) { var button = event.target.closest("[id^=togglegfs_]"); if (!button) { return; }'
     . 'var box = document.getElementById(button.id.slice(6)); if (!box || box.style.display === "none" || /<\\/?[a-z][^>]*>/i.test(box.value) || !box.value.trim()) { return; }'
@@ -313,11 +329,13 @@ $script .= 'document.querySelector(".gfs-form").addEventListener("submit", funct
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = save.hidden = name !== "Scenes" && !(name === "3D Scene" && document.getElementById("gfs_film_json")); } }'
-    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.addEventListener("click", function () { openTab(tab.dataset.tab);'
-    . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab)); }); });'
+    . 'var behind = false; document.addEventListener("click", function (event) { var tab = event.target.closest("[data-tab]"); if (!tab) { return; } openTab(tab.dataset.tab);'
+    . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab));'
+    // Only the Video tab is kept up to date. Once the work is done, the others are fetched when they are opened.
+    . 'if (behind && !typed && tab.dataset.tab !== "Video") { window.location.reload(); } });'
     . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); openTab(asked ? asked.dataset.tab : ' . json_encode($start) . ');';
 if ($working && !$failed) {
-    $script .= 'window.setInterval(function () { if (!typed) { window.location.reload(); } }, 15000);';
+    $script .= 'require(["GhostFrog_YoutubeStudio/js/episode-watch"], function (watch) { watch(function (tab) { behind = true; openTab(tab); }); });';
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
 if ($shots !== []) {

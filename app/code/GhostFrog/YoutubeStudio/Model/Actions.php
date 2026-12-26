@@ -113,10 +113,10 @@ class Actions
             'approve_script' => 'Claude is breaking the script into scenes.',
             'generate' => 'The scenes are made. Give each one its picture.',
             'redo_shots' => 'Claude is planning the shots again.',
-            'animate' => 'Making them move. Each one appears here as it is done, so you can leave it running.',
-            'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
-            'draft' => 'A draft is being made, with a card wherever a picture is missing.',
-            'rerender' => 'The video is being made again.', 'approve_final' => 'Approved. It is ready to upload.',
+            'animate' => 'Sent to the renderer. Each one appears here as it is done.',
+            'redraw' => 'New pictures are on the list for the renderer.', 'approve_images' => 'Pictures approved. The video is next for the renderer.',
+            'draft' => 'A draft is next for the renderer, with a card wherever a picture is missing.',
+            'rerender' => 'The video is on the list to be made again.', 'approve_final' => 'Approved. It is ready to upload.',
             'publish' => 'Marked as published.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
         ][$action] ?? 'Done.';
     }

@@ -107,3 +107,9 @@
 .gfs-writer textarea[readonly] { background: #f5f5f5; }
 #gfs_scene_json { font-family: Menlo, Consolas, monospace; font-size: 1.2rem; }
 #gfs_film_json { font-family: Menlo, Consolas, monospace; font-size: 1.2rem; }
+#gfs_standing { max-width: 90rem; }
+#gfs_standing code { overflow-wrap: anywhere; user-select: all; }
+.gfs-checking { color: #666; font-size: 1.2rem; }
+.gfs-clips { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 2rem; }
+.gfs-clips figure { margin: 0; }
+.gfs-clips video { background: #000; display: block; height: 32rem; max-width: 100%; }

@@ -55,6 +55,14 @@ class Folder
         return $file === null ? null : ['age' => max(0, time() - (int)($file['seen_at'] ?? 0))] + $file;
     }
 
+    /** What to paste into Terminal to start the renderer. It leaves its place on the Mac here, as the container cannot know it. */
+    public function startCommand(): string
+    {
+        $file = self::ROOT . '/start.txt';
+        return $this->media()->isFile($file) ? trim($this->media()->readFile($file))
+            : 'app/code/GhostFrog/YoutubeStudio/renderer/run watch';
+    }
+
     /** About how many minutes the Mac needs to make this many seconds of video move, or null before it ever has. */
     public function movingMinutes(float $seconds): ?int
     {
