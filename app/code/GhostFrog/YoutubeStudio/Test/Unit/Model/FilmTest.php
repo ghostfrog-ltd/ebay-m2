@@ -38,6 +38,7 @@ class FilmTest extends TestCase
         self::assertSame([$film['sets'], $film['people'], $film['shots'][0]], [$changed['sets'], $changed['people'], $changed['shots'][0]]);
         self::assertSame('room', Film::scenes($changed, self::SHOTS, false)[1]['scene']['place']);
         self::assertSame('In s01 he waits.', Film::movements($changed)['s01']);
+        self::assertSame('Rain.', Film::movements($changed)['s02']);
     }
 
     public function testShotsClaudeLeftOutAreSkippedNotBroken(): void

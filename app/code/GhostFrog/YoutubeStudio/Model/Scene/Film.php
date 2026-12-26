@@ -56,7 +56,9 @@ final class Film
     /** What happens in each shot, in words. @return array<string, string> Shot ID => its movement. */
     public static function movements(array $film): array
     {
-        return array_filter(array_column(self::items($film, 'shots'), 'movement', 'id'), static fn(mixed $words): bool => is_string($words) && trim($words) !== '');
+        // Claude sometimes writes S01 for s01.
+        return array_change_key_case(array_filter(array_column(self::items($film, 'shots'), 'movement', 'id'),
+            static fn(mixed $words): bool => is_string($words) && trim($words) !== ''));
     }
 
     /** @return list<array> */
