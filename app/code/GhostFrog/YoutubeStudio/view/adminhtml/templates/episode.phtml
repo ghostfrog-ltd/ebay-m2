@@ -1,6 +1,5 @@
 <?php
 use GhostFrog\YoutubeStudio\Model\Workflow;
-use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 
 /** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage $block */
@@ -101,17 +100,6 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                     : __('Script: exactly what the narrator says (%1 words, aiming for about %2)', $block->words(), $block->targetWords())) ?></label>
                     <?= /* @noEscape */ $block->editor('script', (string)$episode['script'], 'gfs_script', $episode['format'] === Workflow::SHORT ? 20 : 34) ?></div>
             </div>
-            <?php if ($block->isStory()): ?>
-                <h2><?= $e(__('Characters')) ?></h2>
-                <p class="gfy-help"><?= $e(__('Their look goes into every picture they are in, word for word, so they come out alike.')) ?></p>
-                <div class="gfs-cast">
-                <?php foreach ($episode['cast_list'] as $i => $person): ?>
-                    <fieldset><legend><?= $e($person['name']) ?></legend><input type="hidden" name="cast[<?= (int)$i ?>][name]" value="<?= $a($person['name']) ?>"/>
-                        <label><?= $e(__('Look')) ?><textarea class="admin__control-textarea" rows="3" name="cast[<?= (int)$i ?>][look]"><?= $e($person['look']) ?></textarea></label>
-                        <label><?= $e(__('Voice')) ?><select class="admin__control-select" name="cast[<?= (int)$i ?>][voice]"><?php foreach (Lines::VOICES as $voice => $name): ?><option value="<?= $a($voice) ?>"<?= $voice === $person['voice'] ? ' selected' : '' ?>><?= $e(__($name)) ?></option><?php endforeach; ?></select></label></fieldset>
-                <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
             <?php if (!empty($notes['notes'])): ?><div class="message message-notice"><?= nl2br($e($notes['notes'])) ?></div><?php endif; ?>
         <?php elseif ((string)$episode['script'] !== ''): ?>
             <div class="gfs-script"><p><?= nl2br($e(Plain::text($episode['script']))) ?></p></div>

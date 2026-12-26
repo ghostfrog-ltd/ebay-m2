@@ -29,8 +29,8 @@ An episode's first step sets its kind, shape, length, style and who makes the pi
 - **Explainer**: one narrator, with diagrams, charts and pictures. `ScriptPrompt`, `ShotPrompt` and `ShotList`.
 - **People talking** (`story`) and **one voice** over the pictures (`voice`): short shots, cut like a music video.
   `StoryPrompt`, `Lines` and `StoryShots`. The
-  script is a line to a paragraph, "Name: what they say", and each character has a look and a voice, both changed at the
-  script step. The look goes into every picture they are in.
+  script is a line to a paragraph, "Name: what they say", and Claude gives each person a look and a voice, kept behind the
+  scenes. The look goes into every picture they are in.
 
 Two of Claude write these scripts. The script writer works out what each person wants, hides and sounds like, tries three ways in and
 writes the best; the script editor then reads it back and fixes what nobody would say. Both prompts are settings, under Studio
