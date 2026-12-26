@@ -199,6 +199,9 @@ class Actions
                 break;
             case Workflow::IMAGES:
                 $this->savePictures($episode, $data, $files);
+                if (isset($data['film_json'])) {
+                    $this->films->keep($id, (string)$data['film_json']);
+                }
                 break;
         }
         return 'Saved.';

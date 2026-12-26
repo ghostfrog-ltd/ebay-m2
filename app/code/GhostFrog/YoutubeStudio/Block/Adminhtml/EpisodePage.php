@@ -174,10 +174,10 @@ class EpisodePage extends Template
         return $this->filmError;
     }
 
-    /** The answer that could not be used, to put right. */
-    public function rejectedFilm(): string
+    /** What was last pasted, or saved by an AI. */
+    public function filmBox(): string
     {
-        return $this->filmError === null ? '' : $this->films->rejected((int)$this->episode['episode_id']);
+        return $this->films->box((int)$this->episode['episode_id']);
     }
 
     /** The script that plays the 3D scene. */

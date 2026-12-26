@@ -23,6 +23,8 @@ class Films
     /** Marks an episode's film among the scenes, in the place of a shot. */
     public const SHOT = 'film';
     private const FILE = 'scene.json';
+    /** What is in the paste box, whether it has been used or not. */
+    private const BOX = 'scene-box.txt';
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -50,13 +52,25 @@ class Films
         }
         try {
             $this->save($id, FilmJson::read($text, $film, self::shots($episode)) + ['from' => sha1($text)]);
+            $this->keep($id, $text);
             return null;
         } catch (InvalidArgumentException $error) {
             return $error->getMessage();
         }
     }
 
-    /** What was pasted goes where an AI would have saved it. It stays there when something is wrong with it, to be put right. */
+    /** What is in the paste box is kept as it is. */
+    public function keep(int $episodeId, string $text): void
+    {
+        $this->folder->write($this->file($episodeId, self::BOX), trim(str_replace("\r\n", "\n", $text)));
+    }
+
+    public function box(int $episodeId): string
+    {
+        return $this->folder->read($this->file($episodeId, self::BOX)) ?? (string)$this->folder->read($this->file($episodeId));
+    }
+
+    /** What was pasted goes where an AI would have saved it. */
     public function paste(int $episodeId, string $text): void
     {
         if (trim($text) === '') {
@@ -67,12 +81,6 @@ class Films
         if ($wrong !== null) {
             throw new InvalidArgumentException($wrong);
         }
-    }
-
-    /** What is in the folder, when it could not be used. */
-    public function rejected(int $episodeId): string
-    {
-        return (string)$this->folder->read($this->file($episodeId));
     }
 
     /** @return array{name: string, zip: string} */
@@ -104,6 +112,7 @@ class Films
     {
         $this->resource->getConnection()->delete($this->table(), ['episode_id = ?' => $episodeId, 'shot_id = ?' => self::SHOT]);
         $this->folder->putAside($this->file($episodeId));
+        $this->folder->putAside($this->file($episodeId, self::BOX));
     }
 
     /** Each shot with a picture, in order. @return list<array{id: string, seconds: float, said: string, picture: string, happens: string}> */
@@ -138,9 +147,9 @@ class Films
         return $data;
     }
 
-    private function file(int $episodeId): string
+    private function file(int $episodeId, string $name = self::FILE): string
     {
-        return Folder::ROOT . "/episodes/$episodeId/" . self::FILE;
+        return Folder::ROOT . "/episodes/$episodeId/$name";
     }
 
     private function stored(int $episodeId): array
