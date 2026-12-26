@@ -43,16 +43,21 @@ class Writer
 
     private function script(array $episode): void
     {
-        $result = $this->claude->ask('script', ScriptPrompt::SYSTEM, ScriptPrompt::question($episode,
-            $this->config->words($episode['format']), $this->config->voiceNotes()), ScriptPrompt::schema(),
-            $this->config->searches());
+        $story = $episode['kind'] === Workflow::STORY;
+        $words = $this->config->words($episode);
+        $result = $story
+            ? $this->claude->ask('story', StoryPrompt::SCRIPT, StoryPrompt::script($episode, $words), StoryPrompt::scriptSchema(), $this->config->searches())
+            : $this->claude->ask('script', ScriptPrompt::SYSTEM, ScriptPrompt::question($episode, $words, $this->config->voiceNotes()),
+                ScriptPrompt::schema(), $this->config->searches());
         $answer = $result['answer'];
-        $narration = trim((string)($answer['narration'] ?? ''));
+        $lines = $story ? (array)($answer['lines'] ?? []) : [];
+        $narration = $story ? Lines::write($lines) : trim((string)($answer['narration'] ?? ''));
         if ($narration === '') {
             throw new RuntimeException('Claude wrote no narration.');
         }
         $this->episodes->move((int)$episode['episode_id'], Workflow::WRITING, Workflow::SCRIPT, [
             'script' => $narration,
+            'cast_list' => $story ? Lines::cast((array)($answer['cast'] ?? []), Lines::parse($narration), $this->config->voice()) : [],
             'sources' => ScriptPrompt::sources((array)($answer['claims'] ?? []), $result['found']),
             'script_notes' => ['titles' => $answer['titles'] ?? [], 'description' => $answer['description'] ?? '',
                 'tags' => $answer['tags'] ?? [], 'thumbnail_text' => $answer['thumbnail_text'] ?? '',
@@ -64,13 +69,27 @@ class Writer
     private function shots(array $episode): void
     {
         $id = (int)$episode['episode_id'];
+        if ($episode['kind'] === Workflow::STORY) {
+            $lines = Lines::parse((string)$episode['script']);
+            $pieces = Lines::pieces($lines);
+            $episode['cast_list'] = Lines::cast($episode['cast_list'], $lines, $this->config->voice());
+            $result = $this->claude->ask('story shots', StoryPrompt::SHOTS, StoryPrompt::shots($episode, $pieces), StoryPrompt::shotSchema());
+            $this->planned($id, StoryShots::build((array)($result['answer']['shots'] ?? []), $pieces, $episode['cast_list'], $this->config->voice()),
+                ['cast_list' => $episode['cast_list']]);
+            return;
+        }
         $sentences = Sentences::split((string)$episode['script']);
         $stickmen = !$this->styles->get((string)$episode['look'])['pictures'];
         $result = $this->claude->ask('shots', ShotPrompt::system($stickmen), ShotPrompt::question($episode, $sentences),
             ShotPrompt::schema($stickmen));
         $shots = ShotList::build((array)($result['answer']['shots'] ?? []), $sentences, count($episode['sources']), $stickmen);
+        $this->planned($id, $shots);
+    }
+
+    private function planned(int $id, array $shots, array $more = []): void
+    {
         // The shots are new, so pictures for the old ones no longer fit.
-        if ($this->episodes->move($id, Workflow::PLANNING, Workflow::DRAWING, ['shot_list' => $shots, 'feedback' => null])) {
+        if ($this->episodes->move($id, Workflow::PLANNING, Workflow::DRAWING, ['shot_list' => $shots, 'feedback' => null] + $more)) {
             $this->episodes->clearPictures($id);
             $this->jobs->draw($id);
         }

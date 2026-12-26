@@ -8,7 +8,7 @@ use GhostFrog\Youtube\Controller\Adminhtml\Change;
 use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
 use Magento\Backend\App\Action\Context;
 
-/** A new scene, ready to change. */
+/** A new scene for Claude to make. Its page asks Claude as soon as it opens. */
 class Create extends Change
 {
     public const ADMIN_RESOURCE = 'GhostFrog_YoutubeStudio::episodes';
@@ -21,6 +21,7 @@ class Create extends Change
 
     protected function change(): array
     {
-        return ['id' => $this->scenes->create((string)$this->getRequest()->getParam('name'))];
+        return ['id' => $this->scenes->create((string)$this->getRequest()->getParam('words'),
+            wide: $this->getRequest()->getParam('wide') === '1')];
     }
 }

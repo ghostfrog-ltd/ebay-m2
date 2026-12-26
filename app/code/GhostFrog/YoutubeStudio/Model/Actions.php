@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model;
 
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
+use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
+use GhostFrog\YoutubeStudio\Model\Writing\Lines;
+use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
 use InvalidArgumentException;
 
 /** What each button on an episode does. Every move past a checkpoint comes through here. */
@@ -14,7 +18,9 @@ class Actions
     public function __construct(
         private readonly Episodes $episodes,
         private readonly Jobs $jobs,
-        private readonly Folder $folder
+        private readonly Folder $folder,
+        private readonly Scenes $scenes,
+        private readonly JobSpec $spec
     ) {
     }
 
@@ -78,13 +84,35 @@ class Actions
         return [
             'approve_topic' => 'Topic approved. Claude is writing the script; it takes a few minutes.',
             'redo_script' => 'Claude is rewriting the script.',
-            'approve_script' => 'Script approved. Claude is planning the shots, then the pictures are drawn.',
+            'approve_script' => 'Script approved. Claude is planning the shots.',
             'redo_shots' => 'Claude is planning the shots again.',
             'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
             'draft' => 'A draft is being made, with a card wherever a picture is missing.',
             'rerender' => 'The video is being made again.', 'approve_final' => 'Approved. It is ready to upload.',
             'publish' => 'Marked as published.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
         ][$action] ?? 'Done.';
+    }
+
+    /** Starts a 3D scene for a shot, from what the plan says it shows. @return int The scene. */
+    public function scene(int $id, string $shotId, array $data, array $files = []): int
+    {
+        $episode = $this->episodes->get($id);
+        if ($episode['status'] !== Workflow::IMAGES) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        $this->save($episode, $data, $files);
+        $episode = $this->episodes->get($id);
+        foreach ($episode['shot_list'] as $i => $shot) {
+            if ($shot['id'] === $shotId) {
+                $seconds = StoryShots::seconds($shot);
+                while ($episode['shot_list'][++$i]['joined'] ?? false) {
+                    $seconds += StoryShots::seconds($episode['shot_list'][$i]);
+                }
+                return $this->scenes->create($this->spec->scene($shot, $episode), $seconds + 0.5,
+                    $episode['format'] !== Workflow::SHORT, $id, $shotId);
+            }
+        }
+        throw new InvalidArgumentException('That shot does not exist.');
     }
 
     private function save(array $episode, array $data, array $files): string
@@ -101,6 +129,9 @@ class Actions
                     ? ['working_title' => mb_substr(trim((string)$data['working_title']), 0, 255)] : [];
                 if (isset($data['script'])) {
                     $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
+                }
+                if (isset($data['cast']) && $episode['kind'] === Workflow::STORY) {
+                    $change['cast_list'] = Lines::cast((array)$data['cast'], Lines::parse($change['script'] ?? (string)$episode['script']));
                 }
                 if ($change !== []) {
                     $this->episodes->change($id, $change);
@@ -119,7 +150,7 @@ class Actions
         $shots = $episode['shot_list'];
         foreach ($shots as $i => $shot) {
             $typed = (array)($data['shot'][$shot['id']] ?? []);
-            foreach (['screen_text', 'image_prompt'] as $field) {
+            foreach (['screen_text', 'image_prompt', 'moves'] as $field) {
                 if (isset($typed[$field])) {
                     $shots[$i][$field] = trim((string)$typed[$field]);
                 }
@@ -129,7 +160,7 @@ class Actions
             }
             if (($files[$shot['id']]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
                 $this->episodes->addPicture($id, $shot['id'], $this->folder->upload($id, $shot['id'], $files[$shot['id']]),
-                    null, true);
+                    null, Episodes::UPLOAD);
             }
         }
         if ($shots !== $episode['shot_list']) {

@@ -54,7 +54,20 @@ final class ShotList
 
     public static function needsImage(array $shot): bool
     {
-        return in_array($shot['type'], self::NEEDS_IMAGE, true);
+        return in_array($shot['type'], self::NEEDS_IMAGE, true) && !($shot['joined'] ?? false);
+    }
+
+    /** The picture or clip a shot will use: the one picked for it, or for the shot whose picture it shows again. */
+    public static function picked(array $shot, array $pictures): ?array
+    {
+        foreach ([$shot['id'], $shot['same_as'] ?? null] as $id) {
+            foreach ($pictures[$id] ?? [] as $picture) {
+                if ($picture['picked']) {
+                    return $picture;
+                }
+            }
+        }
+        return null;
     }
 
     private static function shot(array $plan, string $narration, int $sources, bool $stickmen): array

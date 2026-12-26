@@ -15,6 +15,16 @@ final class Workflow
     public const LONG = 'long';
     public const SHORT = 'short';
 
+    /** One narrator explaining, or characters talking in short, quickly cut shots. */
+    public const EXPLAINER = 'explainer';
+    public const STORY = 'story';
+    /** Who makes the pictures: the model on the Mac, or you, in Midjourney or anything else. */
+    public const MAC = 'mac';
+    public const OWN = 'own';
+    /** Seconds. YouTube takes a Short of up to 3 minutes; this leaves room for the pauses. */
+    public const LONGEST_SHORT = 170;
+    public const LONGEST = 1200;
+
     public const TOPIC = 'topic';
     public const WRITING = 'writing';
     public const SCRIPT = 'script';

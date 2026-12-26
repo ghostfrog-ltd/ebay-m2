@@ -25,7 +25,13 @@ abstract class Change extends Action implements HttpPostActionInterface
         } catch (InvalidArgumentException | RuntimeException $error) {
             $this->messageManager->addErrorMessage($error->getMessage());
         }
-        return $redirect->setPath(static::BACK, $params);
+        return $redirect->setPath($this->back(), $params);
+    }
+
+    /** The page to go back to. */
+    protected function back(): string
+    {
+        return static::BACK;
     }
 
     /** @return array Parameters for the page to go back to. */

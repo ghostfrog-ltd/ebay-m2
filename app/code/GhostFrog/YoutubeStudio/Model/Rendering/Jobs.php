@@ -33,12 +33,12 @@ class Jobs
     ) {
     }
 
-    /** Starts the pictures, or goes straight on when no shot needs one. */
+    /** Starts the pictures, or goes straight on when no shot needs one or you make them yourself. */
     public function draw(int $episodeId, ?array $only = null): void
     {
         $episode = $this->episodes->get($episodeId);
         $job = $this->spec->images($episode, $only);
-        if ($job['shots'] === []) {
+        if ($job['shots'] === [] || $episode['pictures'] === Workflow::OWN) {
             $this->episodes->move($episodeId, Workflow::DRAWING, Workflow::IMAGES);
             return;
         }
@@ -58,7 +58,7 @@ class Jobs
     public function missing(array $episode, array $pictures): array
     {
         return array_column(array_filter($episode['shot_list'], static fn(array $shot): bool => ShotList::needsImage($shot)
-            && array_filter($pictures[$shot['id']] ?? [], static fn(array $p): bool => (bool)$p['picked']) === []), 'id');
+            && ShotList::picked($shot, $pictures) === null), 'id');
     }
 
     public function cancel(int $episodeId): void

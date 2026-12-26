@@ -6,12 +6,11 @@ namespace GhostFrog\YoutubeStudio\Block\Adminhtml;
 
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
-use GhostFrog\YoutubeStudio\Model\Scene\Spec;
 use InvalidArgumentException;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 
-/** One 3D scene: the player, the map and its moments. The page itself is run by js/scene/editor.js. */
+/** One 3D scene: the player and what is said about it. The page itself is run by js/scene/editor.js. */
 class ScenePage extends Template
 {
     protected $_template = 'GhostFrog_YoutubeStudio::scene.phtml';
@@ -47,10 +46,10 @@ class ScenePage extends Template
     public function settings(): string
     {
         return json_encode([
-            'scene' => $this->scene['scene'], 'formKey' => $this->getFormKey(), 'longest' => Spec::LONGEST,
+            'scene' => $this->scene['scene'], 'talk' => $this->scene['talk'], 'formKey' => $this->getFormKey(),
+            'waiting' => Scenes::waiting($this->scene['talk']),
+            'tell' => $this->getUrl('*/*/tell', ['id' => $this->scene['scene_id'], 'isAjax' => 'true']),
             'save' => $this->getUrl('*/*/save', ['id' => $this->scene['scene_id'], 'isAjax' => 'true']),
-            'actions' => Spec::ACTIONS, 'facings' => Spec::FACINGS, 'looks' => Spec::LOOKS, 'furniture' => Spec::FURNITURE,
-            'lenses' => (object)Spec::LENSES,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 }

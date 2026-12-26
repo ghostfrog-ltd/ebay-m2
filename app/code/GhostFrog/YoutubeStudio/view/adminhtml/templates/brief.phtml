@@ -1,0 +1,10 @@
+<?php
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\Brief $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+?>
+<?php foreach ($block->choices() as $field => $choice): ?>
+    <label><?= $e(__($choice['label'])) ?><select name="<?= $escaper->escapeHtmlAttr($field) ?>" class="admin__control-select"><?php foreach ($choice['options'] as $value => $name): ?><option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= (string)$value === $block->value($field) ? ' selected' : '' ?>><?= $e(__($name)) ?></option><?php endforeach; ?></select></label>
+<?php endforeach; ?>
+<label><?= $e(__('Or a style in your own words')) ?><textarea name="style_words" class="admin__control-textarea" rows="2" placeholder="<?= $escaper->escapeHtmlAttr(__('Leave empty to use the style above')) ?>"><?= $e($block->value('style_words')) ?></textarea></label>
+<p class="gfy-help"><a href="<?= $escaper->escapeUrl($block->getUrl('*/styles/index')) ?>"><?= $e(__('Compare the styles')) ?></a></p>

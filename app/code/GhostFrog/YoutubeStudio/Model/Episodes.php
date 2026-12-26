@@ -14,7 +14,11 @@ class Episodes
     public const TABLE = 'ghostfrog_yt_episode';
     public const ASSET = 'ghostfrog_yt_episode_asset';
     public const REVIEW = 'ghostfrog_yt_episode_review';
-    private const JSON = ['script_notes', 'sources', 'shot_list'];
+    /** Where a shot's picture came from. */
+    public const DRAWN = 'image';
+    public const UPLOAD = 'upload';
+    public const CLIP = 'clip';
+    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list'];
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -113,14 +117,15 @@ class Episodes
         return $pictures;
     }
 
-    /** Adds a picture. The first for a shot, and your own uploads, are picked. */
-    public function addPicture(int $id, string $shotId, string $path, ?string $prompt, bool $own = false): void
+    /** Adds a picture or clip. The first for a shot, and any that was not drawn for you, are picked. */
+    public function addPicture(int $id, string $shotId, string $path, ?string $prompt, string $type = self::DRAWN): void
     {
+        $own = $type !== self::DRAWN;
         $db = $this->resource->getConnection();
         $table = $this->resource->getTableName(self::ASSET);
         $has = (bool)$db->fetchOne($db->select()->from($table, ['asset_id'])->where('episode_id = ?', $id)
             ->where('shot_id = ?', $shotId)->where('picked = 1'));
-        $db->insert($table, ['episode_id' => $id, 'shot_id' => $shotId, 'type' => $own ? 'upload' : 'image',
+        $db->insert($table, ['episode_id' => $id, 'shot_id' => $shotId, 'type' => $type,
             'path' => $path, 'prompt' => $prompt, 'picked' => (int)(!$has || $own)]);
         if ($own) {
             $this->pick($id, $shotId, (int)$db->lastInsertId($table));
@@ -140,9 +145,17 @@ class Episodes
         $where = ['episode_id = ?' => $id];
         if ($shotIds !== null) {
             $where['shot_id IN (?)'] = $shotIds === [] ? [''] : $shotIds;
-            $where['type = ?'] = 'image';
+            $where['type = ?'] = self::DRAWN;
         }
         $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), $where);
+    }
+
+    /** Whether a shot uses a file from this folder. */
+    public function uses(string $folder): bool
+    {
+        $db = $this->resource->getConnection();
+        return (bool)$db->fetchOne($db->select()->from($this->resource->getTableName(self::ASSET), ['asset_id'])
+            ->where('path LIKE ?', addcslashes($folder, '%_\\') . '%')->limit(1));
     }
 
     public function review(int $id, ?int $views, ?float $averageViewed, ?int $enjoyed, string $notes): void
@@ -184,6 +197,11 @@ class Episodes
             'angle' => trim((string)($data['angle'] ?? '')),
             'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
             'look' => $this->styles->pick((string)($data['look'] ?? '')),
+            'kind' => ($data['kind'] ?? '') === Workflow::STORY ? Workflow::STORY : Workflow::EXPLAINER,
+            'seconds' => ($seconds = (int)($data['seconds'] ?? 0)) > 0
+                ? min(max(15, $seconds), ($data['format'] ?? '') === Workflow::SHORT ? Workflow::LONGEST_SHORT : Workflow::LONGEST) : null,
+            'pictures' => ($data['pictures'] ?? '') === Workflow::OWN ? Workflow::OWN : Workflow::MAC,
+            'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
         ];
     }
 

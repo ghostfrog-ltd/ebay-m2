@@ -20,24 +20,63 @@ SHORTEST = 1.4                 # No shot flashes by quicker than this.
 LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11"  # What YouTube plays at.
 
 
+def takes(shot_list: list) -> list:
+    """Groups shots next to each other that share one line of speech, so its voice is not broken up by the cuts."""
+    groups = []
+    for shot in shot_list:
+        take = shot.get("take")
+        if groups and take is not None and shot["narration"].strip() and groups[-1][-1].get("take") == take:
+            groups[-1].append(shot)
+        else:
+            groups.append([shot])
+    return groups
+
+
 def timeline(shot_list: list, narrator, format_: str, progress=lambda share, message: None) -> tuple:
     """Speaks every shot. Returns the shots with their frames and words, and the whole narration."""
     lead, after, read = PACE[format_]
-    placed, sound, start = [], [], 0
-    for n, shot in enumerate(shot_list):
-        progress(n / len(shot_list), f"Recording shot {n + 1} of {len(shot_list)}")
-        audio, words = narrator.speak(shot["narration"]) if shot["narration"].strip() else (np.zeros(0, np.float32), [])
-        tail = after + (read if shot["type"] in ("diagram", "bars", "gears", "source") else 0)
-        length = max(shot.get("seconds", SHORTEST), len(audio) / voice.RATE + (lead + tail if words else 0))
-        frames = max(1, round(length * FPS))
+    placed, sound, start, done = [], [], 0, 0
+    for group in takes(shot_list):
+        progress(done / len(shot_list), f"Recording shot {done + 1} of {len(shot_list)}")
+        done += len(group)
+        text = " ".join(shot["narration"].strip() for shot in group).strip()
+        audio, words = narrator.speak(text, group[0].get("voice")) if text else (np.zeros(0, np.float32), [])
+        tail = after + (read if group[-1]["type"] in ("diagram", "bars", "gears", "source") else 0)
+        length = max(group[0].get("seconds") or SHORTEST, len(audio) / voice.RATE + (lead + tail if words else 0))
+        frames = max(len(group), round(length * FPS))
         samples = np.zeros(round(frames / FPS * voice.RATE), np.float32)
         at = round(lead * voice.RATE)
         samples[at:at + len(audio)] = audio[: max(0, len(samples) - at)]
-        placed.append({"shot": shot, "start": start, "frames": frames,
-                       "words": [(text, s + lead, e + lead) for text, s, e in words]})
         sound.append(samples)
+        # The picture changes in the gap before the next shot's first word.
+        cut, first = 0, 0
+        for n, shot in enumerate(group):
+            count = len(shot["narration"].split())
+            said, first = words[first:first + count], first + count
+            if n == len(group) - 1:
+                end = frames
+            else:
+                end = round((lead + (words[first - 1][2] + words[first][1]) / 2) * FPS)
+                end = min(max(end, cut + 1), frames - (len(group) - 1 - n))
+            placed.append({"shot": shot, "start": start + cut, "frames": end - cut,
+                           "words": [(word, s + lead - cut / FPS, e + lead - cut / FPS) for word, s, e in said]})
+            cut = end
         start += frames
-    return placed, np.concatenate(sound) if sound else np.zeros(0, np.float32)
+    return joined(placed), np.concatenate(sound) if sound else np.zeros(0, np.float32)
+
+
+def joined(placed: list) -> list:
+    """One picture over several people's lines is one shot, or its movement would start again with each line."""
+    result = []
+    for item in placed:
+        if item["shot"].get("joined") and result:
+            last = result[-1]
+            later = last["frames"] / FPS
+            last["words"] = last["words"] + [(word, s + later, e + later) for word, s, e in item["words"]]
+            last["frames"] += item["frames"]
+        else:
+            result.append(item)
+    return result
 
 
 def _encoder(path: Path, width: int, height: int) -> subprocess.Popen:
@@ -50,6 +89,38 @@ def _encoder(path: Path, width: int, height: int) -> subprocess.Popen:
         stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
+class Clip:
+    """A video's frames, filling the picture. One that is too short is slowed a little, then holds its last frame."""
+    SLOWEST = 1.6
+
+    def __init__(self, path: str, width: int, height: int, frames: int):
+        found = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration:format=duration",
+                                "-of", "default=nw=1:nk=1", path], capture_output=True, text=True).stdout.split()
+        lasts = next((float(value) for value in found if value.replace(".", "", 1).isdigit() and float(value) > 0), 0)
+        if not lasts:
+            raise RuntimeError(f"The clip could not be read: {Path(path).name}")
+        slow = min(self.SLOWEST, max(1.0, frames / FPS / lasts))
+        self.size, self.last = (height, width, 4), None
+        self.reader = subprocess.Popen(
+            ["ffmpeg", "-v", "error", "-i", path, "-an", "-vf", f"setpts={slow:.4f}*(PTS-STARTPTS),fps={FPS},"
+             f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height}",
+             "-frames:v", str(frames), "-f", "rawvideo", "-pix_fmt", "rgba", "-threads", "2", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def frame(self) -> np.ndarray:
+        data = self.reader.stdout.read(int(np.prod(self.size)))
+        if len(data) == np.prod(self.size):
+            self.last = np.frombuffer(data, np.uint8).reshape(self.size)
+        if self.last is None:
+            raise RuntimeError("A clip has no pictures in it.")
+        return self.last.copy()
+
+    def close(self) -> None:
+        self.reader.stdout.close()
+        self.reader.terminate()
+        self.reader.wait()
+
+
 def draw_shot(task: dict) -> tuple:
     """Draws one shot to its own file. Runs in its own process."""
     cv2.setNumThreads(1)
@@ -58,10 +129,11 @@ def draw_shot(task: dict) -> tuple:
     finish = draw.Finish(look, size.width, size.height)
     picture = draw.load_picture(task["picture"]) if task["picture"] else None
     scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
+    clip = Clip(task["clip"], size.width, size.height, task["frames"]) if task["clip"] else None
     encoder = _encoder(Path(task["path"]), size.width, size.height)
     try:
         for index in range(task["frames"]):
-            image = shots.render(scene, page.copy(), index)
+            image = clip.frame() if clip else shots.render(scene, page.copy(), index)
             image = np.ascontiguousarray(finish.apply(image, index))
             if task["captions"] and task["words"]:
                 captions.overlay(skia.Surface(image).getCanvas(), size, look, task["words"], index / FPS)
@@ -70,6 +142,8 @@ def draw_shot(task: dict) -> tuple:
         pass
     finally:
         encoder.stdin.close()
+        if clip:
+            clip.close()
     message = encoder.stderr.read().decode(errors="replace")
     if encoder.wait() != 0:
         raise RuntimeError(f"ffmpeg failed on shot {task['shot']['id']}: {message[-400:]}")
@@ -91,11 +165,12 @@ def still(task: dict, index: int) -> np.ndarray:
 def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
     result = []
     for n, item in enumerate(placed):
-        picture = item["shot"].get("image")
+        picture, clip = item["shot"].get("image"), item["shot"].get("clip")
         result.append({"number": n, "look": job.get("look", "explainer"), "format": job["format"],
-                       "captions": bool(job.get("captions")), "channel": job.get("channel", ""), "shot": item["shot"],
+                       "captions": bool(job.get("captions")), "channel": job.get("channel", ""), "shot": {**item["shot"], "cuts": bool(job.get("cuts"))},
                        "words": item["words"], "frames": item["frames"],
                        "picture": str(inside(root, picture)) if picture else None,
+                       "clip": str(inside(root, clip)) if clip else None,
                        "path": str(folder / f"shot-{n:03d}.mp4")})
     return result
 

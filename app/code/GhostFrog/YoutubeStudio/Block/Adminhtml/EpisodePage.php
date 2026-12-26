@@ -8,12 +8,16 @@ use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
+use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
+use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
 use InvalidArgumentException;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
@@ -32,6 +36,8 @@ class EpisodePage extends Template
         private readonly Styles $styles,
         private readonly Folder $folder,
         private readonly Config $config,
+        private readonly JobSpec $spec,
+        private readonly Scenes $scenes,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -75,12 +81,30 @@ class EpisodePage extends Template
         return $this->jobs->latest((int)$this->episode['episode_id']);
     }
 
-    /** @return list<array> Each shot with its pictures and whether it needs one. */
+    public function isStory(): bool
+    {
+        return $this->episode['kind'] === Workflow::STORY;
+    }
+
+    /** @return list<array> Each shot with its pictures, the prompt to make one elsewhere, and its 3D scene. */
     public function shots(): array
     {
-        $pictures = $this->episodes->pictures((int)$this->episode['episode_id']);
-        return array_map(static fn(array $shot): array => $shot + ['needs_image' => ShotList::needsImage($shot),
-            'pictures' => $pictures[$shot['id']] ?? []], $this->episode['shot_list']);
+        $id = (int)$this->episode['episode_id'];
+        $pictures = $this->episodes->pictures($id);
+        $scenes = $this->scenes->forEpisode($id);
+        $shown = [];
+        foreach ($this->episode['shot_list'] as $shot) {
+            $said = ['who' => $shot['who'] ?? '', 'text' => $shot['narration']];
+            if (($shot['joined'] ?? false) && $shown !== []) {
+                $shown[count($shown) - 1]['said'][] = $said;
+                $shown[count($shown) - 1]['about'] += StoryShots::seconds($shot);
+            } else {
+                $shown[] = $shot + ['said' => [$said], 'about' => StoryShots::seconds($shot)];
+            }
+        }
+        return array_map(fn(array $shot): array => $shot + ['needs_image' => ShotList::needsImage($shot),
+            'pictures' => $pictures[$shot['id']] ?? [], 'scene_id' => $scenes[$shot['id']] ?? null,
+            'midjourney' => $this->spec->midjourney($shot, $this->episode)], $shown);
     }
 
     /** @return string[] Shots whose picture is still missing. */
@@ -96,12 +120,13 @@ class EpisodePage extends Template
 
     public function words(): int
     {
-        return Sentences::words((string)$this->episode['script']);
+        $script = (string)$this->episode['script'];
+        return Sentences::words($this->isStory() ? implode(' ', array_column(Lines::parse($script), 'says')) : $script);
     }
 
     public function targetWords(): int
     {
-        return $this->config->words((string)$this->episode['format']);
+        return $this->config->words($this->episode);
     }
 
     public function fileUrl(string $path): string
@@ -139,6 +164,12 @@ class EpisodePage extends Template
     public function review(): array
     {
         return $this->episodes->reviewed((int)$this->episode['episode_id']);
+    }
+
+    /** The fields that say what kind of video it is, the same when adding an episode and at its first step. */
+    public function brief(): string
+    {
+        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->toHtml();
     }
 
     /** A button that sends the surrounding form with what to do. */

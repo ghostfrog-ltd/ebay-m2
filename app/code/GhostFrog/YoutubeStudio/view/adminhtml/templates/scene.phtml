@@ -9,46 +9,31 @@ if ($scene === null): ?>
     <div class="message message-error"><?= $e(__('That scene does not exist.')) ?></div>
 <?php return; endif;
 $clip = $block->clipUrl();
+$forShot = $scene['episode_id'] !== null && $scene['shot_id'] !== null;
 ?>
 <div class="gfy gfs3" id="gfs3" data-settings="<?= $a($block->settings()) ?>">
-    <div class="gfs3-top">
-        <label><?= $e(__('Name')) ?><input type="text" class="admin__control-text" data-name maxlength="255" value="<?= $a($scene['name']) ?>"/></label>
-        <button type="button" class="action-secondary" data-do="undo" disabled><?= $e(__('Undo')) ?></button>
-        <button type="button" class="action-secondary" data-do="save"><?= $e(__('Save')) ?></button>
-        <button type="button" class="action-primary" data-do="export"><?= $e(__('Save and make the clip')) ?></button>
-        <span class="gfs3-said" data-said role="status"></span>
-    </div>
-    <div class="gfs3-main">
+    <p><a href="<?= $escaper->escapeUrl($forShot ? $block->getUrl('*/episodes/view', ['id' => $scene['episode_id']]) : $block->getUrl('*/*/index')) ?>"><?= $e($forShot ? __('Back to the episode') : __('All scenes')) ?></a>
+        <?php if ($forShot): ?><span class="gfy-tag"><?= $e(__('Shot %1', strtoupper((string)$scene['shot_id']))) ?></span><?php endif; ?></p>
+    <div class="gfs3-main<?= $scene['scene']['wide'] ? ' gfs3-wide' : '' ?>">
         <div class="gfs3-view">
             <canvas data-canvas aria-label="<?= $a(__('The scene through the camera')) ?>"></canvas>
             <input type="range" data-time min="0" step="0.01" value="0" aria-label="<?= $a(__('Time')) ?>"/>
             <div class="gfs3-play">
                 <button type="button" class="action-secondary" data-do="play"><?= $e(__('Play')) ?></button>
                 <output data-clock></output>
-                <label><?= $e(__('Length')) ?> <input type="number" class="admin__control-text" data-seconds min="1" step="0.5"/> <?= $e(__('seconds')) ?></label>
             </div>
-            <p class="gfy-help"><?= $e(__('A longer length slows everything down, a shorter one speeds it up.')) ?></p>
         </div>
-        <div class="gfs3-edit">
-            <h2><?= $e(__('From above')) ?></h2>
-            <p class="gfy-help"><?= $e(__('Drag anything. Blue is the person, orange is the camera, and the numbers are their moments below.')) ?></p>
-            <svg data-map xmlns="http://www.w3.org/2000/svg" role="img" aria-label="<?= $a(__('The room from above')) ?>"></svg>
-
-            <h2><?= $e(__('Person')) ?></h2>
-            <table class="gfs3-keys" data-keys="person"></table>
-            <button type="button" class="action-secondary" data-do="add-person"><?= $e(__('Add a moment at the slider')) ?></button>
-
-            <h2><?= $e(__('Camera')) ?></h2>
-            <table class="gfs3-keys" data-keys="camera"></table>
-            <button type="button" class="action-secondary" data-do="add-camera"><?= $e(__('Add a moment at the slider')) ?></button>
-
-            <details>
-                <summary><?= $e(__('Room, furniture and clothes')) ?></summary>
-                <div class="gfs3-room" data-room></div>
-                <table class="gfs3-keys" data-keys="furniture"></table>
-                <button type="button" class="action-secondary" data-do="add-furniture"><?= $e(__('Add furniture')) ?></button>
-            </details>
-
+        <div class="gfs3-side">
+            <h2 data-name><?= $e($scene['name']) ?></h2>
+            <ol class="gfs3-talk" data-talk aria-live="polite"></ol>
+            <label class="gfs3-ask"><?= $e(__('What should change?')) ?>
+                <textarea class="admin__control-textarea" data-words data-busy rows="3" maxlength="4000" placeholder="<?= $a(__('Slower. Camera lower. He stops sooner and looks at her.')) ?>"></textarea></label>
+            <div class="gfs3-buttons">
+                <button type="button" class="action-primary" data-do="tell" data-busy><?= $e(__('Change it')) ?></button>
+                <button type="button" class="action-secondary" data-do="undo" data-busy disabled><?= $e(__('Undo')) ?></button>
+                <button type="button" class="action-secondary" data-do="export" data-busy><?= $e($forShot ? __('Use it in the episode') : __('Make the clip')) ?></button>
+            </div>
+            <p class="gfs3-said" data-said role="status"></p>
             <div data-made<?= $clip === null ? ' hidden' : '' ?>>
                 <h2><?= $e(__('Latest clip')) ?></h2>
                 <video controls playsinline preload="metadata" data-clip<?= $clip === null ? '' : ' src="' . $escaper->escapeUrl($clip) . '"' ?>></video>

@@ -7,6 +7,11 @@
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="topic" comment="Step, see Workflow"/>
         <column xsi:type="varchar" name="format" nullable="false" length="8" default="long" comment="long or short"/>
         <column xsi:type="varchar" name="look" nullable="false" length="16" default="explainer" comment="Drawing style"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" default="explainer" comment="explainer, or story for characters"/>
+        <column xsi:type="smallint" name="seconds" unsigned="true" nullable="true" comment="Length to aim for"/>
+        <column xsi:type="varchar" name="pictures" nullable="false" length="8" default="mac" comment="mac draws them, or own"/>
+        <column xsi:type="text" name="style_words" nullable="true" comment="Style in your own words, in place of the drawing style"/>
+        <column xsi:type="text" name="cast_list" nullable="true" comment="Characters with looks and voices, JSON"/>
         <column xsi:type="varchar" name="working_title" nullable="false" length="255" comment="Title"/>
         <column xsi:type="text" name="topic" nullable="true" comment="What it is about"/>
         <column xsi:type="text" name="angle" nullable="true" comment="What ours does differently, and what to check"/>
@@ -36,7 +41,7 @@
         <column xsi:type="int" name="asset_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
         <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" comment="Episode"/>
         <column xsi:type="varchar" name="shot_id" nullable="false" length="16" comment="Shot it is for"/>
-        <column xsi:type="varchar" name="type" nullable="false" length="16" default="image" comment="image, or upload for your own"/>
+        <column xsi:type="varchar" name="type" nullable="false" length="16" default="image" comment="image, upload for your own, or clip"/>
         <column xsi:type="varchar" name="path" nullable="false" length="255" comment="File, under media"/>
         <column xsi:type="text" name="prompt" nullable="true" comment="Prompt it was made from"/>
         <column xsi:type="smallint" name="picked" unsigned="true" nullable="false" default="0" comment="Used in the video"/>
@@ -85,7 +90,10 @@
     <table name="ghostfrog_yt_scene" resource="default" engine="innodb" comment="3D scenes for shots">
         <column xsi:type="int" name="scene_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
         <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Name"/>
-        <column xsi:type="mediumtext" name="scene" nullable="false" comment="Room, people and camera, JSON, see Scene Spec"/>
+        <column xsi:type="mediumtext" name="scene" nullable="false" comment="Place, people and camera, JSON, see Scene Spec"/>
+        <column xsi:type="mediumtext" name="talk" nullable="true" comment="What was asked and answered, JSON"/>
+        <column xsi:type="int" name="episode_id" unsigned="true" nullable="true" comment="Episode it is for"/>
+        <column xsi:type="varchar" name="shot_id" nullable="true" length="16" comment="Shot it is for"/>
         <column xsi:type="varchar" name="clip_path" nullable="true" length="255" comment="Latest exported clip, under media"/>
         <column xsi:type="datetime" name="clip_at" nullable="true" on_update="false" comment="Exported at"/>
         <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
@@ -93,5 +101,7 @@
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="scene_id"/>
         </constraint>
+        <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_SCENE_EPISODE_ID_EPISODE" table="ghostfrog_yt_scene"
+                    column="episode_id" referenceTable="ghostfrog_yt_episode" referenceColumn="episode_id" onDelete="SET NULL"/>
     </table>
 </schema>

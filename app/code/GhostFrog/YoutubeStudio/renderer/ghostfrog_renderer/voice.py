@@ -12,7 +12,7 @@ class Silent:
     """Stands in for the narrator: no sound, with words timed about as fast as someone reads."""
     name = "silent"
 
-    def speak(self, text: str) -> tuple:
+    def speak(self, text: str, voice: str | None = None) -> tuple:
         words, time = [], 0.0
         for word in text.split():
             length = .13 + .055 * len(word)
@@ -32,9 +32,9 @@ class Kokoro:
             self.pipeline = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M")
         self.name, self.speed = voice, speed
 
-    def speak(self, text: str) -> tuple:
+    def speak(self, text: str, voice: str | None = None) -> tuple:
         sound, tokens, offset = [], [], 0.0
-        for part in self.pipeline(text, voice=self.name, speed=self.speed):
+        for part in self.pipeline(text, voice=known(voice or self.name), speed=self.speed):
             audio = part.audio.numpy().astype(np.float32)
             tokens += [(t.text, t.whitespace, None if t.start_ts is None else t.start_ts + offset,
                         None if t.end_ts is None else t.end_ts + offset) for t in part.tokens or []]
@@ -102,6 +102,12 @@ def _spread(words: list, start: float, end: float) -> list:
     return result
 
 
+def known(voice: str) -> str:
+    if not re.fullmatch(r"b[fm]_[a-z]+", voice):
+        raise RuntimeError(f"Unknown voice: {voice}")
+    return voice
+
+
 def available() -> bool:
     return importlib.util.find_spec("kokoro") is not None
 
@@ -109,6 +115,4 @@ def available() -> bool:
 def narrator(voice: str, speed: float):
     if not available():
         return Silent()
-    if not re.fullmatch(r"b[fm]_[a-z]+", voice):
-        raise RuntimeError(f"Unknown voice: {voice}")
-    return Kokoro(voice, speed)
+    return Kokoro(known(voice), speed)

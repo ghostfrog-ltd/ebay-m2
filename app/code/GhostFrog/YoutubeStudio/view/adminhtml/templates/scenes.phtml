@@ -5,21 +5,22 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 $scenes = $block->scenes();
 ?>
 <div class="gfy gfs">
-    <p class="gfy-lead"><?= $e(__('Block out a shot in simple 3D: who moves where, and what the camera does. Get the timing right here, before anything slow is made.')) ?></p>
-    <form method="post" class="gfy-inline" action="<?= $escaper->escapeUrl($block->getUrl('*/*/create')) ?>">
+    <p class="gfy-lead"><?= $e(__('Say what happens in a shot and Claude builds it in 3D. Then say what to change until it is right.')) ?></p>
+    <form method="post" class="gfy-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/create')) ?>">
         <?= $block->getBlockHtml('formkey') ?>
-        <label><?= $e(__('New scene')) ?><input type="text" name="name" class="admin__control-text" required maxlength="255" placeholder="<?= $escaper->escapeHtmlAttr(__('What happens in it')) ?>"/></label>
-        <button type="submit" class="action-primary"><?= $e(__('Add scene')) ?></button>
+        <label><?= $e(__('What happens?')) ?><textarea name="words" class="admin__control-textarea" rows="3" required maxlength="4000" placeholder="<?= $escaper->escapeHtmlAttr(__('A courier rides down a rainy street at night, brakes, and swings round to face us')) ?>"></textarea></label>
+        <label><?= $e(__('Shape')) ?><select name="wide" class="admin__control-select"><option value="0"><?= $e(__('Upright, for Shorts')) ?></option><option value="1"><?= $e(__('Wide')) ?></option></select></label>
+        <button type="submit" class="action-primary"><?= $e(__('Make it')) ?></button>
     </form>
-    <?php if ($scenes === []): ?>
-        <p class="gfy-help"><?= $e(__('No scenes yet. A new one starts with a person walking into a room, for you to change.')) ?></p>
-    <?php else: ?>
+    <?php if ($scenes !== []): ?>
+        <h2><?= $e(__('Scenes')) ?></h2>
         <table class="gfy-table">
-            <thead><tr><th><?= $e(__('Scene')) ?></th><th><?= $e(__('Clip')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
+            <thead><tr><th><?= $e(__('Scene')) ?></th><th><?= $e(__('For')) ?></th><th><?= $e(__('Clip')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($scenes as $scene): ?>
                 <tr>
                     <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/view', ['id' => $scene['scene_id']])) ?>"><strong><?= $e($scene['name']) ?></strong></a></td>
+                    <td><?php if ($scene['episode'] !== null): ?><a href="<?= $escaper->escapeUrl($block->getUrl('*/episodes/view', ['id' => $scene['episode_id']])) ?>"><?= $e($scene['episode']) ?></a>, <?= $e(strtoupper((string)$scene['shot_id'])) ?><?php else: ?>-<?php endif; ?></td>
                     <td><?php if ($scene['clip'] !== null): ?><a href="<?= $escaper->escapeUrl($scene['clip']) ?>" target="_blank" rel="noopener"><?= $e(__('Watch')) ?></a>
                         <?php if ($scene['clip_at'] < $scene['updated_at']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Changed since')) ?></span><?php endif; ?>
                     <?php else: ?>-<?php endif; ?></td>

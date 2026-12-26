@@ -3,7 +3,7 @@
 **GhostFrog → YouTube → Episodes.** Each episode goes through these steps and stops at every one marked ✔ until a
 person presses the button. Nothing is uploaded by itself.
 
-topic ✔ → Claude writes the script and checks its facts ✔ → Claude plans the shots → the Mac draws the pictures ✔ →
+topic ✔ → Claude writes the script and checks its facts ✔ → Claude plans the shots → you add the pictures, or the Mac draws them ✔ →
 the renderer makes the video ✔ → you upload it → you review how it did ✔
 
 Claude's work runs in cron, within the YouTube module's monthly budget. A script costs roughly 10 to 50 US cents.
@@ -22,25 +22,42 @@ them. The other styles get their pictures from the picture model.
 The clips on the page are made by `run styles`, or by `run watch` when it has nothing else to do. A clip is made again when
 its style changes, and once the picture model can add the drawing that was missing.
 
+## Two kinds of video
+
+An episode's first step sets its kind, shape, length, style and who makes the pictures.
+
+- **Explainer**: one narrator, with diagrams, charts and pictures. `ScriptPrompt`, `ShotPrompt` and `ShotList`.
+- **Characters** (`story`): people talking in short shots, cut like a music video. `StoryPrompt`, `Lines` and `StoryShots`. The
+  script is a line to a paragraph, "Name: what they say", and each character has a look and a voice, both changed at the
+  script step. The look goes into every picture they are in.
+
+In a story the voice carries on over the cuts: shots with the same `take` are spoken in one go and only the picture is cut. A
+`joined` shot is the next person speaking over the same picture, and `same_as` shows an earlier shot's picture again. Claude is
+given a number of shots and new pictures to keep to, as every new picture is work for someone.
+
+A shot takes a picture or a clip (MP4 or MOV). "Copy for Midjourney" gives the prompt with the style, the people and the shape;
+Midjourney is always used by hand. A clip that is too short is slowed a little, then holds its last frame.
+
 ## 3D scenes
 
-**GhostFrog → YouTube → 3D Scenes** blocks out a shot in simple 3D: who is where at which second, what they do, and where
-the camera is. Change it on the page by dragging on the map or typing in the lists, watch it with the slider, then make a
-1080 x 1920 clip. The browser makes the clip itself in a few seconds, so the renderer does not need to be running. Clips are
-kept in `pub/media/ghostfrog_youtube/scenes/<scene>/` and never replaced. They do not go into episodes yet.
+**GhostFrog → YouTube → 3D Scenes**, or "Make it in 3D" on a shot. Say what happens and Claude builds it, then say what to
+change. Each answer takes about 20 to 30 seconds and 6 to 8 US cents. The browser makes the clip by itself in a few seconds,
+without the renderer, and a scene made for a shot puts its clip into the episode. Clips are kept in
+`pub/media/ghostfrog_youtube/scenes/<scene>/` and never replaced.
 
-A scene is a plain list (`Model/Scene/Spec.php` says what may be in it and puts right anything that is not). The page's code
-is in `view/adminhtml/web/js/scene/`:
+A scene is a plain list: `Model/Scene/Spec.php` says what may be in it, and puts right anything that is not. `Prompt` explains it
+to Claude, and `Director` asks. People keep the look they had in earlier scenes of the same episode. The page's code is in
+`view/adminhtml/web/js/scene/`:
 
 | File | What it does |
 |---|---|
 | `motion.js` | Where everyone is and how they stand at any moment, from the time alone |
-| `stage.js` | Builds the room, furniture and people, and draws them, with [Three.js](https://threejs.org) |
+| `stage.js` | Builds the place, things and people, and draws them, with [Three.js](https://threejs.org) |
 | `clip.js` | Makes the MP4, frame by frame |
-| `editor.js` | The page: map, lists, undo, saving |
+| `editor.js` | The page: playing, talking to Claude, undo |
 
-To add something people can do, add it to `ACTIONS` in `motion.js` and in `Spec`. Furniture is the same, with `FURNITURE` in
-`stage.js` and its size on the map in `editor.js`. Three.js 0.188.0 and mp4-muxer 5.2.2 are in `js/lib`, both MIT.
+To add something Claude can use (an action, a thing, a place or a hairstyle), draw it there, add it to the list in `Spec` and
+explain it in `Prompt`; a test compares them. Three.js 0.188.0 and mp4-muxer 5.2.2 are in `js/lib`, both MIT.
 
 ## The renderer
 
@@ -88,5 +105,5 @@ say in that prompt when to use it.
 ```bash
 node --test app/code/GhostFrog/YoutubeStudio/Test/Js/motion.test.mjs
 ddev exec vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/GhostFrog/YoutubeStudio/Test/Unit
-cd app/code/GhostFrog/YoutubeStudio/renderer && UV_PROJECT_ENVIRONMENT=~/.cache/ghostfrog-renderer/venv uv run --extra voice pytest
+cd app/code/GhostFrog/YoutubeStudio/renderer && UV_PROJECT_ENVIRONMENT=~/.cache/ghostfrog-renderer/venv PYTHONPATH=. uv run --extra voice python -m pytest
 ```

@@ -2,20 +2,22 @@
 import {ArrayBufferTarget, Muxer} from '../lib/mp4-muxer.js';
 import {Stage} from './stage.js';
 
-export const WIDTH = 1080, HEIGHT = 1920, FPS = 30; // The same as the renderer's own videos.
+// The same as the renderer's own videos.
+const FPS = 30;
+export const sizeOf = scene => scene.wide ? [1920, 1080] : [1080, 1920];
 
 export async function makeClip(scene, progress = () => {}) {
-    const settings = {codec: 'avc1.640032', width: WIDTH, height: HEIGHT, framerate: FPS, bitrate: 12e6};
+    const [width, height] = sizeOf(scene), settings = {codec: 'avc1.640032', width, height, framerate: FPS, bitrate: 12e6};
     if (!window.VideoEncoder || !(await VideoEncoder.isConfigSupported(settings)).supported) {
         throw new Error('This browser cannot make videos. Use an up-to-date Chrome or Safari.');
     }
     const canvas = document.createElement('canvas'), stage = new Stage(canvas), frames = Math.round(scene.seconds * FPS);
-    const muxer = new Muxer({target: new ArrayBufferTarget(), fastStart: 'in-memory', video: {codec: 'avc', width: WIDTH, height: HEIGHT, frameRate: FPS}});
+    const muxer = new Muxer({target: new ArrayBufferTarget(), fastStart: 'in-memory', video: {codec: 'avc', width, height, frameRate: FPS}});
     let broken = null;
     const encoder = new VideoEncoder({output: (chunk, about) => muxer.addVideoChunk(chunk, about), error: error => { broken = error; }});
     try {
         encoder.configure(settings);
-        stage.size(WIDTH, HEIGHT);
+        stage.size(width, height);
         stage.load(scene);
         for (let n = 0; n < frames; n++) {
             stage.draw(n / FPS);

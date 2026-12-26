@@ -137,7 +137,7 @@ def _picture(scene: Scene, image: np.ndarray, index: int) -> np.ndarray:
         }[shot.get("motion", "in")]
     view = draw.camera(scene.picture, f.width, f.height, zoom, cx + sway_x, cy + sway_y)
     # Never starts from bare paper, which would look like a blink between two pictures.
-    appear = .4 + .6 * ease(since(t, 0, .25))
+    appear = 1 if shot.get("cuts") else .4 + .6 * ease(since(t, 0, .25))
     if appear < 1:
         view = np.ascontiguousarray((image * (1 - appear) + view * appear).astype(np.uint8))
     else:

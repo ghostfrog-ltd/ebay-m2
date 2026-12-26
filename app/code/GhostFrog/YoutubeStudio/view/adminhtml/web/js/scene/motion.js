@@ -42,11 +42,17 @@ export function turn(from, to, share) {
     return from + gap * share;
 }
 
-/** Angle 0 faces the front of the room, where the camera usually is. */
-function facing(keys, i, here, camera) {
+const MOVED = ['ride', 'drive']; // Carried along, not on their own feet.
+
+/** Angle 0 faces the front of the place, where the camera usually is. */
+function facing(keys, i, here, camera, others) {
     for (let k = i; k >= 0; k--) {
         const way = keys[k].facing;
         if (way === 'camera') return Math.atan2(camera.x - here.x, camera.z - here.z);
+        if (way === 'other' && others.length) {
+            const near = others.reduce((a, b) => apart(here, a) <= apart(here, b) ? a : b);
+            if (apart(here, near) > .01) return Math.atan2(near.x - here.x, near.z - here.z);
+        }
         if (way === 'left') return -Math.PI / 2;
         if (way === 'right') return Math.PI / 2;
         if (way === 'away') return Math.PI;
@@ -57,40 +63,67 @@ function facing(keys, i, here, camera) {
     return 0;
 }
 
-export function personAt(person, time, camera = {x: 0, z: 5}) {
+/** @param others Where everybody else is, for facing them. */
+export function personAt(person, time, camera = {x: 0, z: 5}, others = []) {
     const keys = person.keys, here = place(keys, time), {i} = here;
     const speed = (() => {
         const a = place(keys, time - .02), b = place(keys, time + .02);
         return Math.hypot(b.x - a.x, b.z - a.z) / .04;
     })();
-    let steps = 0;
+    let steps = 0, travelled = 0;
     for (let k = 0; k <= i; k++) {
         const length = apart(keys[k], keys[k + 1]);
         const fast = length > 0 && length / Math.max(.001, keys[k + 1].t - keys[k].t) > RUNS_AT;
+        travelled += length * (k < i ? 1 : here.done);
         steps += length * (k < i ? 1 : here.done) / (fast ? RUN : WALK);
     }
     // Nobody walks sitting down.
-    const doing = k => keys[k].action === 'sit' && moves(keys, k) ? 'stand' : keys[k].action;
+    const doing = k => !moves(keys, k) ? keys[k].action : {sit: 'stand', sit_talk: 'talk'}[keys[k].action] ?? keys[k].action;
     const since = i > 0 ? ease((time - keys[i].t) / Math.min(TURN, Math.max(.05, (keys[i + 1]?.t ?? Infinity) - keys[i].t))) : 1;
-    const now = facing(keys, i, here, camera);
+    const now = facing(keys, i, here, camera, others);
     return {
-        x: here.x, z: here.z, speed, steps, action: doing(i), before: doing(Math.max(0, i - 1)), since,
-        turn: i > 0 ? turn(facing(keys, i - 1, here, camera), now, since) : now,
+        x: here.x, z: here.z, speed, steps, travelled, action: doing(i), before: doing(Math.max(0, i - 1)), since,
+        turn: i > 0 ? turn(facing(keys, i - 1, here, camera, others), now, since) : now,
     };
 }
 
-export function cameraAt(camera, time) {
+/** Where a person's bike or car is: under them, or where they got off, or waiting where they will get on. */
+export function vehicleAt(person, time, action, camera, others) {
+    const keys = person.keys, {i} = at(keys, time), rides = keys.map((key, k) => key.action === action ? k : -1).filter(k => k >= 0);
+    if (!rides.length) return null;
+    const k = rides.filter(n => n <= i).at(-1), moment = k === i ? time : k === undefined ? keys[rides[0]].t + TURN : keys[k + 1].t - .001;
+    const now = personAt(person, moment, camera, others);
+    return k === undefined ? {...now, x: keys[rides[0]].x, z: keys[rides[0]].z, tilt: 0} : {...now, tilt: k === i ? tiltAt(person, time, camera, others) : 0};
+}
+
+/** A bike leans into a bend, more the faster it goes. */
+export function tiltAt(person, time, camera, others) {
+    const a = personAt(person, time - .06, camera, others), b = personAt(person, time + .06, camera, others);
+    return clamp(-turn(0, b.turn - a.turn, 1) / .12 * Math.min(b.speed, 12) * .035, -.6, .6);
+}
+
+export const whereAt = (person, time) => place(person.keys, time);
+
+export function cameraAt(camera, time, people = []) {
     const keys = camera.keys, {i, key, next, share} = at(keys, time);
+    // Following someone, the numbers are metres from them.
+    const spot = k => {
+        const who = people[k.follow];
+        if (!who) return k;
+        const them = place(who.keys, time);
+        return {x: them.x + k.x, y: k.y, z: them.z + k.z};
+    };
+    const from = spot(key);
     // A cut jumps: the shot before it holds still until then.
-    if (!next || next.cut) return {x: key.x, y: key.y, z: key.z, lens: key.lens, look: key.look, then: key.look, share: 0};
-    const gap = (a, b) => a && b && !b.cut && Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > .02;
-    const done = glide(share, !gap(keys[i - 1], key), !gap(next, keys[i + 2]));
-    return {x: mix(key.x, next.x, done), y: mix(key.y, next.y, done), z: mix(key.z, next.z, done),
-        lens: mix(key.lens, next.lens, done), look: key.look, then: next.look, share: done};
+    if (!next || next.cut) return {x: from.x, y: from.y, z: from.z, lens: key.lens, look: key, then: key, share: 0};
+    const gap = (a, b) => a && b && !b.cut && (a.follow !== b.follow || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > .02);
+    const done = glide(share, !gap(keys[i - 1], key), !gap(next, keys[i + 2])), to = spot(next);
+    return {x: mix(from.x, to.x, done), y: mix(from.y, to.y, done), z: mix(from.z, to.z, done),
+        lens: mix(key.lens, next.lens, done), look: key, then: next, share: done};
 }
 
 const REST = {lean: 0, nod: 0, legL: 0, legR: 0, kneeL: .04, kneeR: .04, armL: .04, armR: .04, outL: .1, outR: .1,
-    elbowL: .18, elbowR: .18, waveR: 0, mouth: 0};
+    elbowL: .18, elbowR: .18, waveR: 0, mouth: 0, seat: 0};
 
 /** Joint angles for each thing a person can do. */
 const ACTIONS = {
@@ -100,14 +133,24 @@ const ACTIONS = {
         elbowR: 1.1 + .4 * Math.sin(t * 3.1), mouth: Math.abs(Math.sin(t * 10) * Math.sin(t * 3.7 + .5))}),
     sit: t => ({lean: .04 + .01 * Math.sin(t * 1.5), legL: 1.5, legR: 1.5, kneeL: 1.5, kneeR: 1.5, armL: .55, armR: .55,
         elbowL: .85, elbowR: .85, nod: .02 * Math.sin(t)}),
+    sit_talk: t => ({...ACTIONS.sit(t), nod: ACTIONS.talk(t).nod, mouth: ACTIONS.talk(t).mouth, armR: .6 + .18 * Math.sin(t * 2.9 + 1), elbowR: 1.1 + .3 * Math.sin(t * 3.1)}),
+    carry: t => ({lean: -.03, armL: .55, armR: .55, elbowL: 1.05, elbowR: 1.05, outL: -.12, outR: -.12, nod: .12 + .02 * Math.sin(t)}),
     point: t => ({lean: .04, armR: 1.5 + .02 * Math.sin(t * 2), elbowR: .04, outR: .02}),
+    crouch: t => ({lean: .5, nod: -.1, legL: 1.75, legR: .7, kneeL: 2.3, kneeR: 2, armL: .9, armR: .7, elbowL: .8, elbowR: .9, seat: .012 * Math.sin(t)}),
+    cheer: t => ({lean: -.06, armL: 2.7 + .2 * Math.sin(t * 9), armR: 2.7 + .2 * Math.sin(t * 9 + .7), elbowL: .3, elbowR: .3, outL: .3, outR: .3,
+        kneeL: .12 + .1 * Math.sin(t * 9), kneeR: .12 + .1 * Math.sin(t * 9), mouth: .8}),
+    phone: t => ({nod: .06 + .03 * Math.sin(t * 1.3), armR: .75, outR: .35, elbowR: 2.45, armL: .1, mouth: .5 * Math.abs(Math.sin(t * 8) * Math.sin(t * 2.1))}),
+    ride: t => ({lean: .38, nod: -.05, legL: 1.15, legR: 1.15, kneeL: 1.45, kneeR: 1.45, armL: 1.15, armR: 1.15, elbowL: .35, elbowR: .35, outL: .28, outR: .28,
+        seat: .92 + .006 * Math.sin(t * 23)}),
+    drive: t => ({lean: -.12, legL: 1.35, legR: 1.35, kneeL: .7, kneeR: .7, armL: 1.1, armR: 1.1, elbowL: .35, elbowR: .35, nod: .03 * Math.sin(t), seat: .55}),
     wave: t => ({outR: 2.5, armR: 0, elbowR: .1, waveR: .45 * Math.sin(t * 9)}),
 };
 
 export function poseAt(person, time) {
     const from = {...REST, ...ACTIONS[person.before](time)}, to = {...REST, ...ACTIONS[person.action](time)}, pose = {};
     for (const joint of Object.keys(REST)) pose[joint] = mix(from[joint], to[joint], person.since);
-    const going = clamp(person.speed / .9);
+    const carried = MOVED.includes(person.action) ? person.since : MOVED.includes(person.before) ? 1 - person.since : 0;
+    const going = clamp(person.speed / .9) * (1 - carried);
     if (going > 0) {
         const fast = clamp((person.speed - 1.8) / 1.4), p = person.steps * 2 * Math.PI, swing = mix(.46, .8, fast);
         const step = {legL: swing * Math.sin(p), legR: -swing * Math.sin(p),
@@ -121,11 +164,4 @@ export function poseAt(person, time) {
         pose.lean += going * mix(.05, .2, fast);
     }
     return pose;
-}
-
-/** Stretches or squeezes a whole scene to a new length. */
-export function retime(scene, seconds) {
-    const by = seconds / scene.seconds;
-    for (const {keys} of [...scene.people, scene.camera]) for (const key of keys) key.t = Math.round(key.t * by * 100) / 100;
-    scene.seconds = seconds;
 }

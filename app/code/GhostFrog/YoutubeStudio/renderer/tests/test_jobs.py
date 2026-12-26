@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ghostfrog_renderer import jobs, pictures, voice
-from ghostfrog_renderer.render import inside, render
+from ghostfrog_renderer.render import inside, render, timeline
 
 BLANK = {"screen_text": "", "motion": "in", "focus": [.5, .5], "items": [], "unit": "", "layout": "row", "links": [],
          "image": None, "source": None}
@@ -146,3 +146,70 @@ def test_a_whole_video(root):
     assert abs(float(audio["duration"]) - float(video["duration"])) < .1
     assert "Hello there." in (root / result["captions"]).read_text()
     assert not (root / "episodes/7/render/parts").exists()
+
+
+LINE = {**BLANK, "type": "image", "seconds": 0, "voice": None}
+
+
+class Speaks(voice.Silent):
+    """Remembers what it was asked to say, and in whose voice."""
+
+    def __init__(self):
+        self.said = []
+
+    def speak(self, text, voice=None):
+        self.said.append((text, voice))
+        return super().speak(text)
+
+
+def test_a_line_is_spoken_in_one_go_while_the_picture_cuts():
+    narrator = Speaks()
+    shots = [{**LINE, "id": "s01", "narration": "I waited there all night,", "take": 0, "voice": "bm_lewis"},
+             {**LINE, "id": "s02", "narration": "and nobody came.", "take": 0, "voice": "bm_lewis"},
+             {**LINE, "id": "s03", "narration": "", "take": None, "seconds": 2.0},
+             {**LINE, "id": "s04", "narration": "I came.", "take": 1, "voice": "bf_emma"}]
+    placed, sound = timeline(shots, narrator, "short")
+    assert narrator.said == [("I waited there all night, and nobody came.", "bm_lewis"), ("I came.", "bf_emma")]
+    assert [item["shot"]["id"] for item in placed] == ["s01", "s02", "s03", "s04"]
+    # No gaps or overlaps, and as much sound as picture.
+    for one, two in zip(placed, placed[1:]):
+        assert one["start"] + one["frames"] == two["start"]
+    frames = placed[-1]["start"] + placed[-1]["frames"]
+    assert abs(len(sound) / voice.RATE - frames / 30) < .01
+    assert placed[2]["frames"] == 60
+    # Each shot has its own words, timed from its own start, and the cut falls between two of them.
+    assert [word for word, _, _ in placed[1]["words"]] == ["and", "nobody", "came."]
+    assert placed[0]["words"][-1][2] <= placed[0]["frames"] / 30 and placed[1]["words"][0][1] >= -.02
+
+
+def test_one_picture_can_run_over_two_peoples_lines():
+    narrator = Speaks()
+    placed, sound = timeline([{**LINE, "id": "s01", "narration": "Sign first.", "take": 0, "voice": "bf_emma"},
+                              {**LINE, "id": "s02", "narration": "It is light.", "take": 1, "voice": "bm_lewis", "joined": True},
+                              {**LINE, "id": "s03", "narration": "Why?", "take": 1, "voice": "bm_lewis"}], narrator, "short")
+    assert narrator.said == [("Sign first.", "bf_emma"), ("It is light. Why?", "bm_lewis")]
+    assert [item["shot"]["id"] for item in placed] == ["s01", "s03"]
+    assert placed[1]["start"] == placed[0]["frames"]
+    times = [time for _, start, end in placed[0]["words"] for time in (start, end)]
+    assert len(placed[0]["words"]) == 5 and times == sorted(times)
+
+
+def test_clips_fill_the_picture_and_last_as_long_as_the_shot(root):
+    (root / "episodes/7/own").mkdir(parents=True)
+    clip = root / "episodes/7/own/s01.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=640x360:r=24:d=1", "-pix_fmt", "yuv420p", str(clip)], check=True)
+    result = render({"folder": "episodes/7", "format": "short", "look": "realistic", "captions": False, "cuts": True, "end": False, "shots": [
+        {**LINE, "id": "s01", "narration": "", "seconds": 3.0, "clip": "episodes/7/own/s01.mp4"},
+        {**LINE, "id": "s02", "narration": "", "seconds": 1.5, "image_prompt": "A gate"}]}, root, narrator=voice.Silent())
+    assert result["seconds"] == 4.5
+    # Still there at the end of its shot, long after the clip itself ran out.
+    pixel = subprocess.run(["ffmpeg", "-v", "error", "-ss", "2.8", "-i", str(root / result["video"]), "-frames:v", "1", "-vf", "crop=2:2:540:960",
+                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    assert pixel[0] > 180 and pixel[1] < 60 and pixel[2] < 60
+
+
+def test_a_clip_that_is_not_one_says_so(root):
+    (root / "bad.mp4").write_text("no")
+    with pytest.raises(RuntimeError, match="could not be read"):
+        render({"folder": "episodes/7", "format": "short", "look": "realistic", "end": False,
+                "shots": [{**LINE, "id": "s01", "narration": "", "clip": "bad.mp4"}]}, root, narrator=voice.Silent())

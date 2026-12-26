@@ -15,6 +15,7 @@ class Act extends Change
 {
     public const ADMIN_RESOURCE = 'GhostFrog_YoutubeStudio::episodes';
     protected const BACK = '*/*/view';
+    private string $back = self::BACK;
 
     public function __construct(Context $context, private readonly Actions $actions)
     {
@@ -25,13 +26,25 @@ class Act extends Change
     {
         $request = $this->getRequest();
         $id = (int)$request->getParam('id');
+        $do = (string)$request->getParam('do');
+        $files = self::files((array)$request->getFiles('picture'));
         try {
-            $this->messageManager->addSuccessMessage(__($this->actions->run($id, (string)$request->getParam('do'),
-                (array)$request->getPostValue(), self::files((array)$request->getFiles('picture')))));
+            // "scene:s03" makes shot 3 in 3D, on a page of its own.
+            if (str_starts_with($do, 'scene:')) {
+                $scene = $this->actions->scene($id, substr($do, 6), (array)$request->getPostValue(), $files);
+                $this->back = '*/scenes/view';
+                return ['id' => $scene];
+            }
+            $this->messageManager->addSuccessMessage(__($this->actions->run($id, $do, (array)$request->getPostValue(), $files)));
         } catch (InvalidArgumentException | RuntimeException $error) {
             $this->messageManager->addErrorMessage($error->getMessage());
         }
         return ['id' => $id];
+    }
+
+    protected function back(): string
+    {
+        return $this->back;
     }
 
     /** Laminas already groups picture[s01] as shot => file; PHP's own layout is the other way round. */

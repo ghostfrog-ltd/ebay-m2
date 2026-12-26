@@ -13,8 +13,13 @@ class Config
     {
     }
 
-    public function words(string $format): int
+    /** How many words to aim for. A narrator says about 2.3 a second; characters leave more gaps. */
+    public function words(array $episode): int
     {
+        if ((int)($episode['seconds'] ?? 0) > 0) {
+            return (int)round($episode['seconds'] * ($episode['kind'] === Workflow::STORY ? 2.0 : 2.3));
+        }
+        $format = $episode['format'];
         return max(30, (int)$this->text($format === Workflow::SHORT ? 'script/words_short' : 'script/words_long'));
     }
 

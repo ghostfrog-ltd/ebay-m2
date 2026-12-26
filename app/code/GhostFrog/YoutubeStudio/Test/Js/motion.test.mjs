@@ -1,7 +1,7 @@
 // node --test app/code/GhostFrog/YoutubeStudio/Test/Js/motion.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {cameraAt, glide, personAt, poseAt, retime, turn} from '../../view/adminhtml/web/js/scene/motion.js';
+import {cameraAt, glide, personAt, poseAt, turn, vehicleAt} from '../../view/adminhtml/web/js/scene/motion.js';
 
 const key = (t, x, z, more = {}) => ({t, x, z, action: 'stand', facing: 'ahead', ...more});
 const near = (a, b, by = .001) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
@@ -49,8 +49,23 @@ test('the camera glides, or holds and then cuts', () => {
     const cut = {keys: [at(0, 0), at(2, 2, {cut: true})]};
     near(cameraAt(cut, 1.99).x, 0); near(cameraAt(cut, 2).x, 2);
 });
-test('a new length moves every moment with it', () => {
-    const scene = {seconds: 4, people: [{keys: [key(0, 0, 0), key(2, 1, 0)]}], camera: {keys: [{t: 0}, {t: 4}]}};
-    retime(scene, 6);
-    assert.deepEqual([scene.people[0].keys[1].t, scene.camera.keys[1].t, scene.seconds], [3, 6, 6]);
+test('a camera that follows keeps its distance', () => {
+    const people = [{keys: [key(0, 0, 0), key(2, 0, 20)]}], camera = {keys: [{t: 0, x: 1, y: 2, z: 4, lens: 35, follow: 0}]};
+    for (const t of [0, .7, 2]) {
+        const view = cameraAt(camera, t, people), them = personAt(people[0], t);
+        near(view.x - them.x, 1); near(view.z - them.z, 4); near(view.y, 2);
+    }
+});
+test('a bike goes with its rider and stays where it is left', () => {
+    const person = {keys: [key(0, 0, 0, {action: 'ride'}), key(2, 0, 10), key(4, 3, 10)]};
+    near(vehicleAt(person, 1, 'ride').z, personAt(person, 1).z);
+    near(vehicleAt(person, 4, 'ride').x, 0, .01); near(vehicleAt(person, 4, 'ride').z, 10, .01);
+    assert.equal(vehicleAt(person, 1, 'drive'), null);
+});
+test('riders do not walk', () => {
+    const person = {keys: [key(0, 0, 0, {action: 'ride'}), key(2, 0, 20)]}, a = poseAt(personAt(person, 1), 1), b = poseAt(personAt(person, 1.1), 1.1);
+    near(a.legL, b.legL); near(a.legL, 1.15);
+});
+test('people can face each other', () => {
+    near(personAt({keys: [key(0, 0, 0, {facing: 'other'})]}, 1, undefined, [{x: 2, z: 0}]).turn, Math.PI / 2);
 });

@@ -8,7 +8,6 @@ use GhostFrog\Youtube\Model\Niches;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Gate;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
-use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
@@ -23,7 +22,6 @@ class EpisodeList extends Template
         private readonly Episodes $episodes,
         private readonly Niches $niches,
         private readonly Jobs $jobs,
-        private readonly Styles $styles,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -40,15 +38,9 @@ class EpisodeList extends Template
         return $this->niches->all();
     }
 
-    /** @return array<string, array> */
-    public function styles(): array
+    public function brief(): string
     {
-        return $this->styles->all();
-    }
-
-    public function usualStyle(): string
-    {
-        return $this->styles->usual();
+        return $this->getLayout()->createBlock(Brief::class)->toHtml();
     }
 
     public function gate(array $episodes): array

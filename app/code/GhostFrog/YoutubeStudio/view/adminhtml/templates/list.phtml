@@ -21,7 +21,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
                 $working = in_array($episode['status'], Workflow::WORKING, true); ?>
                 <tr>
                     <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/view', ['id' => $episode['episode_id']])) ?>"><strong><?= $e($episode['working_title']) ?></strong></a>
-                        <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Short') : __('Long')) ?></span></td>
+                        <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Upright') : __('Wide')) ?></span></td>
                     <td><span class="gfy-tag <?= $failed && $working ? 'gfy-bad' : ($working || in_array($episode['status'], [Workflow::REVIEWED, Workflow::DROPPED], true) ? '' : 'gfy-wait') ?>"><?= $e(__(Workflow::label($episode['status'], $failed))) ?></span></td>
                     <td><?= $e($episode['niche'] ?? '-') ?></td>
                     <td class="gfy-num"><?= $e($episode['views'] === null ? '-' : number_format((float)$episode['views'])) ?></td>
@@ -54,12 +54,10 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
         <?= $block->getBlockHtml('formkey') ?>
         <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255"/></label>
         <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"></textarea></label>
-        <label><?= $e(__('What ours does differently')) ?><textarea name="angle" class="admin__control-textarea" rows="3"></textarea></label>
+        <label><?= $e(__('What you want from it')) ?><textarea name="angle" class="admin__control-textarea" rows="3"></textarea></label>
         <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
             <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
-        <label><?= $e(__('Format')) ?><select name="format" class="admin__control-select"><option value="long"><?= $e(__('Long')) ?></option><option value="short"><?= $e(__('Short')) ?></option></select></label>
-        <label><?= $e(__('Style')) ?><select name="look" class="admin__control-select"><?php foreach ($block->styles() as $key => $style): ?><option value="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $key === $block->usualStyle() ? ' selected' : '' ?>><?= $e(__($style['name'])) ?></option><?php endforeach; ?></select></label>
-        <p class="gfy-help"><a href="<?= $escaper->escapeUrl($block->getUrl('*/styles/index')) ?>"><?= $e(__('Compare the styles')) ?></a></p>
+        <?= $block->brief() ?>
         <button type="submit" class="action-primary"><?= $e(__('Add episode')) ?></button>
     </form>
 </div>

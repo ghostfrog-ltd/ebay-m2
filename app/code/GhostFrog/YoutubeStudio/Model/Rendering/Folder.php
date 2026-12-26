@@ -78,34 +78,53 @@ class Folder
             && preg_match('~^[\w./-]+$~', $path) === 1;
     }
 
-    /** Stores your own picture for a shot. */
+    /** Stores your own picture or clip for a shot. */
     public function upload(int $episodeId, string $shotId, array $file): string
     {
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
-            throw new RuntimeException('The picture did not arrive. It may be too big.');
+        $this->arrived($file);
+        if (!preg_match('/^s\d{2,3}$/', $shotId)) {
+            throw new RuntimeException('That shot does not exist.');
         }
-        $type = (string)(getimagesize($file['tmp_name'])['mime'] ?? '');
-        if (!isset(self::PICTURES[$type]) || !preg_match('/^s\d{2,3}$/', $shotId)) {
-            throw new RuntimeException('Use a PNG, JPEG or WebP picture.');
+        if (self::isVideo($file['tmp_name'])) {
+            return $this->clip("episodes/$episodeId/own", $file, $shotId);
         }
-        $path = sprintf('%s/episodes/%d/own/%s-%d.%s', self::ROOT, $episodeId, $shotId, time(), self::PICTURES[$type]);
+        $type = (string)(@getimagesize($file['tmp_name'])['mime'] ?? '');
+        if (!isset(self::PICTURES[$type])) {
+            throw new RuntimeException('Use a PNG, JPEG or WebP picture, or an MP4 or MOV clip.');
+        }
+        $path = sprintf('%s/episodes/%d/own/%s-%s.%s', self::ROOT, $episodeId, $shotId, self::unique(), self::PICTURES[$type]);
         $this->media()->writeFile($path, (string)file_get_contents($file['tmp_name']));
         return $path;
     }
 
-    /** Stores a clip exported from a 3D scene, under its own name so it never replaces an earlier one. */
-    public function clip(int $sceneId, array $file): string
+    /** Stores a video clip under its own name, so it never replaces an earlier one. */
+    public function clip(string $folder, array $file, string $name = 'clip'): string
     {
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
-            throw new RuntimeException('The clip did not arrive. It may be too big.');
+        $this->arrived($file);
+        if (!self::isVideo($file['tmp_name'])) {
+            throw new RuntimeException('That is not an MP4 or MOV video.');
         }
-        // Every MP4 names its type in bytes 4 to 8.
-        if (file_get_contents($file['tmp_name'], false, null, 4, 4) !== 'ftyp') {
-            throw new RuntimeException('That is not an MP4 video.');
-        }
-        $path = sprintf('%s/scenes/%d/clip-%s-%s.mp4', self::ROOT, $sceneId, gmdate('Ymd-His'), bin2hex(random_bytes(2)));
+        $path = self::ROOT . "/$folder/$name-" . self::unique() . '.mp4';
         $this->media()->writeFile($path, (string)file_get_contents($file['tmp_name']));
         return $path;
+    }
+
+    private function arrived(array $file): void
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
+            throw new RuntimeException('The file did not arrive. It may be too big.');
+        }
+    }
+
+    /** Every MP4 and MOV names its type in bytes 4 to 8. */
+    private static function isVideo(string $file): bool
+    {
+        return file_get_contents($file, false, null, 4, 4) === 'ftyp';
+    }
+
+    private static function unique(): string
+    {
+        return gmdate('Ymd-His') . '-' . bin2hex(random_bytes(2));
     }
 
     public function deleteClips(int $sceneId): void
