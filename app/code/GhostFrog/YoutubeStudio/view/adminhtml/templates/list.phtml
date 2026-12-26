@@ -53,8 +53,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
     <form method="post" class="gfy-form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/create')) ?>">
         <?= $block->getBlockHtml('formkey') ?>
         <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255"/></label>
-        <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"></textarea></label>
-        <label><?= $e(__('What you want from it')) ?><textarea name="angle" class="admin__control-textarea" rows="3"></textarea></label>
+        <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="8" placeholder="<?= $escaper->escapeHtmlAttr(__('What happens, what you want from it, and how it should look')) ?>"></textarea></label>
         <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
             <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
         <?= $block->brief() ?>

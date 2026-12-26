@@ -55,6 +55,9 @@ name. No real people, brands, artists or film styles; the style is added too. In
 
 moves says what happens in the scene from start to finish, in two to five sentences: who does what, in order, where they go, what the whole body does, and what else moves. It
 must fit in the scene's seconds. Nobody speaks or moves their lips, as the voice is laid over it.
+
+style is how every picture of the video looks, in one or two sentences for the artist: the medium, the light, the colours, the time of day, the lens. Take it from what the
+maker wrote about the video, in their words where they gave any. If they gave none, choose a realistic look that suits the story. No artists or film titles.
 TXT;
 
     public static function scriptSchema(): array
@@ -106,7 +109,6 @@ TXT;
     {
         return [
             'Working title: ' . $episode['working_title'], 'What it is about: ' . (Plain::text($episode['topic']) ?: 'as the title says'),
-            'What the maker wants: ' . ($episode['angle'] ?: 'yours to choose'),
             $episode['kind'] === Workflow::VOICE ? 'Who speaks: one person only, over the pictures. They are telling a mate what '
                 . 'happened, not presenting. Others may be seen but never speak.' : 'Who speaks: two people, or up to four when it needs them.',
             'Length: about ' . $words . ' words spoken in all, between ' . (int)round($words * .9) . ' and ' . (int)round($words * 1.08) . '.',
@@ -136,7 +138,7 @@ TXT;
         return Schema::object(['shots' => Schema::list(Schema::object([
             'first' => Schema::whole(), 'last' => Schema::whole(), 'seconds' => Schema::number(), 'shows' => Schema::list(Schema::text()),
             'picture' => Schema::text(), 'moves' => Schema::text(),
-        ]))]);
+        ])), 'style' => Schema::text()]);
     }
 
     /** @param list<array{line: int, who: string, text: string}> $pieces */
@@ -147,7 +149,7 @@ TXT;
             $new = $i === 0 || $pieces[$i - 1]['line'] !== $piece['line'];
             $numbered[] = ($new ? "\n{$piece['who']}:\n" : '') . ($i + 1) . '. ' . $piece['text'];
         }
-                return 'Title: ' . $episode['working_title'] . "\nPicture: "
+                return 'Title: ' . $episode['working_title'] . "\nWhat the maker wrote about it: " . (Plain::text($episode['topic']) ?: 'nothing more') . "\nPicture: "
             . ($episode['format'] === Workflow::SHORT ? 'upright, 9:16' : 'wide, 16:9')
             . "\nScenes: about " . self::sceneCount($pieces) . ".\n\nCast:\n" . self::people($episode['cast_list'])
             . "\n\nPieces:" . implode("\n", $numbered)

@@ -64,8 +64,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php if ($status === Workflow::TOPIC): ?>
             <div class="gfy-form">
                 <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
-                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic'], 'gfs_topic') ?></div>
-                <label><?= $e(__('What you want from it')) ?><textarea name="angle" class="admin__control-textarea" rows="7"><?= $e($episode['angle']) ?></textarea></label>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic'], 'gfs_topic', 16) ?></div>
                 <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
                     <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
                 <?= $block->brief() ?>
@@ -77,9 +76,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php else: ?>
             <div class="gfy-form">
                 <?php if ($status !== Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="about[working_title]" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
-                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic'], 'gfs_topic') ?></div>
-                <label><?= $e(__('What you want from it')) ?><textarea name="about[angle]" class="admin__control-textarea" rows="5"><?= $e($episode['angle']) ?></textarea></label>
-                <label><?= $e(__('Style, in your own words')) ?><textarea name="about[style_words]" class="admin__control-textarea" rows="3" placeholder="<?= $a(__('Leave empty to use the %1 style', $block->style()['name'])) ?>"><?= $e($episode['style_words']) ?></textarea></label>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic'], 'gfs_topic', 16) ?></div>
             </div>
             <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?>
                 <?php if ($block->can('new_script')): ?><?= $block->button('new_script', (string)__('Write a new script from this'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?><?php endif; ?></div>

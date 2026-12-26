@@ -43,8 +43,8 @@ class Episodes
             throw new InvalidArgumentException('That idea is gone.');
         }
         return $this->create([
-            'working_title' => $idea['working_title'], 'topic' => $idea['topic'], 'format' => $idea['format'],
-            'angle' => trim($idea['angle'] . "\n\nCheck first: " . $idea['check_first']), 'niche_id' => $idea['niche_id'],
+            'working_title' => $idea['working_title'], 'format' => $idea['format'], 'niche_id' => $idea['niche_id'],
+            'topic' => trim($idea['topic'] . "\n\n" . $idea['angle'] . "\n\nCheck first: " . $idea['check_first']),
         ]);
     }
 
@@ -101,8 +101,7 @@ class Episodes
     {
         $title = mb_substr(trim((string)($data['working_title'] ?? '')), 0, 255);
         $this->update($id, ($title === '' ? [] : ['working_title' => $title]) + [
-            'topic' => trim((string)($data['topic'] ?? '')), 'angle' => trim((string)($data['angle'] ?? '')),
-            'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
+            'topic' => trim((string)($data['topic'] ?? '')),
         ]);
     }
 
@@ -205,14 +204,12 @@ class Episodes
         }
         return $this->ownPrompts($data) + [
             'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')),
-            'angle' => trim((string)($data['angle'] ?? '')),
             'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
             'look' => $this->styles->pick((string)($data['look'] ?? '')),
             'kind' => in_array($data['kind'] ?? '', [Workflow::STORY, Workflow::VOICE], true) ? $data['kind'] : Workflow::EXPLAINER,
             'seconds' => ($seconds = (int)($data['seconds'] ?? 0)) > 0
                 ? min(max(15, $seconds), ($data['format'] ?? '') === Workflow::SHORT ? Workflow::LONGEST_SHORT : Workflow::LONGEST) : null,
             'pictures' => ($data['pictures'] ?? '') === Workflow::OWN ? Workflow::OWN : Workflow::MAC,
-            'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
         ];
     }
 

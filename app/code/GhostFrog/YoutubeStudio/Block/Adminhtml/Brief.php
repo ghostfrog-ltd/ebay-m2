@@ -25,7 +25,7 @@ class Brief extends Template
     public function value(string $field): string
     {
         $new = ['kind' => Workflow::STORY, 'format' => Workflow::SHORT, 'seconds' => 60, 'pictures' => Workflow::OWN,
-            'look' => $this->styles->usual(), 'style_words' => ''];
+            'look' => $this->styles->usual()];
         $episode = $this->getData('episode');
         return (string)($episode === null ? $new[$field] : $episode[$field]);
     }

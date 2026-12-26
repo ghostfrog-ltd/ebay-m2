@@ -94,7 +94,7 @@ class Writer
             $episode['cast_list'] = Lines::cast($episode['cast_list'], $lines, $this->config->voice());
             $result = $this->claude->ask('story shots', StoryPrompt::planner($this->config->prompt('shots_prompt', $episode)), StoryPrompt::shots($episode, $pieces), StoryPrompt::shotSchema());
             $this->planned($id, StoryShots::build((array)($result['answer']['shots'] ?? []), $pieces, $episode['cast_list'], $this->config->voice()),
-                ['cast_list' => $episode['cast_list']]);
+                ['cast_list' => $episode['cast_list'], 'style_words' => mb_substr(trim((string)($result['answer']['style'] ?? '')), 0, 1000) ?: null]);
             return;
         }
         $sentences = Sentences::split((string)$episode['script']);

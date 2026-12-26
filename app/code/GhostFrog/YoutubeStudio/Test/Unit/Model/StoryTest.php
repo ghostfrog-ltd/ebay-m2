@@ -124,4 +124,11 @@ class StoryTest extends TestCase
         self::assertSame(Lines::parse(self::SCRIPT), Lines::parse($html));
         self::assertSame(['One.', 'Two & three.'], Sentences::split('<p>One.<br />Two &amp; three.</p>'));
     }
+
+    public function testTheStyleComesFromWhatTheMakerWrote(): void
+    {
+        $episode = ['working_title' => 'T', 'topic' => '<p>A pub.</p><p>Style: grainy, at night.</p>', 'format' => 'short', 'cast_list' => [], 'feedback' => ''];
+        self::assertStringContainsString("A pub.\n\nStyle: grainy, at night.", StoryPrompt::shots($episode, Lines::pieces(Lines::parse(self::SCRIPT))));
+        self::assertArrayHasKey('style', StoryPrompt::shotSchema()['properties']);
+    }
 }
