@@ -19,7 +19,7 @@ function thread() {
     if (make) {
         const rest = reel.length && reel.length < shots.length;
         make.dataset.make = rest ? 'rest' : reel.length ? 'again' : 'new';
-        make.textContent = {rest: 'Make the rest', again: 'Start again from the pictures', new: 'Make the 3D scene from the pictures'}[make.dataset.make];
+        make.textContent = {rest: 'Make the rest', again: 'Make it again', new: 'Make the 3D scene'}[make.dataset.make];
         make.className = reel.length ? 'action-secondary' : 'action-primary';
     }
     if (reel.length && !stage) {
@@ -81,7 +81,7 @@ export async function sheets() {
             const x = i % across * (w * 3 + gap), y = Math.floor(i / across) * (h + 30) + 26;
             pen.fillStyle = '#000';
             pen.font = 'bold 18px sans-serif';
-            pen.fillText(`${shot.id.toUpperCase()}: picture, start, end`, x + 4, y - 7);
+            pen.fillText(`${shot.id.toUpperCase()}: picture, start, later`, x + 4, y - 7);
             if (shot.picture) {
                 const picture = Object.assign(new Image(), {src: shot.picture});
                 await picture.decode();
@@ -89,7 +89,7 @@ export async function sheets() {
                 pen.drawImage(picture, (picture.width - cw) / 2, (picture.height - ch) / 2, cw, ch, x, y, w - 2, h);
             }
             eye.load(shot.scene);
-            for (const [k, at] of [0, shot.scene.seconds - .05].entries()) {
+            for (const [k, at] of [0, shot.scene.seconds * .6].entries()) {
                 eye.draw(at);
                 pen.drawImage(canvas, x + w * (k + 1), y, w - 2, h);
             }
@@ -105,7 +105,7 @@ async function send(what, fields = []) {
     const form = new FormData();
     form.append('form_key', document.querySelector('.gfs-form [name=form_key]').value);
     form.append('do', what);
-    const told = page.querySelector('[name=film_prompt]');
+    const told = document.querySelector('[name=film_prompt]');
     if (told) form.append('film_prompt', told.value);
     for (const field of fields) form.append(...field);
     const reply = await fetch(tell, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}}), answer = await reply.json().catch(() => null);
@@ -120,7 +120,7 @@ const check = async () => send('check', (await sheets()).flatMap(({ids, blob}, n
 
 async function ask(what, text = '') {
     const buttons = page.querySelectorAll('[data-change], [data-make], .gfs-direct textarea'), started = Date.now(), before = time;
-    let doing = text ? 'Claude is changing it' : 'Claude is building it from the pictures';
+    let doing = text ? 'Claude is changing it' : 'Claude is building it from the script, the pictures and your instructions';
     const tick = () => { said.textContent = `${doing}, ${Math.round((Date.now() - started) / 1000)} seconds`; }, clock = setInterval(tick, 1000);
     play(false);
     tick();

@@ -43,23 +43,18 @@ TXT;
 
 /** What a plan of shots must be, after the shot planner's prompt, which is a setting. */
     private const PLANNING = <<<'TXT'
-The script is approved and fixed. You get it as numbered pieces, each with who says it. Plan the shots that cover every piece, in order. Speech runs at
-about 2.5 words a second. A shot may cover part of a long line, or run over several short ones. Each new picture takes time to make, so keep to the numbers of
-shots and new pictures you are given.
+The script is approved and fixed. You get it as numbered pieces, each with who says it. Every piece belongs to one scene, in order: first and last are the numbers it runs
+from and to, and it may take in what several people say. Speech runs at about 2.5 words a second. A scene without words is first and last 0, with seconds 2 to 6, and goes
+between lines. seconds is 0 for a scene with words.
 
-A shot without words is first and last 0, with seconds 1.5 to 4, and goes between lines, never inside one. seconds is 0 for a shot with words.
+picture describes the scene's one picture, for an artist: who and what, what they are in the middle of doing, as in a photo taken while they do it (which foot is forward,
+where the hands are), what is near the camera and what is behind, the place, light and mood, and the hour. Concrete and simple. Name the people in shows and call them by
+name in the picture, but do not describe their faces or clothes, as those are added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere
+for one: no shop or pub fronts, name boards, menus, posters, labels or packets facing us. If a food or an object is unusual, describe its shape and colour, not only its
+name. No real people, brands, artists or film styles; the style is added too. In an upright picture keep what matters near the middle.
 
-picture describes the first moment of the shot, for an artist: how close it is (wide, medium, close-up), who and what, what they are in the middle
-of doing, as in a photo taken while they do it (which foot is forward, where the hands are), what is near the camera and what is behind, the place, light and mood, and the hour. Concrete and simple. Name the people in shows and call them by name in the picture, but do not describe their
-faces or clothes, as those are added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere for one: no shop or pub fronts, name
-boards, menus, posters, labels or packets facing us. If a food or an object is unusual, describe its shape and colour, not only its name. No real people, brands,
-artists or film styles; the style is added too. In an upright picture keep what matters near the middle.
-
-moves says what happens in the shot, from that picture on, in one to three sentences: who does what, in order, what else moves, and what the camera does if it
-moves at all. It must fit in the shot's seconds. Nobody speaks or moves their lips, as the voice is laid over it.
-
-same_as is the number, from 1, of an earlier shot whose picture this shot starts from again, to come back to a person or place with something else
-happening. 0 for a new picture. Not for the shot just before. It must still fit what has happened since. Still fill in shows and picture.
+moves says what happens in the scene from start to finish, in two to five sentences: who does what, in order, where they go, what the whole body does, and what else moves. It
+must fit in the scene's seconds. Nobody speaks or moves their lips, as the voice is laid over it.
 TXT;
 
     public static function scriptSchema(): array
@@ -140,7 +135,7 @@ TXT;
     {
         return Schema::object(['shots' => Schema::list(Schema::object([
             'first' => Schema::whole(), 'last' => Schema::whole(), 'seconds' => Schema::number(), 'shows' => Schema::list(Schema::text()),
-            'picture' => Schema::text(), 'same_as' => Schema::whole(), 'moves' => Schema::text(),
+            'picture' => Schema::text(), 'moves' => Schema::text(),
         ]))]);
     }
 
@@ -152,18 +147,17 @@ TXT;
             $new = $i === 0 || $pieces[$i - 1]['line'] !== $piece['line'];
             $numbered[] = ($new ? "\n{$piece['who']}:\n" : '') . ($i + 1) . '. ' . $piece['text'];
         }
-        $shots = self::shotCount($pieces);
-        return 'Title: ' . $episode['working_title'] . "\nPicture: "
+                return 'Title: ' . $episode['working_title'] . "\nPicture: "
             . ($episode['format'] === Workflow::SHORT ? 'upright, 9:16' : 'wide, 16:9')
-            . "\nShots: about $shots, of which at most " . (int)ceil($shots * .6) . ' with a new picture.' . "\n\nCast:\n" . self::people($episode['cast_list'])
+            . "\nScenes: about " . self::sceneCount($pieces) . ".\n\nCast:\n" . self::people($episode['cast_list'])
             . "\n\nPieces:" . implode("\n", $numbered)
             . (trim((string)$episode['feedback']) === '' ? '' : "\n\nChange this from the last plan:\n" . $episode['feedback']);
     }
 
-    /** One about every 3.2 seconds, with a little for the shots without words. */
-    public static function shotCount(array $pieces): int
+    /** One about every 12 seconds. */
+    public static function sceneCount(array $pieces): int
     {
-        return max(3, (int)round(Sentences::words(implode(' ', array_column($pieces, 'text'))) / 2.5 / 3.2) + 2);
+        return max(2, (int)round(Sentences::words(implode(' ', array_column($pieces, 'text'))) / 2.5 / 12));
     }
 
     private static function people(array $cast): string

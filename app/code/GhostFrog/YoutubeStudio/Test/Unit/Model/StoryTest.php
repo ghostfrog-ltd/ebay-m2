@@ -109,4 +109,11 @@ class StoryTest extends TestCase
         $shots = StoryShots::build([['first' => 1, 'last' => 1, 'picture' => 'P', 'moves' => 'He gets up.']], Lines::pieces(Lines::parse('Keith: Hello there.')), self::CAST, 'bm_george');
         self::assertSame(['still', 'He gets up.'], [$shots[0]['motion'], $shots[0]['moves']]);
     }
+
+    public function testTheScriptIsBrokenIntoAFewScenesNotManyShots(): void
+    {
+        $piece = ['line' => 0, 'who' => 'Keith', 'text' => implode(' ', array_fill(0, 150, 'word'))];
+        self::assertSame(5, StoryPrompt::sceneCount([$piece]));
+        self::assertArrayNotHasKey('same_as', StoryPrompt::shotSchema()['properties']['shots']['items']['properties']);
+    }
 }

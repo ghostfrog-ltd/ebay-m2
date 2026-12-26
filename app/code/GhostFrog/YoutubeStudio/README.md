@@ -41,18 +41,19 @@ In a story the voice carries on over the cuts: shots with the same `take` are sp
 `joined` shot is the next person speaking over the same picture, and `same_as` shows an earlier shot's picture again. Claude is
 given a number of shots and new pictures to keep to, as every new picture is work for someone.
 
-An episode has a tab for each step, open at any time: Topic, Script, Shots, Pictures, 3D Scene, Footage, Video, Upload and Review. What Claude and the Mac are told is
-a setting for five of them (`Config::PROMPTS`): the script writer, the script editor, the shot planner, the 3D scene and the footage. A video can have its own version,
+An episode has a tab for each step, open at any time: Topic, Script, Scenes, 3D Scene, Video, Upload and Review. The script is broken into scenes of about 12 seconds, each with one
+picture as the reference for how it looks. (In the code a scene is still called a shot.) What Claude and the Mac are told is
+a setting for five of them (`Config::PROMPTS`): the script writer, the script editor, the scenes, the 3D scene and the video. A video can have its own version,
 on the tab where that work is seen. The half of each that the code depends on is in `StoryPrompt` and `FilmPrompt`, and always added.
 
-The pictures are the storyboard: how each shot starts, with somebody already in the middle of doing something. "Copy for Midjourney" gives the prompt for one;
+Each picture shows somebody already in the middle of doing something. "Copy for Midjourney" gives the prompt for one;
 Midjourney is always used by hand. Footage is made from them by LTX-2.5 (`movement.py`, installed in `ghostfrog-animate` beside the project), about 2 minutes of work for
 a second of video, and each clip is taken in as soon as it is done. A picture that has not been made to move sits still in the video; nothing pans over it.
 
 ## 3D scenes
 
-An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). Claude is shown the pictures in order and makes the places and people first, then the shots,
-six at a time. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
+An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). It is made from the script, the reference pictures and the instructions at the
+top of its tab: the places and people first, then the scenes, three at a time, with cuts inside them. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
 goes to the footage in words; the footage does not follow the 3D exactly yet. A one-minute episode costs about 90 US cents for this.
 
 **GhostFrog → YouTube → 3D Scenes** makes single scenes that belong to no episode. Say what happens and Claude builds it, then say what to change. Each answer takes about 20 to 30

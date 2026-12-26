@@ -74,7 +74,7 @@ final class Workflow
     public const STEPS = [
         'Topic' => [self::TOPIC],
         'Script' => [self::WRITING, self::SCRIPT],
-        'Pictures' => [self::PLANNING, self::DRAWING, self::IMAGES],
+        'Scenes' => [self::PLANNING, self::DRAWING, self::IMAGES],
         'Video' => [self::RENDERING, self::FINAL],
         'Upload' => [self::READY],
         'Review' => [self::PUBLISHED, self::REVIEWED],

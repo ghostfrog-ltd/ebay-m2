@@ -11,21 +11,20 @@ final class FilmPrompt
 {
     /** What a film must be, after the 3D scene's prompt, which is a setting. */
     private const FILM = <<<'TXT'
-You are shown the storyboard: a picture for each shot, in order, with what is said over it and how long it lasts. The voice is laid over later, so nobody needs
-to talk. From the pictures work out who is where in the frame, how big, which way they face, what they hold, where the lamps, doors and furniture are, and
-from what height and how close they are seen.
+You are given the script in scenes, in order, each with its reference picture, what happens in it, what is said over it and how long it lasts. In what you give back, a "shot" is one of
+these scenes. The voice is laid over later, so nobody needs to talk. From the pictures work out the places, the light, who is who, how they look and what they hold.
 
-sets: every place in the film, once, with a short name. Work out one layout that all the pictures of that place agree with, so that each shot is the
-same room from another angle. A place seen from outside and from inside is two sets.
-people: everybody seen, once, with their looks taken from the pictures. The same names as in the storyboard.
-shots: one for every shot in the storyboard, in order, with its id.
+sets: every place in the film, once, with a short name. Work out one layout that all the pictures of that place agree with, so that it is the
+same room every time. A place seen from outside and from inside is two sets.
+people: everybody seen, once, with their looks taken from the pictures. The same names as in the script.
+shots: one for every scene of the script, in order, with its id.
 - set is the name of its place.
 - people are those in this shot, by name, with their keys. Times start at 0 in each shot, and the last key is no later than its length. In camera keys, who
   and follow count the people of this shot, from 0.
-- camera: a cut is the start of the next shot, so do not use cut.
-- movement: what happens after the picture, in one or two sentences, for the people who film it for real: what the people and things in the picture do, in order, and what the
+- camera: to cut to another angle inside a scene, give a key with cut true at that second, then more keys from there for how it moves. The first angle is close to the reference
+  picture.
+- movement: what happens from start to finish, in two to five sentences, for the people who film it for real: what the people and things in the picture do, in order, and what the
   camera does, if anything. Add what a mannequin cannot show, such as what hands do, a look, rain. Never mention mannequins. Nobody moves their lips.
-A shot that shows an earlier picture again has the same camera to begin with, and something else happening.
 
 You make it in steps. First only the sets and people, from all the pictures, with shots empty. Then the shots, a few at a time, with sets and people empty unless
 one of them has to change. Think about the layout once and keep to it; do not work out what you were not asked for. Up to about 20 things to a set are enough.
@@ -63,7 +62,7 @@ TXT;
     public static function label(array $shot): string
     {
         return strtoupper($shot['id']) . ', ' . $shot['seconds'] . ' seconds. ' . ($shot['said'] === '' ? 'Nothing is said.' : 'Said over it: "' . $shot['said'] . '"')
-            . ' It shows: ' . $shot['picture'];
+            . ' The picture: ' . $shot['picture'] . (($shot['happens'] ?? '') === '' ? '' : ' What happens: ' . $shot['happens']);
     }
 
     /**
@@ -115,8 +114,8 @@ TXT;
     {
         return self::shape($wide) . "\n\nThe film now:\n" . json_encode($film, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
             . "\n\nAbove is what your shots " . implode(', ', array_column($shots, 'id')) . ' really look like. In each group of three: the storyboard picture, your shot as it '
-            . "starts, and your shot as it ends. Compare them one by one: is the same thing in the frame, at the same size, in the same part of it, seen from the same side? Work out from the "
-            . "wrong ones where the camera really is, as it may be inside or behind something, too close, too low, or behind the person, and where the thing it should show really is.\n\n"
+            . "starts, and the same shot a bit later. Compare them one by one: is it the same place and people, and does the first angle look like the picture? Work out from the "
+            . "wrong ones where the camera really is, as it may be inside or behind something, too close, too low, or behind the person, and where the thing it should show really is. The last picture need not match the reference, but people must be whole, facing the way they should, and not hidden.\n\n"
             . 'Give back every shot that does not match, whole and put right, and any set that needs something moved, added or taken away for that: a glass on a table is a '
             . 'small cylinder at the height of its top. Leave out the shots that match. In note, say in one sentence what you put right.';
     }

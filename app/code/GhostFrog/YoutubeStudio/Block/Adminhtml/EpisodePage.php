@@ -114,9 +114,8 @@ class EpisodePage extends Template
     public function tab(array $shots): string
     {
         return match (true) {
-            $this->missing() !== [] => 'Pictures',
+            $this->missing() !== [] => 'Scenes',
             $this->isStory() && $this->films->get($this->episode)['scenes'] === [] => '3D Scene',
-            in_array(true, array_column($shots, 'still'), true) => 'Footage',
             default => 'Video',
         };
     }
@@ -215,9 +214,9 @@ class EpisodePage extends Template
     }
 
     /** Prompts for this video, to change where their work is seen. @param string[] $which */
-    public function prompts(array $which): string
+    public function prompts(array $which, bool $open = false): string
     {
-        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->promptFields($which);
+        return $this->getLayout()->createBlock(Brief::class)->setData(['episode' => $this->episode, 'open' => $open])->promptFields($which);
     }
 
     /** A button that sends the surrounding form with what to do. */

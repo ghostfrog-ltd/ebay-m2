@@ -23,7 +23,7 @@ class Films
     private const LOCK = 'ghostfrog_youtubestudio_film_';
     private const MOST_TALK = 60;
     /** Shots in one answer. */
-    private const AT_ONCE = 6;
+    private const AT_ONCE = 3;
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -87,7 +87,7 @@ class Films
                 if ($these === []) {
                     continue;
                 }
-                $answer = $this->claude->ask('film check', FilmPrompt::system($this->config->prompt('film_prompt', $episode)), FilmPrompt::check($film, $these, $wide), FilmPrompt::schema(), 0, [
+                $answer = $this->claude->ask('film check', FilmPrompt::system($this->instructions($episode)), FilmPrompt::check($film, $these, $wide), FilmPrompt::schema(), 0, [
                     ['label' => 'Shots ' . strtoupper((string)$ids) . ', from the top left, left to right.', 'media_type' => 'image/jpeg', 'data' => base64_encode($sheet)]], 'medium')['answer'];
                 $film = Film::merge($film, $answer);
                 $talk[] = ['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.'];
@@ -115,7 +115,14 @@ class Films
 
     private function ask(array $episode, string $question, array $pictures = []): array
     {
-        return $this->claude->ask('film', FilmPrompt::system($this->config->prompt('film_prompt', $episode)), $question, FilmPrompt::schema(), 0, $pictures, 'low')['answer'];
+        return $this->claude->ask('film', FilmPrompt::system($this->instructions($episode)), $question, FilmPrompt::schema(), 0, $pictures, 'low')['answer'];
+    }
+
+    /** The maker's instructions, with the look this video was given. */
+    private function instructions(array $episode): string
+    {
+        $look = trim((string)($episode['style_words'] ?? ''));
+        return $this->config->prompt('film_prompt', $episode) . ($look === '' ? '' : "\n\nThe look of this video: " . $look);
     }
 
     /** One at a time, so two clicks are not paid for twice. */
@@ -141,7 +148,7 @@ class Films
                 $shots[count($shots) - 1]['said'] = trim(($shots[count($shots) - 1]['said'] ?? '') . ' ' . $shot['narration']);
             } elseif (ShotList::needsImage($shot)) {
                 $shots[] = ['id' => $shot['id'], 'seconds' => round(ShotList::seconds($episode['shot_list'], $i), 1), 'said' => $shot['narration'],
-                    'picture' => $shot['image_prompt'], 'same_as' => $shot['same_as'] ?? null];
+                    'picture' => $shot['image_prompt'], 'happens' => $shot['moves'] ?? '', 'same_as' => $shot['same_as'] ?? null];
             }
         }
         return $shots;
