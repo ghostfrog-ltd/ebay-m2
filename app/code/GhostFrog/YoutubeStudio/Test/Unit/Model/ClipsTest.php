@@ -89,6 +89,7 @@ final class ClipsTest extends TestCase
     {
         $old = $new = self::plan();
         self::assertSame([[], []], ClipList::changed($old, $new));
+        self::assertSame([[], []], ClipList::changed(json_decode(json_encode($old), true), $new));
         $new['s01'][0]['happens'] = 'She walks';
         $new['s01'][1]['picture'] = 'From above';
         self::assertSame([['s01b'], ['s01a']], ClipList::changed($old, $new));

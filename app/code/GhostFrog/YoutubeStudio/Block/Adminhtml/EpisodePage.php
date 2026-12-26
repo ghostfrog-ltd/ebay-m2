@@ -168,6 +168,11 @@ class EpisodePage extends Template
         }, $main ? 'action-primary' : 'action-secondary');
     }
 
+    public function clipForMidjourney(array $clip): string
+    {
+        return $this->spec->clipForMidjourney($clip, $this->episode);
+    }
+
     public function isRough(array $clip): bool
     {
         return ClipList::rough($clip);

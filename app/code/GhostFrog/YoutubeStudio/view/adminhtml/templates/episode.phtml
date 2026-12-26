@@ -226,7 +226,8 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                 <div class="gfs-editor"><label for="gfs_clip_prompt"><?= $e(__('1. The clip planner')) ?></label><?= /* @noEscape */ $block->editor('clip_prompt', $block->prompt('clip_prompt'), 'gfs_clip_prompt', 14) ?>
                     <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
                 <div class="gfs-editor"><label for="gfs_clip_scenes"><?= $e(__('2. The scenes')) ?></label><textarea id="gfs_clip_scenes" class="admin__control-textarea" rows="8" readonly><?= $e($block->scenesForClaude()) ?></textarea></div>
-                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both="gfs_clip_prompt gfs_clip_scenes"><?= $e(__('Copy both for Claude')) ?></button></div>
+                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both="gfs_clip_prompt gfs_clip_scenes"><?= $e(__('Copy both for Claude')) ?></button> <button type="submit" class="action-secondary" formaction="<?= $a($block->getUrl('*/*/pack', ['id' => $episode['episode_id'], 'for' => 'clips'])) ?>"><?= $e(__('Download the zip')) ?></button></div>
+                <p class="gfy-help"><?= $e(__('The zip is better: it has your pictures in it as well, so the clips fit what is really in them.')) ?></p>
                 <div class="gfs-editor"><label for="gfs_clip_json"><?= $e(__('3. Claude\'s answer')) ?></label><textarea id="gfs_clip_json" name="clip_json" class="admin__control-textarea" rows="8" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here.')) ?>"><?= $e($episode['clip_json'] ?? '') ?></textarea></div>
                 <div class="gfs-buttons"><?= $block->button('plan_clips', (string)($clips === [] ? __('Make the clip list') : __('Make the clip list again')), $clips === [] ? 'action-primary' : 'action-secondary') ?></div>
             </details>
@@ -245,7 +246,9 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <?php else: ?><p class="gfy-help"><?= $e(__('Starts on the picture from the Scenes tab.')) ?></p><?php endif; ?>
                         <?php if ($own && $clip['start'] !== null): ?><label class="gfy-check"><input type="checkbox" name="redo_start[]" value="<?= $a($clip['id']) ?>"/> <?= $e(__('New starting picture')) ?></label><?php endif; ?>
                         <?php if ($clip['made'] !== null): ?><label class="gfy-check"><input type="checkbox" name="redo_clip[]" value="<?= $a($clip['id']) ?>"/> <?= $e(__('Make this clip again')) ?></label><?php endif; ?>
-                        <label class="gfs-upload"><?= $e(__('Use your own picture or clip')) ?> <input type="file" name="picture[<?= $a($clip['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
+                        <div class="gfs-buttons"><?php if ($own): ?><button type="button" class="action-secondary" data-copy="<?= $a($block->clipForMidjourney($clip)) ?>"><?= $e(__('Copy picture for Midjourney')) ?></button> <?php endif; ?>
+                            <button type="button" class="action-secondary" data-copy="<?= $a(preg_replace('/\s+/u', ' ', $clip['happens'])) ?>"><?= $e(__('Copy movement for Midjourney')) ?></button></div>
+                        <label class="gfs-upload"><?= $e(__('Add it from Midjourney: a picture or a clip, then Save')) ?> <input type="file" name="picture[<?= $a($clip['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
                     </div>
                 </section><?php endforeach; ?></div>
             <?php endif; ?>

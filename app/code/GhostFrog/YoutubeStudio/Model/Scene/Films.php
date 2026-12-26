@@ -8,6 +8,8 @@ use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use InvalidArgumentException;
 use Magento\Framework\App\ResourceConnection;
@@ -105,6 +107,22 @@ class Films
         $files = FilmPack::files($episode, $this->config->prompt('film_prompt', $episode), $shots, $names, $film, 'pub/media/' . $this->file($episodeId));
         $name = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)$episode['working_title'])), '-') ?: 'episode-' . $episodeId;
         return ['name' => "$name-3d.zip", 'zip' => self::zip("$name-3d", $files + $pictures)];
+    }
+
+    /** What Claude needs to plan the clips, with the pictures, as those often show something else than the words. @return array{name: string, zip: string} */
+    public function packClips(int $episodeId): array
+    {
+        $episode = $this->episodes->get($episodeId);
+        $all = $this->episodes->pictures($episodeId);
+        $files = ['instructions.txt' => $this->config->prompt('clip_prompt', $episode) . "\n", 'scenes.txt' => ClipJson::scenes($episode, $all) . "\n"];
+        foreach (ClipList::scenes($episode['shot_list']) as $n => $scene) {
+            $still = ShotList::still($scene['shot'], $all);
+            if ($still !== null) {
+                $files[sprintf('scene-%02d.%s', $n + 1, pathinfo($still['path'], PATHINFO_EXTENSION))] = (string)$this->folder->read($still['path']);
+            }
+        }
+        $name = (trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)$episode['working_title'])), '-') ?: 'episode-' . $episodeId) . '-clips';
+        return ['name' => "$name.zip", 'zip' => self::zip($name, $files)];
     }
 
     /** For when an episode gets other scenes. A finished scene in the folder is for the old ones, so it is put aside. */

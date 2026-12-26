@@ -114,6 +114,8 @@ Camera:
 The pictures are references: the same people, places, light and mood. Keep the places the same all the way through.</film_prompt>
                 <clip_prompt>Claude, you plan the clips of a video. You get its scenes. Split each one into short clips and give them back as JSON.
 
+Look at the picture of each scene first, scene-01 and so on. They were made from the words and often came out different: go by what is in the picture, never by the words. A clip that starts on it must carry on from exactly what it shows, with nothing in it that is not there.
+
 A machine makes every clip from one starting picture and a few sentences. It does one simple thing well. Give it two, or a change of angle, and people melt, multiply and turn the wrong way.
 
 Each clip:

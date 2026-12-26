@@ -13,7 +13,7 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Response\Http\FileFactory;
 use RuntimeException;
 
-/** Downloads everything an AI needs to make the 3D scene, after saving what was typed. */
+/** Downloads everything an AI needs to make the 3D scene, or to plan the clips, after saving what was typed. */
 class Pack extends Action implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'GhostFrog_YoutubeStudio::episodes';
@@ -28,7 +28,7 @@ class Pack extends Action implements HttpPostActionInterface
         $id = (int)$this->getRequest()->getParam('id');
         try {
             $this->actions->run($id, 'save', (array)$this->getRequest()->getPostValue());
-            ['name' => $name, 'zip' => $zip] = $this->films->pack($id);
+            ['name' => $name, 'zip' => $zip] = $this->getRequest()->getParam('for') === 'clips' ? $this->films->packClips($id) : $this->films->pack($id);
             return $this->files->create($name, $zip, contentType: 'application/zip');
         } catch (InvalidArgumentException | RuntimeException $error) {
             $this->messageManager->addErrorMessage($error->getMessage());

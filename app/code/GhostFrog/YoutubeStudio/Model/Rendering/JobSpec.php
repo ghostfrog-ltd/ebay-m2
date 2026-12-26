@@ -128,6 +128,12 @@ class JobSpec
             $this->style($episode)]))) . ($episode['format'] === Workflow::SHORT ? ' --ar 9:16' : ' --ar 16:9');
     }
 
+    /** A clip's starting picture, for making it in Midjourney. */
+    public function clipForMidjourney(array $clip, array $episode): string
+    {
+        return $this->midjourney(['image_prompt' => $clip['picture']] + $clip, $episode);
+    }
+
     private function style(array $episode): string
     {
         return rtrim(trim((string)$episode['style_words']) ?: $this->styles->get((string)$episode['look'])['prompt'], '. ');

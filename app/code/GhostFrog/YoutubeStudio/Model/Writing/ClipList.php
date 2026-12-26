@@ -107,7 +107,7 @@ final class ClipList
         foreach ($before as $id => $clip) {
             if (!isset($after[$id]) || $after[$id]['picture'] !== $clip['picture']) {
                 $all[] = $id;
-            } elseif ($after[$id] !== $clip) {
+            } elseif ($after[$id] != $clip) { // Not !==, as 5.0 seconds comes back from the database as 5.
                 $moving[] = $id;
             }
         }
