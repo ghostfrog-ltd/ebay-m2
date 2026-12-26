@@ -10,7 +10,7 @@ use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
-use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
+use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
@@ -37,7 +37,7 @@ class EpisodePage extends Template
         private readonly Folder $folder,
         private readonly Config $config,
         private readonly JobSpec $spec,
-        private readonly Scenes $scenes,
+        private readonly Films $films,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -91,7 +91,7 @@ class EpisodePage extends Template
     {
         $id = (int)$this->episode['episode_id'];
         $pictures = $this->episodes->pictures($id);
-        $scenes = $this->scenes->forEpisode($id);
+        $still = $this->jobs->still($this->episode, $pictures);
         $shown = [];
         foreach ($this->episode['shot_list'] as $shot) {
             $said = ['who' => $shot['who'] ?? '', 'text' => $shot['narration']];
@@ -103,8 +103,37 @@ class EpisodePage extends Template
             }
         }
         return array_map(fn(array $shot): array => $shot + ['needs_image' => ShotList::needsImage($shot),
-            'pictures' => $pictures[$shot['id']] ?? [], 'scene_id' => $scenes[$shot['id']] ?? null,
+            'pictures' => $pictures[$shot['id']] ?? [], 'shown' => ShotList::picked($shot, $pictures), 'still' => in_array($shot['id'], $still, true),
+            'can_move' => ShotList::needsImage($shot) && ShotList::still($shot, $pictures) !== null,
             'midjourney' => $this->spec->midjourney($shot, $this->episode)], $shown);
+    }
+
+    /** About how many minutes making the still shots move would take, or null when nobody knows yet. */
+    public function movingMinutes(array $shots): ?int
+    {
+        return $this->folder->movingMinutes(array_sum(array_map(static fn(array $shot): float => $shot['still'] ? $shot['about'] + .4 : 0, $shots)));
+    }
+
+    /** The 3D scene of the episode, for the page's script, as JSON. */
+    public function film(): string
+    {
+        $film = $this->films->get($this->episode);
+        $pictures = $this->episodes->pictures((int)$this->episode['episode_id']);
+        $scenes = array_column($film['scenes'], 'scene', 'id');
+        return json_encode([
+            'tell' => $this->getUrl('*/*/film', ['id' => $this->episode['episode_id'], 'isAjax' => 'true']), 'talk' => $film['talk'],
+            'shots' => array_map(function (array $shot) use ($pictures, $scenes): array {
+                $still = ShotList::still($shot, $pictures);
+                return ['id' => $shot['id'], 'said' => $shot['said'], 'scene' => $scenes[$shot['id']] ?? null,
+                    'picture' => $still === null ? null : $this->folder->url($still['path'])];
+            }, Films::shots($this->episode)),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /** The script that plays the 3D scene. */
+    public function scenePlayer(): string
+    {
+        return $this->getViewFileUrl('GhostFrog_YoutubeStudio::js/scene/film.js');
     }
 
     /** @return string[] Shots whose picture is still missing. */

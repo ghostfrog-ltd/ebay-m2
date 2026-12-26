@@ -12,7 +12,6 @@ use RuntimeException;
 /** Makes and changes a 3D scene from what a person says. */
 class Director
 {
-    private const MATCHED = 40;
     private const LOCK = 'ghostfrog_youtubestudio_scene_';
 
     public function __construct(
@@ -48,10 +47,8 @@ class Director
                 throw new InvalidArgumentException('Say what should happen, or what to change.');
             }
             $first = array_filter($talk, static fn(array $line): bool => $line['who'] === 'claude') === [];
-            $others = $first ? $this->scenes->others($row, self::MATCHED) : [];
-            $answer = $this->claude->ask('scene', Prompt::SYSTEM, Prompt::question($row['scene'], $talk, array_slice($others, 0, 3)), Prompt::schema())['answer'];
-            // Later on the director may ask for another look, so only a new scene is made to match.
-            $scene = Spec::match(Spec::clean(['wide' => $row['scene']['wide']] + (array)($answer['scene'] ?? [])), $others);
+            $answer = $this->claude->ask('scene', Prompt::SYSTEM, Prompt::question($row['scene'], $talk), Prompt::schema())['answer'];
+            $scene = Spec::clean(['wide' => $row['scene']['wide']] + (array)($answer['scene'] ?? []));
             $talk[] = ['who' => 'claude', 'text' => trim((string)($answer['note'] ?? '')) ?: 'Done.'];
             $this->scenes->change($id, ['scene' => $scene, 'talk' => $talk]
                 + ($first && trim((string)($answer['name'] ?? '')) !== '' ? ['name' => (string)$answer['name']] : []));

@@ -98,7 +98,8 @@
             "updated_at": true,
             "talk": true,
             "episode_id": true,
-            "shot_id": true
+            "shot_id": true,
+            "film": true
         },
         "constraint": {
             "PRIMARY": true,

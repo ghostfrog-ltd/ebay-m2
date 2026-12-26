@@ -82,12 +82,4 @@ class SceneSpecTest extends TestCase
         self::assertTrue(Scenes::waiting($talk));
         self::assertFalse(Scenes::waiting(array_slice($talk, 0, 2)));
     }
-
-    public function testPeopleLookTheSameInEverySceneOfAVideo(): void
-    {
-        $make = static fn(string $name, string $top): array => Spec::clean(['people' => [['name' => $name, 'top' => $top, 'keys' => [['t' => 0, 'x' => 2]]]]] + Spec::start());
-        $scene = Spec::match($make('dee', '#ffffff'), [$make('Keith', '#111111'), $make('Dee', '#222222'), $make('Dee', '#333333')]);
-        self::assertSame(['dee', '#222222', 2.0], [$scene['people'][0]['name'], $scene['people'][0]['top'], $scene['people'][0]['keys'][0]['x']]);
-        self::assertSame($make('Bob', '#ffffff'), Spec::match($make('Bob', '#ffffff'), [$make('Dee', '#222222')]));
-    }
 }

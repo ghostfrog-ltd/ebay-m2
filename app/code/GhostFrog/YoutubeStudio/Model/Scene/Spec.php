@@ -79,26 +79,6 @@ final class Spec
         ];
     }
 
-    /**
-     * Gives people the looks they already have in other scenes of the same video, by name.
-     *
-     * @param list<array> $others Scenes, the one to match first.
-     */
-    public static function match(array $scene, array $others): array
-    {
-        foreach ($scene['people'] as $i => $person) {
-            foreach ($others as $other) {
-                foreach ($other['people'] as $known) {
-                    if (mb_strtolower($known['name']) === mb_strtolower($person['name'])) {
-                        $scene['people'][$i] = array_intersect_key($known, array_flip(['height', 'top', 'trousers', 'hair', 'skin', 'hairstyle'])) + $person;
-                        continue 3;
-                    }
-                }
-            }
-        }
-        return $scene;
-    }
-
     /** In order of time, starting at 0, and never two at the same moment. */
     private static function keys(array $keys, float $seconds, callable $more): array
     {

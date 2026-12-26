@@ -122,7 +122,7 @@ const actions = {
         const answer = await send(settings.save, {clip: [clip, 'clip.mp4']});
         find('clip').src = find('download').href = answer.clip;
         find('made').hidden = false;
-        say(answer.used ? 'The clip is in the episode' : 'The clip is ready below');
+        say('The clip is ready below');
     }),
 };
 page.addEventListener('click', event => actions[event.target.closest('[data-do]')?.dataset.do]?.());

@@ -14,6 +14,7 @@ class JobSpec
 {
     public const IMAGES = 'images';
     public const RENDER = 'render';
+    public const ANIMATE = 'animate';
 
     public function __construct(private readonly Config $config, private readonly Styles $styles)
     {
@@ -34,6 +35,32 @@ class JobSpec
             'count' => Workflow::spoken($episode['kind']) ? 1 : $this->config->imagesPerShot(), 'steps' => $this->config->imageSteps(),
             'width' => $upright ? 768 : 1344, 'height' => $upright ? 1344 : 768, 'shots' => $shots,
         ];
+    }
+
+    /**
+     * Still pictures to turn into moving clips.
+     *
+     * @param array<string, list<array>> $pictures Shot ID => its pictures.
+     * @param string[] $only Shot IDs.
+     */
+    public function animate(array $episode, array $pictures, array $only): array
+    {
+        $shots = [];
+        foreach ($episode['shot_list'] as $i => $shot) {
+            $still = in_array($shot['id'], $only, true) && ShotList::needsImage($shot) ? ShotList::still($shot, $pictures) : null;
+            if ($still !== null) {
+                $shots[] = ['id' => $shot['id'], 'image' => substr($still['path'], strlen(Folder::ROOT) + 1),
+                    'prompt' => $this->movement($shot, $episode), 'seconds' => ShotList::seconds($episode['shot_list'], $i) + 0.4];
+            }
+        }
+        return $this->head($episode, self::ANIMATE) + ['shots' => $shots];
+    }
+
+    /** The model is told what is there as well as what moves, or it makes things up. */
+    private function movement(array $shot, array $episode): string
+    {
+        return implode('. ', array_filter([rtrim(($shot['moves'] ?? '') ?: 'Small natural movements, breathing and blinking, while the camera drifts very slowly', '. '),
+            rtrim($shot['image_prompt'], '. '), $this->style($episode), 'Real, natural movement at normal speed, one continuous take. Nobody speaks']));
     }
 
     /** @param array<string, list<array>> $pictures Shot ID => its pictures. */
@@ -79,13 +106,6 @@ class JobSpec
     {
         return preg_replace('/\s+/u', ' ', implode('. ', array_filter([rtrim($shot['image_prompt'], '. '), $this->people($shot, $episode),
             $this->style($episode)]))) . ($episode['format'] === Workflow::SHORT ? ' --ar 9:16' : ' --ar 16:9');
-    }
-
-    /** What to ask for a 3D version of a shot. */
-    public function scene(array $shot, array $episode): string
-    {
-        return implode("\n", array_filter([rtrim($shot['image_prompt'], '. ') . '.', $shot['moves'] ?? '',
-            $this->people($shot, $episode), ($shot['who'] ?? '') !== '' && in_array($shot['who'], $shot['shows'] ?? [], true) ? $shot['who'] . ' is speaking.' : '']));
     }
 
     private function style(array $episode): string

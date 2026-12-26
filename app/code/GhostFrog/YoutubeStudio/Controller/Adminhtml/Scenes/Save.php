@@ -36,8 +36,7 @@ class Save extends Action implements HttpPostActionInterface
         try {
             $file = (array)$request->getFiles('clip');
             if ($file !== []) {
-                $clip = $this->scenes->clip($id, $file);
-                $answer = ['clip' => $this->folder->url($clip['path']), 'used' => $clip['used']];
+                $answer = ['clip' => $this->folder->url($this->scenes->clip($id, $file))];
             } else {
                 $scene = json_decode((string)$request->getParam('scene'), true);
                 if (!is_array($scene)) {

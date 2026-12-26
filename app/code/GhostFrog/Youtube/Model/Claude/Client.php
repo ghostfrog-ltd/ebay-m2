@@ -25,13 +25,16 @@ class Client
     }
 
     /**
+     * @param list<array{media_type: string, data: string, label: string}> $pictures Shown before the question, each after its label.
      * @param int $searches The most web searches allowed, 0 for none.
+     * @param string|null $effort low, medium or high, or null for the usual.
      * @return array{answer: array, found: array<string, string>} The answer, and URL => title of every page its
      *     searches returned, so a source can be checked against what was really found.
      * @throws UnavailableException When Claude cannot be asked at all now.
      * @throws RuntimeException When this question failed.
      */
-    public function ask(string $purpose, string $system, string $question, array $schema, int $searches = 0): array
+    public function ask(string $purpose, string $system, string $question, array $schema, int $searches = 0,
+        array $pictures = [], ?string $effort = null): array
     {
         if (!$this->config->claudeEnabled()) {
             throw new UnavailableException('Claude is switched off or has no API key.');
@@ -44,7 +47,12 @@ class Client
             'transporter' => new Guzzle(['timeout' => $this->config->claudeTimeout(), 'connect_timeout' => 10]),
             'maxRetries' => 2,
         ]);
-        $messages = [['role' => 'user', 'content' => $question]];
+        $shown = [];
+        foreach ($pictures as $picture) {
+            $shown[] = ['type' => 'text', 'text' => $picture['label']];
+            $shown[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $picture['media_type'], 'data' => $picture['data']]];
+        }
+        $messages = [['role' => 'user', 'content' => $shown === [] ? $question : [...$shown, ['type' => 'text', 'text' => $question]]]];
         $model = $this->config->claudeModel();
         $container = null;
         $input = $output = $used = $read = $written = 0;
@@ -59,7 +67,7 @@ class Client
                     container: $container,
                     // If the model declines, the API retries on a fallback model instead of returning nothing.
                     fallbacks: 'default',
-                    outputConfig: ['effort' => $this->config->claudeEffort(),
+                    outputConfig: ['effort' => $effort ?? $this->config->claudeEffort(),
                         'format' => ['type' => 'json_schema', 'schema' => $schema]],
                     // The same for every question of a kind, so it is cached with the tools; the question comes after.
                     system: [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral']]],

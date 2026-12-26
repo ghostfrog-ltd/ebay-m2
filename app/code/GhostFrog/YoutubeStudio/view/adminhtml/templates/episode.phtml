@@ -16,14 +16,24 @@ $failed = $episode['error'] !== null;
 $working = in_array($status, Workflow::WORKING, true);
 $notes = $episode['script_notes'];
 $job = $block->job();
-$reached = false;
+$shots = in_array($status, [Workflow::TOPIC, Workflow::WRITING, Workflow::SCRIPT, Workflow::PLANNING], true) ? [] : $block->shots();
+$video = $block->videoUrl();
+// What there is to open, whatever step it is at.
+$open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '', 'Pictures' => $shots !== [], '3D Scene' => $shots !== [], 'Video' => $video !== null,
+    'Upload' => $status === Workflow::READY, 'Review' => in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)];
+$at = 'Topic';
+foreach (Workflow::STEPS as $name => $statuses) {
+    $at = in_array($status, $statuses, true) ? $name : $at;
+}
+$start = $open[$at] ? $at : (string)array_key_last(array_filter(array_slice($open, 0, array_search($at, array_keys($open), true) + 1)));
+$panel = static fn(string $name): string => 'data-panel="' . $name . '" role="tabpanel"' . ($name === $start ? '' : ' hidden');
 ?>
 <div class="gfy gfs">
-    <ol class="gfs-steps">
-        <?php foreach (Workflow::STEPS as $name => $statuses): $now = in_array($status, $statuses, true); $reached = $reached || $now; ?>
-            <li class="<?= $now ? 'gfs-now' : ($reached || $status === Workflow::DROPPED ? '' : 'gfs-done') ?>"<?= $now ? ' aria-current="step"' : '' ?>><?= $e(__($name)) ?></li>
+    <div class="gfs-steps" role="tablist">
+        <?php $before = true; foreach ($open as $name => $can): $before = $before && $name !== $at; ?>
+            <button type="button" role="tab" data-tab="<?= $a($name) ?>" aria-selected="<?= $name === $start ? 'true' : 'false' ?>" class="<?= $name === $at ? 'gfs-at' : ($before ? 'gfs-done' : '') ?>"<?= $can ? '' : ' disabled' ?>><?= $e(__($name)) ?></button>
         <?php endforeach; ?>
-    </ol>
+    </div>
     <p class="gfy-lead"><span class="gfy-tag <?= $failed && $working ? 'gfy-bad' : 'gfy-wait' ?>"><?= $e(__(Workflow::label($status, $failed))) ?></span>
         <?= $e($episode['niche'] ?? '') ?> <span class="gfy-tag"><?= $e($episode['format'] === Workflow::SHORT ? __('Upright') : __('Wide')) ?></span>
         <span class="gfy-tag"><?= $e($episode['style_words'] !== null ? mb_strimwidth($episode['style_words'], 0, 60, '...') : __($block->style()['name'])) ?></span></p>
@@ -52,6 +62,7 @@ $reached = false;
             </div>
         <?php endif; ?>
 
+        <div <?= $panel('Topic') ?>>
         <?php if ($status === Workflow::TOPIC): ?>
             <div class="gfy-form">
                 <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
@@ -65,8 +76,16 @@ $reached = false;
                 <?= $block->button('approve_topic', (string)__('Approve the topic'), 'action-primary') ?>
                 <?= $block->button('save', (string)__('Save')) ?>
             </div>
+        <?php else: ?>
+            <dl class="gfs-facts"><dt><?= $e(__('Title')) ?></dt><dd><?= $e($episode['working_title']) ?></dd>
+                <dt><?= $e(__('What it is about')) ?></dt><dd><?= nl2br($e($episode['topic'] ?: '-')) ?></dd>
+                <dt><?= $e(__('What you want from it')) ?></dt><dd><?= nl2br($e($episode['angle'] ?: '-')) ?></dd>
+                <dt><?= $e(__('Length')) ?></dt><dd><?= $e($episode['seconds'] === null ? '-' : __('%1 seconds', $episode['seconds'])) ?></dd>
+                <dt><?= $e(__('Style')) ?></dt><dd><?= $e($episode['style_words'] ?? __($block->style()['name'])) ?></dd></dl>
         <?php endif; ?>
+        </div>
 
+        <div <?= $panel('Script') ?>>
         <?php if ($status === Workflow::SCRIPT): ?>
             <div class="gfy-form gfs-wide">
                 <label><?= $e(__('Title')) ?><input type="text" name="working_title" list="gfs-titles" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
@@ -89,7 +108,9 @@ $reached = false;
             <?php endif; ?>
             <?php if (!empty($notes['notes'])): ?><div class="message message-notice"><?= nl2br($e($notes['notes'])) ?></div><?php endif; ?>
         <?php elseif ((string)$episode['script'] !== ''): ?>
-            <details class="gfs-script"><summary><?= $e(__('Script')) ?></summary><p><?= nl2br($e($episode['script'])) ?></p></details>
+            <div class="gfs-script"><p><?= nl2br($e($episode['script'])) ?></p></div>
+            <?php if ($block->can('back_to_script')): ?><div class="gfs-buttons"><?= $block->button('back_to_script', (string)__('Change the script'), 'action-secondary',
+                (string)__('Approving it again plans new shots, and their pictures start again. Carry on?')) ?></div><?php endif; ?>
         <?php endif; ?>
 
         <?php if ($episode['sources'] !== []): ?>
@@ -115,48 +136,61 @@ $reached = false;
                 <?= $block->button('new_script', (string)__('Write a new one'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?></div>
         <?php endif; ?>
 
-        <?php if ($status === Workflow::IMAGES): ?>
-            <div class="gfs-shots">
-            <?php foreach ($block->shots() as $shot): $name = 'shot[' . $shot['id'] . ']'; ?>
-                <section class="gfs-shot">
-                    <h3><?= $e(strtoupper($shot['id'])) ?> <?php if ($block->isStory()): ?><span class="gfy-tag"><?= $e(__('about %1 s', $shot['about'])) ?></span>
-                        <span class="gfy-tag<?= $shot['make'] === 'still' ? '' : ' gfy-wait' ?>"><?= $e(['still' => __('still picture'), 'clip' => __('best as a clip'), '3d' => __('best in 3D')][$shot['make']]) ?></span>
-                    <?php else: ?><span class="gfy-tag"><?= $e(__($shot['type'])) ?></span><?php endif; ?></h3>
-                    <?php foreach ($shot['said'] as $said): ?><p><?php if ($said['who'] !== ''): ?><strong><?= $e($said['who']) ?>:</strong> <?php endif; ?><?= $e($said['text'] !== '' ? $said['text'] : __('No words')) ?></p><?php endforeach; ?>
-                    <?php if (!$block->isStory()): ?><label><?= $e(__('Words on screen')) ?><input type="text" class="admin__control-text" name="<?= $a($name) ?>[screen_text]" maxlength="200" value="<?= $a($shot['screen_text']) ?>"/></label><?php endif; ?>
-                    <?php if ($shot['items'] !== []): ?><p class="gfy-help"><?= $e(implode(', ', array_map(static fn(array $item): string => $item['label'] . ($item['value'] > 0 && $shot['type'] !== 'diagram' ? ' ' . $item['value'] . ' ' . $shot['unit'] : ''), $shot['items']))) ?></p><?php endif; ?>
-                    <?php if (($shot['people'] ?? []) !== []): ?><p class="gfy-help"><?= $e(implode('; ', array_map(static fn(array $person): string => $person['action'] . ', ' . $person['mood'] . ($person['says'] === '' ? '' : ', says "' . $person['says'] . '"'), $shot['people']))) ?> (<?= $e($shot['setting']) ?>)</p><?php endif; ?>
-                    <?php if ($shot['needs_image']): $again = $shot['same_as'] ?? null; ?>
-                        <?php if ($again !== null): ?><p class="gfy-help"><?= $e(__('Shows the picture of %1 again, unless you add one here.', strtoupper($again))) ?></p><?php endif; ?>
-                        <details<?= $again === null ? ' open' : '' ?>><summary><?= $e($again === null ? __('Picture') : __('Add one here')) ?></summary>
-                        <label><?= $e(__('What it shows')) ?><textarea class="admin__control-textarea" rows="3" name="<?= $a($name) ?>[image_prompt]"><?= $e($shot['image_prompt']) ?></textarea></label>
-                        <?php if (($shot['moves'] ?? '') !== ''): ?><label><?= $e(__('What moves')) ?><textarea class="admin__control-textarea" rows="2" name="<?= $a($name) ?>[moves]"><?= $e($shot['moves']) ?></textarea></label><?php endif; ?>
-                        <div class="gfs-make">
-                            <button type="button" class="action-secondary" data-copy="<?= $a($shot['midjourney']) ?>"><?= $e(__('Copy for Midjourney')) ?></button>
-                            <?php if (($shot['moves'] ?? '') !== ''): ?><button type="button" class="action-secondary" data-copy="<?= $a($shot['moves']) ?>"><?= $e(__('Copy the movement')) ?></button><?php endif; ?>
-                            <?php if ($shot['scene_id'] !== null): ?><a href="<?= $escaper->escapeUrl($block->getUrl('*/scenes/view', ['id' => $shot['scene_id']])) ?>"><?= $e(__('Open its 3D scene')) ?></a>
-                            <?php else: ?><?= $block->button('scene:' . $shot['id'], (string)__('Make it in 3D')) ?><?php endif; ?>
-                        </div>
-                        <?php if ($shot['pictures'] !== []): ?><div class="gfs-pictures">
-                            <?php foreach ($shot['pictures'] as $picture): $moving = str_ends_with($picture['path'], '.mp4'); ?>
+        </div>
+
+        <div <?= $panel('Pictures') ?>>
+        <?php $editing = $status === Workflow::IMAGES; ?>
+        <?php if (!$editing && $block->can('back_to_images')): ?><div class="gfs-buttons"><?= $block->button('back_to_images', (string)__('Change the shots')) ?></div><?php endif; ?>
+        <?php if ($shots !== []): $stills = count(array_filter(array_column($shots, 'still'))); $minutes = $block->movingMinutes($shots); ?>
+            <?php if ($editing && $stills > 0): ?><div class="message message-notice"><?= $e(__('%1 of these are still pictures. Make them move before you make the video.', $stills)) ?>
+                <?= $e($minutes === null ? __('It takes several minutes for each.') : __('It takes about %1 minutes in all.', $minutes)) ?></div><?php endif; ?>
+            <div class="gfs-rows">
+            <?php foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $again = $shot['same_as'] ?? null; $shown = $shot['shown'];
+                $moving = $shown !== null && str_ends_with($shown['path'], '.mp4'); $rough = $shown !== null && str_contains($shown['path'], '/scenes/'); ?>
+                <section class="gfs-row">
+                    <div class="gfs-words">
+                        <h3><?= $e(strtoupper($shot['id'])) ?> <span class="gfy-tag"><?= $e(__('about %1 s', $shot['about'])) ?></span></h3>
+                        <?php foreach ($shot['said'] as $said): ?><p><?php if ($said['who'] !== ''): ?><strong><?= $e($said['who']) ?>:</strong> <?php endif; ?><?= $e($said['text'] !== '' ? $said['text'] : __('No words')) ?></p><?php endforeach; ?>
+                        <?php if (!$block->isStory() && $editing): ?><label><?= $e(__('Words on screen')) ?><input type="text" class="admin__control-text" name="<?= $a($name) ?>[screen_text]" maxlength="200" value="<?= $a($shot['screen_text']) ?>"/></label><?php endif; ?>
+                        <?php if ($shot['items'] !== []): ?><p class="gfy-help"><?= $e(implode(', ', array_map(static fn(array $item): string => $item['label'] . ($item['value'] > 0 && $shot['type'] !== 'diagram' ? ' ' . $item['value'] . ' ' . $shot['unit'] : ''), $shot['items']))) ?></p><?php endif; ?>
+                        <?php if (($shot['people'] ?? []) !== []): ?><p class="gfy-help"><?= $e(implode('; ', array_map(static fn(array $person): string => $person['action'] . ', ' . $person['mood'] . ($person['says'] === '' ? '' : ', says "' . $person['says'] . '"'), $shot['people']))) ?> (<?= $e($shot['setting']) ?>)</p><?php endif; ?>
+                        <?php if ($shot['needs_image'] && $editing && $again === null): ?>
+                            <details><summary><?= $e(__('What the picture shows')) ?></summary><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[image_prompt]" aria-label="<?= $a(__('What the picture shows')) ?>"><?= $e($shot['image_prompt']) ?></textarea></details>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($shot['needs_image']): ?>
+                    <div class="gfs-see">
+                        <h4><?= $e($shown === null ? __('Picture') : ($rough ? __('3D rough, used as it is') : ($moving ? __('Moving') : __('Still picture')))) ?></h4>
+                        <?php if ($shown === null): ?><div class="gfs-empty"><?= $e(__('No picture yet')) ?></div>
+                        <?php elseif ($moving): ?><video src="<?= $escaper->escapeUrl($block->fileUrl($shown['path'])) ?>" muted loop autoplay playsinline preload="metadata" aria-label="<?= $a(__('Clip for %1', $shot['id'])) ?>"></video>
+                        <?php else: ?><img src="<?= $escaper->escapeUrl($block->fileUrl($shown['path'])) ?>" alt="<?= $a(__('Picture for %1', $shot['id'])) ?>" loading="lazy"/><?php endif; ?>
+                        <?php if ($again !== null && $shot['pictures'] === []): ?><span class="gfy-help"><?= $e(__('From %1', strtoupper($again))) ?></span><?php endif; ?>
+                    </div>
+                    <?php if ($editing): ?><div class="gfs-do">
+                        <?php if (count($shot['pictures']) > 1): ?><details><summary><?= $e(__('Use another of %1', count($shot['pictures']))) ?></summary><div class="gfs-pictures">
+                            <?php foreach (array_reverse($shot['pictures']) as $picture): ?>
                                 <label class="gfs-picture"><input type="radio" name="pick[<?= $a($shot['id']) ?>]" value="<?= (int)$picture['asset_id'] ?>"<?= $picture['picked'] ? ' checked' : '' ?>/>
-                                    <?php if ($moving): ?><video src="<?= $escaper->escapeUrl($block->fileUrl($picture['path'])) ?>" muted loop autoplay playsinline preload="metadata" aria-label="<?= $a(__('Clip for %1', $shot['id'])) ?>"></video>
+                                    <?php if (str_ends_with($picture['path'], '.mp4')): ?><video src="<?= $escaper->escapeUrl($block->fileUrl($picture['path'])) ?>" muted preload="metadata"></video>
                                     <?php else: ?><img src="<?= $escaper->escapeUrl($block->fileUrl($picture['path'])) ?>" alt="<?= $a(__('Choice for %1', $shot['id'])) ?>" loading="lazy"/><?php endif; ?></label>
-                            <?php endforeach; ?>
-                        </div><?php elseif ($again === null): ?><p><span class="gfy-tag gfy-bad"><?= $e(__('No picture yet')) ?></span></p><?php endif; ?>
-                        <label class="gfs-upload"><?= $e(__('Add a picture or clip')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
-                        <?php if ($episode['pictures'] === Workflow::MAC && $again === null): ?><label class="gfy-check"><input type="checkbox" name="redraw[]" value="<?= $a($shot['id']) ?>"/> <?= $e(__('Draw this one again')) ?></label><?php endif; ?>
-                        </details>
+                            <?php endforeach; ?></div></details><?php endif; ?>
+                        <?php if ($shot['can_move']): ?><label class="gfy-check"><input type="checkbox" name="animate[]" value="<?= $a($shot['id']) ?>"<?= $shot['still'] ? ' checked' : '' ?>/> <?= $e($shot['still'] ? __('Make it move') : __('Make it move again')) ?></label><?php endif; ?>
+                        <?php if ($episode['pictures'] === Workflow::MAC && $again === null): ?><label class="gfy-check"><input type="checkbox" name="redraw[]" value="<?= $a($shot['id']) ?>"/> <?= $e(__('Draw it again')) ?></label><?php endif; ?>
+                        <button type="button" class="action-secondary" data-copy="<?= $a($shot['midjourney']) ?>"><?= $e(__('Copy for Midjourney')) ?></button>
+                        <label class="gfs-upload"><?= $e(__('Add your own')) ?> <input type="file" name="picture[<?= $a($shot['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
+                    </div><?php endif; ?>
                     <?php endif; ?>
                 </section>
             <?php endforeach; ?>
             </div>
+        <?php endif; ?>
+        <?php if ($editing): ?>
             <?php if ($music = $block->music()): ?>
                 <div class="gfy-form"><label><?= $e(__('Music')) ?><select name="music" class="admin__control-select"><option value=""><?= $e(__('None')) ?></option>
                     <?php foreach ($music as $file): ?><option value="<?= $a($file) ?>"<?= $episode['music'] === $file ? ' selected' : '' ?>><?= $e($file) ?></option><?php endforeach; ?></select></label></div>
             <?php endif; ?>
             <div class="gfs-buttons">
-                <?= $block->button('approve_images', (string)__('Approve and make the video'), 'action-primary') ?>
+                <?= $block->button('animate', (string)__('Make the ticked ones move'), $stills > 0 ? 'action-primary' : 'action-secondary') ?>
+                <?= $block->button('approve_images', (string)__('Approve and make the video'), $stills > 0 ? 'action-secondary' : 'action-primary') ?>
                 <?php if ($block->missing() !== []): ?><?= $block->button('draft', (string)__('Make a draft without the missing pictures')) ?><?php endif; ?>
                 <?= $block->button('save', (string)__('Save and add the files')) ?>
                 <?php if ($episode['pictures'] === Workflow::MAC): ?><?= $block->button('redraw', (string)__('Draw the ticked ones again')) ?><?php endif; ?>
@@ -166,7 +200,32 @@ $reached = false;
                 <?= $block->button('redo_shots', (string)__('Plan again'), 'action-secondary', (string)__('This replaces every shot and its pictures. Carry on?')) ?></div>
         <?php endif; ?>
 
-        <?php if (($video = $block->videoUrl()) && in_array($status, [Workflow::FINAL, Workflow::READY, Workflow::PUBLISHED, Workflow::REVIEWED], true)): ?>
+        </div>
+
+        <div <?= $panel('3D Scene') ?>>
+        <?php if ($shots !== []): ?>
+            <div class="gfs-film" data-film="<?= $a($block->film()) ?>">
+                <div class="gfs-screen"><canvas></canvas><p class="gfs-line" data-line></p>
+                    <input type="range" min="0" step="0.01" value="0" aria-label="<?= $a(__('Time')) ?>"/>
+                    <div class="gfs-buttons"><button type="button" class="action-secondary" data-play><?= $e(__('Play')) ?></button> <output></output></div></div>
+                <div class="gfs-direct">
+                    <p class="gfy-lead" data-none hidden><?= $e(__('One 3D scene of the whole episode, made from the pictures. Claude looks at them in order and works out the places, the people and the camera.')) ?></p>
+                    <ol class="gfs-talk" data-talk aria-live="polite"></ol>
+                    <?php if ($editing): ?>
+                        <label data-some><?= $e(__('What should change?')) ?><textarea class="admin__control-textarea" rows="3" maxlength="4000" placeholder="<?= $a(__('When the bike turns up, get lower and closer. He should look at the door before he takes the parcel.')) ?>"></textarea></label>
+                        <div class="gfs-buttons"><button type="button" class="action-primary" data-change data-some><?= $e(__('Change it')) ?></button>
+                            <button type="button" class="action-secondary" data-make><?= $e(__('Make the 3D scene from the pictures')) ?></button></div>
+                    <?php endif; ?>
+                    <p data-said role="status"></p>
+                </div>
+                <div class="gfs-board" data-board></div>
+            </div>
+        <?php endif; ?>
+        </div>
+
+        <div <?= $panel('Video') ?>>
+        <?php if ($video !== null): ?>
+            <?php if (in_array($status, [Workflow::SCRIPT, Workflow::PLANNING, Workflow::DRAWING, Workflow::IMAGES, Workflow::RENDERING], true)): ?><p class="gfy-help"><?= $e(__('This is the last one made, before what you are changing now.')) ?></p><?php endif; ?>
             <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
             <p><a href="<?= $escaper->escapeUrl($video) ?>" download><?= $e(__('Download the video')) ?></a>
                 <?php if ($captions = $block->captionsUrl()): ?> &middot; <a href="<?= $escaper->escapeUrl($captions) ?>" download><?= $e(__('Download the captions')) ?></a><?php endif; ?></p>
@@ -188,6 +247,9 @@ $reached = false;
             </div>
         <?php endif; ?>
 
+        </div>
+
+        <div <?= $panel('Upload') ?>>
         <?php if ($status === Workflow::READY): ?>
             <h2><?= $e(__('Upload it to YouTube')) ?></h2>
             <div class="gfy-form gfs-wide">
@@ -206,6 +268,9 @@ $reached = false;
             </div>
         <?php endif; ?>
 
+        </div>
+
+        <div <?= $panel('Review') ?>>
         <?php if (in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)): $review = $block->review(); ?>
             <p><a href="<?= $escaper->escapeUrl($episode['published_url']) ?>" target="_blank" rel="noopener"><?= $e(__('Open it on YouTube')) ?></a></p>
             <h2><?= $e(__('How did it do?')) ?></h2>
@@ -220,6 +285,8 @@ $reached = false;
             <div class="gfs-buttons"><?= $block->button('review', (string)__('Save the review'), 'action-primary') ?></div>
         <?php endif; ?>
 
+        </div>
+
         <?php if ($status === Workflow::DROPPED): ?>
             <div class="gfs-buttons"><?= $block->button('restore', (string)__('Bring it back'), 'action-primary') ?></div>
         <?php elseif ($block->can('drop')): ?>
@@ -233,7 +300,16 @@ $script = 'document.querySelectorAll(".gfs-form button[data-ask]").forEach(funct
 $script .= 'document.querySelectorAll("[data-copy]").forEach(function (button) { button.addEventListener("click", function () {'
     . 'navigator.clipboard.writeText(button.dataset.copy).then(function () { var was = button.textContent; button.textContent = "Copied";'
     . 'window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
+$script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
+    . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
+    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); }'
+    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.addEventListener("click", function () { openTab(tab.dataset.tab);'
+    . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab)); }); });'
+    . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); if (asked) { openTab(asked.dataset.tab); }';
 if ($working && !$failed) {
-    $script .= 'window.setTimeout(function () { window.location.reload(); }, 15000);';
+    $script .= 'window.setInterval(function () { if (!typed) { window.location.reload(); } }, 15000);';
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
+if ($shots !== []) {
+    echo /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module', 'src' => $block->scenePlayer()], ' ', false);
+}

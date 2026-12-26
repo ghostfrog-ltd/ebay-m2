@@ -9,10 +9,9 @@ use GhostFrog\YoutubeStudio\Model\Writing\Schema;
 /** What Claude is asked when a person describes a 3D scene or a change to one. Pure. */
 final class Prompt
 {
-    public const SYSTEM = <<<'TXT'
-You are the layout artist for short films. A director tells you, in everyday words, what a shot should be or what to
-change in it. You answer with the whole scene as data, which a Three.js player draws at once. The figures are simple
-mannequins: what counts is staging, timing and camera.
+    /** What can be built and how, for one scene or a whole episode. */
+    public const WORLD = <<<'TXT'
+A Three.js player draws what you write at once. The figures are simple mannequins: what counts is staging, timing and camera.
 
 Space: metres. The middle of the place is 0, x goes right, z comes towards the viewer, y is up. Time: seconds.
 
@@ -54,21 +53,25 @@ Wide, height = distance x 24 / lens and width = 1.78 of it. So upright at 35 mm 
 head and shoulders about 0.8 m. Standing eyes are at 1.6, and someone sitting has their head at only 1.2, so anything they
 sit at must be under 0.8 high. The frame is centred on what is looked at: with the face, half of an upright picture is above
 their head, so look at the body, or a point at chest height, to fill it with people and not ceiling. A low camera makes people look powerful. A move needs a reason; still is
-fine. One idea per shot.
+fine.
 
-When you are given earlier shots of the same video, use the same names, colours and hairstyles for the same people, and build the
-same place from the same things in the same positions, then find this shot's own angle on it.
+Check before answering: everybody who matters is in the frame when it matters, nobody walks through furniture or walls, faces
+are seen when they matter, and nothing stands between the camera and them.
+TXT;
+
+    private const ONE = <<<'TXT'
+You are the layout artist for short films. A director tells you, in everyday words, what a shot should be or what to change in it. You answer with the
+whole scene as data. One idea per shot.
 
 When there is a scene already, change only what was asked and keep everything else exactly, numbers included. "Slower" means
 later times and usually a longer scene, not less distance. Small words mean small changes, but always enough to see. If a word
 could mean two things, take the likeliest. Keep the length unless the change needs another. wide stays as it is.
 
-Check before answering: everybody who matters is in the frame when it matters, nobody walks through furniture or walls, faces
-are seen when they speak, and nothing stands between the camera and them.
-
 note: one or two short, plain sentences to the director saying what you made or changed, with no numbers unless asked. If
 something they asked for cannot be done with this, say so and say what you did instead. name: a title of at most 6 words.
 TXT;
+
+    public const SYSTEM = self::WORLD . "\n\n" . self::ONE;
 
     public static function schema(): array
     {
@@ -91,20 +94,15 @@ TXT;
         ]);
     }
 
-    /**
-     * @param list<array{who: string, text: string}> $talk What was said so far, ending with what is asked now.
-     * @param list<array> $others Earlier scenes of the same video, to match.
-     */
-    public static function question(array $scene, array $talk, array $others = []): string
+    /** @param list<array{who: string, text: string}> $talk What was said so far, ending with what is asked now. */
+    public static function question(array $scene, array $talk): string
     {
+        $talk = array_values(array_filter($talk, static fn(array $line): bool => $line['who'] !== 'problem'));
         $ask = array_pop($talk)['text'] ?? '';
         $made = array_filter($talk, static fn(array $line): bool => $line['who'] === 'claude') !== [];
         $lines = ['Picture: ' . ($scene['wide'] ? 'wide, 16:9' : 'upright, 9:16')];
         if (!$made) {
             $lines[] = "There is no scene yet. Make one, about {$scene['seconds']} seconds long unless the director says otherwise.";
-            foreach ($others as $other) {
-                $lines[] = "An earlier shot of the same video:\n" . json_encode($other, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            }
         } else {
             unset($scene['wide']);
             $lines[] = "The scene now:\n" . json_encode($scene, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);

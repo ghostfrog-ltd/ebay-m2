@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model\Rendering;
 
 use GhostFrog\YoutubeStudio\Model\Episodes;
+use GhostFrog\YoutubeStudio\Model\Scene\Film;
+use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use Magento\Framework\App\ResourceConnection;
@@ -29,6 +31,7 @@ class Jobs
         private readonly Episodes $episodes,
         private readonly JobSpec $spec,
         private readonly Folder $folder,
+        private readonly Films $films,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -43,6 +46,46 @@ class Jobs
             return;
         }
         $this->start($episodeId, $job);
+    }
+
+    /**
+     * Turns pictures into moving clips.
+     *
+     * @param string[]|null $only Shot IDs, or null for every shot that does not move yet.
+     */
+    public function animate(int $episodeId, ?array $only = null): void
+    {
+        $episode = $this->withMovement($this->episodes->get($episodeId));
+        $pictures = $this->episodes->pictures($episodeId);
+        $job = $this->spec->animate($episode, $pictures, $only ?? $this->still($episode, $pictures));
+        if ($job['shots'] === []) {
+            $this->episodes->move($episodeId, Workflow::DRAWING, Workflow::IMAGES);
+            return;
+        }
+        $this->start($episodeId, $job);
+    }
+
+    /** What moves in each shot is what happens in the 3D scene, once there is one. */
+    private function withMovement(array $episode): array
+    {
+        $movements = Film::movements($this->films->get($episode)['film']);
+        foreach ($episode['shot_list'] as $i => $shot) {
+            $episode['shot_list'][$i]['moves'] = $movements[$shot['id']] ?? ($shot['moves'] ?? '');
+        }
+        return $episode;
+    }
+
+    /** Shots with a picture that does not move yet. @return string[] */
+    public function still(array $episode, array $pictures): array
+    {
+        return array_column(array_filter($episode['shot_list'], static fn(array $shot): bool => ShotList::needsImage($shot)
+            && ShotList::still($shot, $pictures) !== null && !ShotList::moves(ShotList::picked(['same_as' => null] + $shot, $pictures))), 'id');
+    }
+
+    /** Starts again what the Mac was doing for the pictures when it stopped. */
+    public function again(int $episodeId): void
+    {
+        ($this->latest($episodeId)['kind'] ?? '') === JobSpec::ANIMATE ? $this->animate($episodeId) : $this->draw($episodeId);
     }
 
     public function render(int $episodeId): void
@@ -98,6 +141,8 @@ class Jobs
             return;
         }
         $state = (string)($status['state'] ?? '');
+        // Each clip takes minutes, so it is taken in as soon as it is there, whatever happens to the rest.
+        $this->clips($job, (array)($status['result']['clips'] ?? []));
         if ($state === self::DONE) {
             $this->collect($job, (array)($status['result'] ?? []));
         } elseif ($state === self::FAILED) {
@@ -123,6 +168,12 @@ class Jobs
             }
             return;
         }
+        if ($job['kind'] === JobSpec::ANIMATE) {
+            if ($this->finish($job, self::DONE, count((array)($result['clips'] ?? [])) . ' shots move now.')) {
+                $this->episodes->move($id, Workflow::DRAWING, Workflow::IMAGES);
+            }
+            return;
+        }
         $pictures = [];
         foreach ((array)($result['images'] ?? []) as $image) {
             $pictures[] = [(string)$image['shot'], $this->folder->accept($id, (string)$image['path']), (string)$image['prompt']];
@@ -132,6 +183,21 @@ class Jobs
                 $this->episodes->addPicture($id, $shot, $path, $prompt);
             }
             $this->episodes->move($id, Workflow::DRAWING, Workflow::IMAGES);
+        }
+    }
+
+    private function clips(array $job, array $clips): void
+    {
+        if ($clips === []) {
+            return;
+        }
+        $id = (int)$job['episode_id'];
+        $have = array_column(array_merge(...array_values($this->episodes->pictures($id)) ?: [[]]), 'path');
+        foreach ($clips as $clip) {
+            $path = $this->folder->accept($id, (string)$clip['path']);
+            if (!in_array($path, $have, true)) {
+                $this->episodes->addPicture($id, (string)$clip['shot'], $path, (string)$clip['prompt'], Episodes::CLIP);
+            }
         }
     }
 

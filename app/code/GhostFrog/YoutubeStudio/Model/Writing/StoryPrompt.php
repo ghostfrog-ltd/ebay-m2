@@ -66,11 +66,13 @@ move. 0 for a new picture. Not for the shot just before. A picture shown again m
 still fit what is said and what has happened since. Still fill in shows and picture.
 
 move is what the frame does over a still: in, out, left, right, up or down. In for thoughts and tension, out for endings, sideways for places.
-make says how it comes to life:
-- still: the picture with that move is enough. Most shots.
-- clip: something in it must move: a head turning, hair, smoke, rain, hands. At most a third of the shots, the ones that matter most.
-- 3d: the movement itself is the point, or the camera must travel: vehicles, someone crossing a room, a turn, a chase. Few, or none.
-moves says in one sentence what moves and how, for clip and 3d, and is "" for still. Every shot needs a picture description whatever make is.
+Every picture is turned into a few seconds of real film, so every shot needs movement. moves says in one or two sentences what moves and how, starting
+from the picture as it is: small true things for people (breathing, a blink, eyes going to the door, a thumb turning a ring, a cloth going round), and what
+the place does (rain, smoke, steam, headlights, a swinging lamp), and what the camera does if anything. Only what fits in the shot's seconds. Nobody new
+comes in, nothing changes into something else, and nobody speaks or moves their lips, as the voice is laid over it. For a picture shown again, a different movement.
+
+make is clip for nearly every shot. It is 3d when the movement has to be exact and is worth blocking out first: vehicles, someone crossing a room, a turn, a
+chase, a camera that travels. Few, or none.
 TXT;
 
     public static function scriptSchema(): array
@@ -146,7 +148,7 @@ TXT;
         return Schema::object(['shots' => Schema::list(Schema::object([
             'first' => Schema::whole(), 'last' => Schema::whole(), 'seconds' => Schema::number(), 'shows' => Schema::list(Schema::text()),
             'picture' => Schema::text(), 'same_as' => Schema::whole(), 'move' => Schema::oneOf(ShotPrompt::MOTIONS),
-            'make' => Schema::oneOf(StoryShots::MAKES), 'moves' => Schema::text(),
+            'make' => Schema::oneOf(['clip', '3d']), 'moves' => Schema::text(),
         ]))]);
     }
 

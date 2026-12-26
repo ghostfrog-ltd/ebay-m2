@@ -9,9 +9,9 @@ import time
 import traceback
 from pathlib import Path
 
-from . import pictures, styles, voice
+from . import movement, pictures, styles, voice
 from .files import write
-from .render import render
+from .render import inside, render
 
 VERSION = 1
 
@@ -25,6 +25,7 @@ class Job:
         self.root, self.number, self.spec = root, number, spec
         self.jobs = root / "jobs"
         self.last = 0.0
+        self.made = None    # What is finished so far, for work so long that each piece should be handed over at once.
 
     def check(self) -> None:
         if (self.jobs / f"{self.number}.cancel").exists():
@@ -35,7 +36,7 @@ class Job:
         # Often enough to look alive, not so often that it slows the work.
         if time.time() - self.last > .5:
             self.last = time.time()
-            self.report("running", share, message)
+            self.report("running", share, message, self.made)
 
     def report(self, state: str, share: float, message: str, result: dict | None = None) -> None:
         write(self.jobs / f"{self.number}.status.json", {"state": state, "progress": round(share, 3), "message": message,
@@ -50,12 +51,39 @@ class Job:
             raise RuntimeError("This job is not one the renderer understands.")
         if spec["kind"] == "images":
             result = self.images()
+        elif spec["kind"] == "animate":
+            result = self.animate()
         elif spec["kind"] == "render":
             result = render(spec, self.root, progress=self.progress, check=self.check)
         else:
             raise RuntimeError(f"Unknown kind of job: {spec['kind']}")
         self.check()
         self.report("done", 1, "Done", result)
+
+    def animate(self) -> dict:
+        spec = self.spec
+        if not all(re.fullmatch(r"s\d{2,3}", shot["id"]) for shot in spec["shots"]):
+            raise RuntimeError("A shot has an odd name.")
+        self.made = {"clips": []}
+        total = sum(movement.frames(shot["seconds"]) for shot in spec["shots"])
+        done = 0
+        for n, shot in enumerate(spec["shots"]):
+            name = f"{spec['folder']}/clips/{shot['id']}-{self.number}.mp4"
+            # Picked up again after a stop, it does not make the finished ones twice.
+            if not (self.root / name).is_file():
+                pace, left = movement.pace(self.root), (total - done) / movement.FPS
+                wait = "" if pace is None else f", about {max(1, round(pace * left / 60))} minutes left"
+                message = f"Making shot {n + 1} of {len(spec['shots'])} move{wait}"
+
+                def check() -> None:
+                    self.progress(done / total, message)
+
+                self.last = 0
+                movement.animate(inside(self.root, shot["image"]), shot["prompt"], shot["seconds"], spec["format"],
+                                 self.number * 7919 + n, self.root / name, self.root, check)
+            done += movement.frames(shot["seconds"])
+            self.made["clips"].append({"shot": shot["id"], "path": name, "prompt": shot["prompt"]})
+        return self.made
 
     def images(self) -> dict:
         spec = self.spec
@@ -122,7 +150,7 @@ def run_one(root: Path, log=print) -> bool:
         job.run()
         log(f"Job {job.number}: done")
     except Cancelled:
-        job.report("cancelled", 0, "Cancelled")
+        job.report("cancelled", 0, "Cancelled", job.made)
         log(f"Job {job.number}: cancelled")
     except KeyboardInterrupt:
         # Put it back for next time.
@@ -130,7 +158,7 @@ def run_one(root: Path, log=print) -> bool:
         raise
     except Exception as error:
         traceback.print_exc()
-        job.report("failed", 0, str(error) or type(error).__name__)
+        job.report("failed", 0, str(error) or type(error).__name__, job.made)
     (job.jobs / f"{job.number}.running.json").unlink(missing_ok=True)
     (job.jobs / f"{job.number}.cancel").unlink(missing_ok=True)
     return True
@@ -140,7 +168,8 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     """Tells Magento the renderer is there, also in the middle of a long job."""
     has_voice = voice.available()
     while True:
-        write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice})
+        write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice,
+                                         "movement": movement.ready(), "pace": movement.pace(root)})
         if stop.wait(15):
             return
 

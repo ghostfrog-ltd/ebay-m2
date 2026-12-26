@@ -6,7 +6,6 @@ namespace GhostFrog\YoutubeStudio\Model\Scene;
 
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
-use GhostFrog\YoutubeStudio\Model\Workflow;
 use InvalidArgumentException;
 use Magento\Framework\App\ResourceConnection;
 
@@ -23,8 +22,8 @@ class Scenes
     ) {
     }
 
-    /** A scene for Claude to make from these words, on its own or for a shot of an episode. */
-    public function create(string $words, float $seconds = 5, bool $wide = false, ?int $episodeId = null, ?string $shotId = null): int
+    /** A scene for Claude to make from these words. */
+    public function create(string $words, float $seconds = 5, bool $wide = false): int
     {
         $words = mb_substr(trim($words), 0, 4000);
         if ($words === '') {
@@ -32,7 +31,7 @@ class Scenes
         }
         $db = $this->resource->getConnection();
         $db->insert($this->table(), self::row(['name' => mb_strimwidth($words, 0, 80, '...'), 'scene' => Spec::start($seconds, $wide),
-            'talk' => [['who' => 'you', 'text' => $words]]]) + ['episode_id' => $episodeId, 'shot_id' => $shotId]);
+            'talk' => [['who' => 'you', 'text' => $words]]]));
         return (int)$db->lastInsertId($this->table());
     }
 
@@ -53,30 +52,9 @@ class Scenes
     public function all(): array
     {
         $db = $this->resource->getConnection();
-        return $db->fetchAll($db->select()->from(['s' => $this->table()], ['scene_id', 'name', 'clip_path', 'clip_at', 'updated_at', 'shot_id', 'episode_id'])
-            ->joinLeft(['e' => $this->resource->getTableName(Episodes::TABLE)], 'e.episode_id = s.episode_id', ['episode' => 'working_title'])
+        return $db->fetchAll($db->select()->from(['s' => $this->table()], ['scene_id', 'name', 'clip_path', 'clip_at', 'updated_at'])
+            ->where('s.episode_id IS NULL')
             ->order(['s.updated_at DESC', 's.scene_id DESC']));
-    }
-
-    /** @return array<string, int> Shot ID => the newest scene made for it. */
-    public function forEpisode(int $episodeId): array
-    {
-        $db = $this->resource->getConnection();
-        return array_map('intval', $db->fetchPairs($db->select()->from($this->table(), ['shot_id', 'scene_id'])
-            ->where('episode_id = ?', $episodeId)->where('shot_id IS NOT NULL')->order('scene_id ASC')));
-    }
-
-    /** Finished scenes of the same episode, oldest first, for new ones to match. @return list<array> */
-    public function others(array $row, int $most): array
-    {
-        if ($row['episode_id'] === null) {
-            return [];
-        }
-        $db = $this->resource->getConnection();
-        $rows = $db->fetchAll($db->select()->from($this->table(), ['scene', 'talk'])->where('episode_id = ?', $row['episode_id'])
-            ->where('scene_id != ?', $row['scene_id'])->order('scene_id ASC'));
-        $made = array_filter($rows, static fn(array $other): bool => str_contains((string)$other['talk'], '"who":"claude"'));
-        return array_slice(array_map(static fn(array $other): array => Spec::clean((array)json_decode((string)$other['scene'], true)), array_values($made)), 0, $most);
     }
 
     public function change(int $id, array $data): void
@@ -85,25 +63,13 @@ class Scenes
             ['scene_id = ?' => $id]);
     }
 
-    /**
-     * Keeps an exported clip, and uses it for the scene's shot while that episode is at its pictures. Earlier clips stay.
-     *
-     * @return array{path: string, used: bool}
-     */
-    public function clip(int $id, array $file): array
+    /** Keeps an exported clip. Earlier ones stay. @return string Its path. */
+    public function clip(int $id, array $file): string
     {
-        $row = $this->get($id);
+        $this->get($id);
         $path = $this->folder->clip("scenes/$id", $file);
         $this->resource->getConnection()->update($this->table(), ['clip_path' => $path, 'clip_at' => gmdate('Y-m-d H:i:s')], ['scene_id = ?' => $id]);
-        $used = false;
-        if ($row['episode_id'] !== null && $row['shot_id'] !== null) {
-            $episode = $this->episodes->get((int)$row['episode_id']);
-            $used = $episode['status'] === Workflow::IMAGES && in_array($row['shot_id'], array_column($episode['shot_list'], 'id'), true);
-            if ($used) {
-                $this->episodes->addPicture((int)$row['episode_id'], $row['shot_id'], $path, null, Episodes::CLIP);
-            }
-        }
-        return ['path' => $path, 'used' => $used];
+        return $path;
     }
 
     /** Removes a scene with its clips, unless a shot is using one. */

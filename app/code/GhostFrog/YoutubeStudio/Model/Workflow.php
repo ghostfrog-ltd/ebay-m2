@@ -50,6 +50,7 @@ final class Workflow
         'approve_script' => [[self::SCRIPT], self::PLANNING],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
         'redraw' => [[self::IMAGES], self::DRAWING],
+        'animate' => [[self::IMAGES], self::DRAWING],
         'approve_images' => [[self::IMAGES], self::RENDERING],
         'draft' => [[self::IMAGES], self::RENDERING],
         'back_to_script' => [[self::PLANNING, self::DRAWING, self::IMAGES, self::FINAL], self::SCRIPT],
@@ -111,7 +112,7 @@ final class Workflow
         }
         return [
             self::TOPIC => 'Approve the topic', self::WRITING => 'Claude is writing', self::SCRIPT => 'Approve the script',
-            self::PLANNING => 'Claude is planning shots', self::DRAWING => 'Drawing pictures', self::IMAGES => 'Pick the pictures',
+            self::PLANNING => 'Claude is planning shots', self::DRAWING => 'The Mac is working', self::IMAGES => 'Pick the pictures',
             self::RENDERING => 'Making the video', self::FINAL => 'Approve the video', self::READY => 'Ready to upload',
             self::PUBLISHED => 'Published, review it', self::REVIEWED => 'Done', self::DROPPED => 'Dropped',
         ][$status] ?? $status;

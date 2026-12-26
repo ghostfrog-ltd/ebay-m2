@@ -55,6 +55,13 @@ class Folder
         return $file === null ? null : ['age' => max(0, time() - (int)($file['seen_at'] ?? 0))] + $file;
     }
 
+    /** About how many minutes the Mac needs to make this many seconds of video move, or null before it ever has. */
+    public function movingMinutes(float $seconds): ?int
+    {
+        $pace = $this->json(self::ROOT . '/movement.json')['pace'] ?? null;
+        return is_numeric($pace) ? max(1, (int)round($pace * $seconds / 60)) : null;
+    }
+
     /** A style's sample clip with what the renderer says about it, or null when it is not made yet. */
     public function sample(string $style): ?array
     {
@@ -76,6 +83,20 @@ class Folder
     {
         return str_starts_with($path, self::ROOT . "/episodes/$episodeId/") && !str_contains($path, '..')
             && preg_match('~^[\w./-]+$~', $path) === 1;
+    }
+
+    /** A picture as a small JPEG, big enough to see what is in it. */
+    public function small(string $path, int $longest = 720): string
+    {
+        $image = @imagecreatefromstring($this->media()->readFile($path));
+        if ($image === false) {
+            throw new RuntimeException('A picture could not be read: ' . basename($path));
+        }
+        $share = min(1, $longest / max(imagesx($image), imagesy($image)));
+        $image = imagescale($image, (int)round(imagesx($image) * $share), (int)round(imagesy($image) * $share), IMG_BICUBIC);
+        ob_start();
+        imagejpeg($image, null, 82);
+        return (string)ob_get_clean();
     }
 
     /** Stores your own picture or clip for a shot. */

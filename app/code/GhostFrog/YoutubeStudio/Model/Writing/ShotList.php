@@ -70,6 +70,34 @@ final class ShotList
         return null;
     }
 
+    /** The newest still picture for a shot, from the one it repeats if it has none: what a moving clip is made from. */
+    public static function still(array $shot, array $pictures): ?array
+    {
+        foreach ([$shot['id'], $shot['same_as'] ?? null] as $id) {
+            $stills = array_filter($pictures[$id] ?? [], static fn(array $picture): bool => !self::moves($picture));
+            $picked = array_filter($stills, static fn(array $picture): bool => (bool)$picture['picked']);
+            if ($stills !== []) {
+                return end($picked) ?: end($stills);
+            }
+        }
+        return null;
+    }
+
+    public static function moves(?array $picture): bool
+    {
+        return $picture !== null && str_ends_with((string)$picture['path'], '.mp4');
+    }
+
+    /** About how long the shot at a place in the list is on screen, with the lines that carry on over it. */
+    public static function seconds(array $shots, int $at): float
+    {
+        $seconds = StoryShots::seconds($shots[$at]);
+        while ($shots[++$at]['joined'] ?? false) {
+            $seconds += StoryShots::seconds($shots[$at]);
+        }
+        return $seconds;
+    }
+
     private static function shot(array $plan, string $narration, int $sources, bool $stickmen): array
     {
         $type = in_array($plan['type'] ?? '', $stickmen ? ShotPrompt::STICKMEN_TYPES : ShotPrompt::TYPES, true)

@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model;
 
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
-use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
-use GhostFrog\YoutubeStudio\Model\Scene\Scenes;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
-use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
 use InvalidArgumentException;
 
 /** What each button on an episode does. Every move past a checkpoint comes through here. */
@@ -18,9 +15,7 @@ class Actions
     public function __construct(
         private readonly Episodes $episodes,
         private readonly Jobs $jobs,
-        private readonly Folder $folder,
-        private readonly Scenes $scenes,
-        private readonly JobSpec $spec
+        private readonly Folder $folder
     ) {
     }
 
@@ -62,6 +57,7 @@ class Actions
             }
         }
         $redraw = $action === 'redraw' ? self::chosen($data) : null;
+        $moving = $action === 'animate' ? self::chosen($data, 'animate') : null;
         if (!$this->episodes->move($id, $status, $to, $extra)) {
             throw new InvalidArgumentException('The episode has just moved on. Refresh the page.');
         }
@@ -72,6 +68,9 @@ class Actions
             case 'redraw':
                 $this->episodes->clearPictures($id, $redraw);
                 $this->jobs->draw($id, $redraw);
+                break;
+            case 'animate':
+                $this->jobs->animate($id, $moving);
                 break;
             case 'approve_images':
             case 'draft':
@@ -87,33 +86,12 @@ class Actions
             'redo_script' => 'Claude is changing the script.', 'new_script' => 'Claude is writing a new script.',
             'approve_script' => 'Script approved. Claude is planning the shots.',
             'redo_shots' => 'Claude is planning the shots again.',
+            'animate' => 'Making them move. Each one appears here as it is done, so you can leave it running.',
             'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
             'draft' => 'A draft is being made, with a card wherever a picture is missing.',
             'rerender' => 'The video is being made again.', 'approve_final' => 'Approved. It is ready to upload.',
             'publish' => 'Marked as published.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
         ][$action] ?? 'Done.';
-    }
-
-    /** Starts a 3D scene for a shot, from what the plan says it shows. @return int The scene. */
-    public function scene(int $id, string $shotId, array $data, array $files = []): int
-    {
-        $episode = $this->episodes->get($id);
-        if ($episode['status'] !== Workflow::IMAGES) {
-            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
-        }
-        $this->save($episode, $data, $files);
-        $episode = $this->episodes->get($id);
-        foreach ($episode['shot_list'] as $i => $shot) {
-            if ($shot['id'] === $shotId) {
-                $seconds = StoryShots::seconds($shot);
-                while ($episode['shot_list'][++$i]['joined'] ?? false) {
-                    $seconds += StoryShots::seconds($episode['shot_list'][$i]);
-                }
-                return $this->scenes->create($this->spec->scene($shot, $episode), $seconds + 0.5,
-                    $episode['format'] !== Workflow::SHORT, $id, $shotId);
-            }
-        }
-        throw new InvalidArgumentException('That shot does not exist.');
     }
 
     private function save(array $episode, array $data, array $files): string
@@ -156,7 +134,7 @@ class Actions
         $shots = $episode['shot_list'];
         foreach ($shots as $i => $shot) {
             $typed = (array)($data['shot'][$shot['id']] ?? []);
-            foreach (['screen_text', 'image_prompt', 'moves'] as $field) {
+            foreach (['screen_text', 'image_prompt'] as $field) {
                 if (isset($typed[$field])) {
                     $shots[$i][$field] = trim((string)$typed[$field]);
                 }
@@ -182,7 +160,7 @@ class Actions
         }
         $this->episodes->change($id, ['error' => null]);
         if ($episode['status'] === Workflow::DRAWING) {
-            $this->jobs->draw($id);
+            $this->jobs->again($id);
         } elseif ($episode['status'] === Workflow::RENDERING) {
             $this->jobs->render($id);
         }
@@ -205,10 +183,10 @@ class Actions
     }
 
     /** Shots ticked for redrawing. */
-    private static function chosen(array $data): array
+    private static function chosen(array $data, string $field = 'redraw'): array
     {
-        $shots = array_values(array_filter(array_map('strval', (array)($data['redraw'] ?? []))));
-        return $shots !== [] ? $shots : throw new InvalidArgumentException('Tick the shots to draw again.');
+        $shots = array_values(array_filter(array_map('strval', (array)($data[$field] ?? []))));
+        return $shots !== [] ? $shots : throw new InvalidArgumentException('Tick the shots first.');
     }
 
     private static function need(array $data, string $key, string $message): string
