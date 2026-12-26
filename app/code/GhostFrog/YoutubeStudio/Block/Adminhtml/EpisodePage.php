@@ -153,6 +153,13 @@ class EpisodePage extends Template
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
+    /** How long the 3D scene will be, from the words in each scene. */
+    public function filmLength(): string
+    {
+        $seconds = (int)round(array_sum(array_column(Films::shots($this->episode), 'seconds')));
+        return $seconds < 60 ? "$seconds seconds" : intdiv($seconds, 60) . ' min ' . ($seconds % 60) . ' s';
+    }
+
     /** The script that plays the 3D scene. */
     public function scenePlayer(): string
     {

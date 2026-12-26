@@ -149,6 +149,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
             <?php $strip(); ?>
+            <?php if ($block->isStory()): ?><p><?= $e(__('The 3D scene will be about %1 long.', $block->filmLength())) ?></p><?php endif; ?>
             <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture, or a scene by its handle, to move it. Click a picture to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
             <div class="gfs-rows">
             <?php $number = 0; foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $first = $shot['start']; $again = $shot['same_as'] ?? null; ?>
