@@ -60,6 +60,12 @@ final class StoryShots
         return $shots;
     }
 
+    /** A scene with nothing in it yet. */
+    public static function blank(): array
+    {
+        return self::shot([], [], [], '');
+    }
+
     private static function byLine(array $pieces): array
     {
         $lines = [];

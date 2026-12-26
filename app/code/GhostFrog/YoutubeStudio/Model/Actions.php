@@ -43,6 +43,9 @@ class Actions
         if (preg_match('/^(add|delete)_scene:(s\d{2,3})$/', $action, $match) === 1) {
             return $this->changeScenes($episode, $match[1], $match[2], $data, $files);
         }
+        if ($action === 'delete_scenes') {
+            return $this->deleteScenes($episode, $data, $files);
+        }
         $to = Workflow::apply($status, $action);
         // Changes typed in before pressing the button count too.
         $this->save($episode, $data, $files);
@@ -149,9 +152,26 @@ class Actions
             return 'Scene added. Say what happens in it and give it a picture.';
         }
         [$shots, $heir] = SceneList::remove($shots, $shotId);
+        if ($shots === []) {
+            return $this->deleteScenes($episode, [], []);
+        }
         $this->episodes->change($id, ['shot_list' => $shots]);
         $heir === null ? $this->episodes->forgetPictures($id, $shotId) : $this->episodes->handOver($id, $shotId, $heir);
         return 'Scene deleted.';
+    }
+
+    /** Every scene, with the pictures and the 3D made for them, so that nothing of them turns up in new ones. */
+    private function deleteScenes(array $episode, array $data, array $files): string
+    {
+        $id = (int)$episode['episode_id'];
+        if ($episode['status'] !== Workflow::IMAGES) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        $this->save($episode, $data, $files);
+        $this->episodes->change($id, ['shot_list' => []]);
+        $this->episodes->clearPictures($id);
+        $this->films->forget($id);
+        return 'All the scenes are deleted.';
     }
 
     private function save(array $episode, array $data, array $files): string

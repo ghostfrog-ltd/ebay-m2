@@ -9,13 +9,13 @@ use InvalidArgumentException;
 /** Adds scenes to an episode and takes them out. In the list a scene is a shot, with any joined to it for what others say in it. Pure. */
 final class SceneList
 {
-    /** An empty scene after another. The others keep their IDs, so their pictures and their 3D stay theirs. @return array{0: list<array>, 1: string} The list and the new ID. */
+    /** An empty scene after another, or the first one. The others keep their IDs, so their pictures and their 3D stay theirs. @return array{0: list<array>, 1: string} The list and the new ID. */
     public static function add(array $shots, string $after): array
     {
-        [, $end] = self::find($shots, $after);
-        $id = sprintf('s%02d', 1 + max(array_map(static fn(array $shot): int => (int)substr($shot['id'], 1), $shots)));
+        [, $end] = $shots === [] ? [0, 0] : self::find($shots, $after);
+        $id = sprintf('s%02d', 1 + max([0, ...array_map(static fn(array $shot): int => (int)substr($shot['id'], 1), $shots)]));
         $new = ['id' => $id, 'same_as' => null, 'joined' => false, 'added' => true, 'narration' => '', 'who' => '', 'take' => null, 'voice' => null, 'seconds' => 4,
-            'shows' => [], 'image_prompt' => '', 'moves' => '', 'type' => 'image', 'screen_text' => '', 'items' => [], 'people' => [], 'source' => null] + $shots[0];
+            'shows' => [], 'image_prompt' => '', 'moves' => '', 'type' => 'image', 'screen_text' => '', 'items' => [], 'people' => [], 'source' => null] + ($shots[0] ?? StoryShots::blank());
         array_splice($shots, $end, 0, [$new]);
         return [$shots, $id];
     }
@@ -29,9 +29,6 @@ final class SceneList
     {
         [$start, $end] = self::find($shots, $id);
         array_splice($shots, $start, $end - $start);
-        if ($shots === []) {
-            throw new InvalidArgumentException('That is the only scene. Add another before you delete it.');
-        }
         $heir = null;
         foreach ($shots as $i => $shot) {
             if (($shot['same_as'] ?? null) === $id) {

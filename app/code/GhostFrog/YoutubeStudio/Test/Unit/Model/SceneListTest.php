@@ -33,10 +33,11 @@ class SceneListTest extends TestCase
         self::assertNull(SceneList::remove(self::shots(), 's03')[1]);
     }
 
-    public function testTheOnlySceneStays(): void
+    public function testEverySceneCanGoAndANewOneCanBeAdded(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        SceneList::remove([self::shots()[0]], 's01');
+        self::assertSame([[], null], SceneList::remove([self::shots()[0]], 's01'));
+        [$shots, $id] = SceneList::add([], 's00');
+        self::assertSame(['s01', 's01', 'image', '', ''], [$id, $shots[0]['id'], $shots[0]['type'], $shots[0]['narration'], $shots[0]['image_prompt']]);
     }
 
     public function testWhatIsSaidInANewScene(): void

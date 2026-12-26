@@ -144,6 +144,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                 <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both><?= $e(__('Copy both for Claude')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div>
                 <div class="gfs-editor"><label for="gfs_scene_json"><?= $e(__('3. Claude\'s answer')) ?></label><textarea id="gfs_scene_json" name="scene_json" class="admin__control-textarea" rows="10" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here, then press Generate at the top.')) ?>"><?= $e($episode['scene_json'] ?? '') ?></textarea></div>
             </details>
+            <?php if ($shots === [] && $status === Workflow::IMAGES): ?><p><?= $e(__('There are no scenes.')) ?></p><div class="gfs-buttons"><?= $block->button('add_scene:s00', (string)__('Add a scene')) ?></div><?php endif; ?>
         <?php endif; ?>
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
@@ -183,7 +184,8 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             </div>
             <?php if ($editing): ?><div class="gfs-buttons">
                 <?php if ($episode['pictures'] === Workflow::MAC): ?><?= $block->button('redraw', (string)__('Draw the ticked ones'), $block->missing() !== [] ? 'action-primary' : 'action-secondary') ?><?php endif; ?>
-                <?= $block->button('save', (string)__('Save')) ?></div>
+                <?= $block->button('save', (string)__('Save')) ?>
+                <?= $block->button('delete_scenes', (string)__('Delete all scenes'), 'action-secondary', (string)__('Delete every scene, with its picture and the 3D scene? This cannot be undone.')) ?></div>
                 <?php if (!$generate): ?><div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude break it into scenes again. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
                 <?= $block->button('redo_shots', (string)__('Do the scenes again'), 'action-secondary', (string)__('This replaces every scene and its picture. Carry on?')) ?></div><?php endif; ?><?php endif; ?>
         <?php endif; ?>
