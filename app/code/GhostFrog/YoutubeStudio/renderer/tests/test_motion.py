@@ -112,3 +112,8 @@ def test_silence_round_the_words_is_cut_and_they_move_with_it():
     assert len(cut) / RATE == pytest.approx(.64, abs=.01)
     assert words == [("One", pytest.approx(.04), pytest.approx(.29)), ("two.", pytest.approx(.29), pytest.approx(.56))]
     assert trim(np.zeros(10, np.float32), [("x", 0, 1)])[1] == [("x", 0, 1)]
+
+
+def test_film_captions_hold_a_whole_sentence_and_do_not_break_at_commas():
+    words = [(word, n * .3, n * .3 + .28) for n, word in enumerate("You didn't, though. Keith, is it?".split())]
+    assert [" ".join(word[0] for word in group) for group in groups(words, 9, stops=".!?")] == ["You didn't, though.", "Keith, is it?"]

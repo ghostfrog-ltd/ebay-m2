@@ -70,6 +70,11 @@ class Config
         return $where === 'both' || ($where === 'short' && $format === Workflow::SHORT);
     }
 
+    public function captionStyle(): string
+    {
+        return $this->text('video/caption_style') ?: 'yellow';
+    }
+
     public function musicVolume(): float
     {
         return min(100, max(0, (int)$this->text('video/music_volume'))) / 100;

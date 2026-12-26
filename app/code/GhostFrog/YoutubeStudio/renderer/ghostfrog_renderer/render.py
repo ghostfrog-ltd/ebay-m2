@@ -136,7 +136,7 @@ def draw_shot(task: dict) -> tuple:
             image = clip.frame() if clip else shots.render(scene, page.copy(), index)
             image = np.ascontiguousarray(finish.apply(image, index))
             if task["captions"] and task["words"]:
-                captions.overlay(skia.Surface(image).getCanvas(), size, look, task["words"], index / FPS)
+                captions.overlay(skia.Surface(image).getCanvas(), size, task["words"], index / FPS, task["caption_style"])
             encoder.stdin.write(image.tobytes())
     except BrokenPipeError:
         pass
@@ -158,7 +158,7 @@ def still(task: dict, index: int) -> np.ndarray:
     image = shots.render(scene, draw.paper(look, size.width, size.height), index)
     image = np.ascontiguousarray(draw.Finish(look, size.width, size.height).apply(image, index))
     if task["captions"] and task["words"]:
-        captions.overlay(skia.Surface(image).getCanvas(), size, look, task["words"], index / FPS)
+        captions.overlay(skia.Surface(image).getCanvas(), size, task["words"], index / FPS, task["caption_style"])
     return image
 
 
@@ -167,7 +167,8 @@ def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
     for n, item in enumerate(placed):
         picture, clip = item["shot"].get("image"), item["shot"].get("clip")
         result.append({"number": n, "look": job.get("look", "explainer"), "format": job["format"],
-                       "captions": bool(job.get("captions")), "channel": job.get("channel", ""), "shot": {**item["shot"], "cuts": bool(job.get("cuts"))},
+                       "captions": bool(job.get("captions")), "caption_style": job.get("caption_style", "yellow"),
+                       "channel": job.get("channel", ""), "shot": {**item["shot"], "cuts": bool(job.get("cuts"))},
                        "words": item["words"], "frames": item["frames"],
                        "picture": str(inside(root, picture)) if picture else None,
                        "clip": str(inside(root, clip)) if clip else None,

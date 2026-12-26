@@ -19,6 +19,7 @@
                 <voice>bm_george</voice>
                 <speed>1.0</speed>
                 <captions>both</captions>
+                <caption_style>yellow</caption_style>
                 <music_volume>12</music_volume>
                 <description_footer></description_footer>
             </video>

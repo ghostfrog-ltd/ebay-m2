@@ -60,7 +60,7 @@ class JobSpec
             'cuts' => $episode['kind'] === Workflow::STORY, 'end' => $episode['kind'] !== Workflow::STORY,
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
-            'captions' => $this->config->burnCaptions($episode['format']),
+            'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),
             'music' => $episode['music'] === null ? null : 'music/' . $episode['music'], 'music_volume' => $this->config->musicVolume(),
             'shots' => $shots,
         ];

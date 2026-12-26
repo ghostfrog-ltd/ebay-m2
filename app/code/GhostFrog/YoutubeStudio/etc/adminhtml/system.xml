@@ -78,6 +78,17 @@
                         <option label="None">none</option>
                     </options>
                 </field>
+                <field id="caption_style" translate="label comment" type="select" sortOrder="45" showInDefault="1">
+                    <label>Caption Style</label>
+                    <comment>All plain, with nothing lighting up.</comment>
+                    <options>
+                        <option label="Yellow: small, rounded">yellow</option>
+                        <option label="Film: small, white">film</option>
+                        <option label="Book: white, with serifs">book</option>
+                        <option label="Modern: bold capitals">modern</option>
+                        <option label="Typewriter">typewriter</option>
+                    </options>
+                </field>
                 <field id="music_volume" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Music Volume %</label>
                     <comment>Music files go in pub/media/ghostfrog_youtube/music. It drops while the narrator speaks.</comment>

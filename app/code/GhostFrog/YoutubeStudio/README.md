@@ -83,6 +83,8 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
   project. It ignores lists of what to leave out, so a style's prompt says what it is, and a
   style in one colour has a `tint` that our own code applies to each picture. Without it, upload your own on
   the episode page.
+- **Captions**: small and plain, a whole phrase at a time, in one of the styles in `captions.py`, chosen under Studio Configuration.
+  No boxes, thick outlines or words lighting up: they make a video look cheap.
 - **Drawing**: Skia and OpenCV, in place of the plan's cairo, which has no ready-made Mac package.
 - **Music**: put files in `pub/media/ghostfrog_youtube/music` and choose one with the pictures. It drops while the narrator
   speaks.

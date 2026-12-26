@@ -1,18 +1,41 @@
-"""Word-by-word captions in the picture, and the caption file for YouTube."""
+"""Captions in the picture, and the caption file for YouTube."""
+from dataclasses import dataclass
+
 import skia
 
 from . import draw
-from .motion import clamp, pop, since
-from .style import Frame, Look, font
+from .motion import clamp
+from .style import Frame, font
 
 
-def groups(words: list, most: int, longest_gap: float = .6) -> list:
-    """Splits words into short groups that break at punctuation and pauses, never leaving one word over."""
+@dataclass(frozen=True)
+class Style:
+    """How captions look. Sizes are in hundredths of the picture's short side."""
+    families: tuple
+    size: float
+    bold: bool = False
+    capitals: bool = False
+    colour: tuple = (255, 255, 255)
+
+
+# The names are the choices under Studio Configuration in Magento. All are plain on purpose: no boxes, thick outlines
+# or words lighting up, which make a video look cheap.
+STYLES = {
+    "yellow": Style(("Futura", "Avenir Next"), 4.9, colour=(255, 222, 66)),
+    "film": Style(("Helvetica Neue", "Arial"), 4.7),
+    "book": Style(("Baskerville", "Georgia"), 6.0),
+    "modern": Style(("Avenir Next Condensed", "Helvetica Neue"), 7.6, bold=True, capitals=True),
+    "typewriter": Style(("American Typewriter", "Courier New"), 5.0),
+}
+
+
+def groups(words: list, most: int, longest_gap: float = .6, stops: str = ".!?,;:…") -> list:
+    """Splits words into groups that break at punctuation and pauses, never leaving one word over."""
     result, group = [], []
     for i, word in enumerate(words):
         group.append(word)
         following = words[i + 1] if i + 1 < len(words) else None
-        ends = word[0].rstrip("\"'”’)")[-1:] in {".", "!", "?", ",", ";", ":", "…"}
+        ends = word[0].rstrip("\"'”’)")[-1:] in tuple(stops)
         left = len(words) - i - 1
         if following is None or ends or following[1] - word[2] > longest_gap or (len(group) >= most and left != 1) \
                 or len(group) > most:
@@ -21,71 +44,46 @@ def groups(words: list, most: int, longest_gap: float = .6) -> list:
     return result
 
 
-def overlay(canvas, frame: Frame, look: Look, words: list, time: float) -> None:
-    """The group being spoken, with the word being spoken on a coloured block."""
-    for group in _cached(words, 4 if frame.upright else 7):
-        start, end = group[0][1], group[-1][2]
-        if not start - .05 <= time <= end + .25:
-            continue
-        later = [g for g in _cached(words, 4 if frame.upright else 7) if g[0][1] > start]
-        if later and time >= later[0][0][1] - .05:
-            continue
-        _group(canvas, frame, look, group, time)
-        return
+def overlay(canvas, frame: Frame, words: list, time: float, style: str = "yellow") -> None:
+    """The phrase being spoken, still and whole, like the subtitles of a film."""
+    phrases = _cached(words)
+    for n, phrase in enumerate(phrases):
+        following = phrases[n + 1][0][1] if n + 1 < len(phrases) else float("inf")
+        if phrase[0][1] - .05 <= time < min(phrase[-1][2] + .35, following - .05):
+            _phrase(canvas, frame, STYLES.get(style, STYLES["yellow"]), [word[0] for word in phrase])
+            return
 
 
 _memo: dict = {}
 
 
-def _cached(words: list, most: int) -> list:
-    key = (id(words), most)
-    if key not in _memo:
+def _cached(words: list) -> list:
+    if id(words) not in _memo:
         _memo.clear()
-        _memo[key] = groups(words, most)
-    return _memo[key]
+        _memo[id(words)] = groups(words, 9, stops=".!?…")
+    return _memo[id(words)]
 
 
-def _group(canvas, frame: Frame, look: Look, group: list, time: float) -> None:
-    u = frame.unit
-    size = u * (7.6 if frame.upright else 4.4)
-    width = frame.width * (.80 if frame.upright else .84)
-    face = font(look.body, size, True)
-    texts = [word[0] for word in group]
-    total = face.measureText(" ".join(texts))
-    if total > width * (2 if frame.upright else 1):
-        face = font(look.body, size * width * (2 if frame.upright else 1) / total * .94, True)
-    # A little wider than usual, so the coloured block clears the words beside it.
-    space = face.measureText(" ") * 1.3
-    # Into lines, at most two.
-    lines, line, used = [], [], 0.0
-    for word in group:
-        length = face.measureText(word[0])
-        if line and used + space + length > width:
-            lines.append((line, used))
-            line, used = [], 0.0
-        used += (space if line else 0) + length
-        line.append((word, length))
-    lines.append((line, used))
-    step = face.getSize() * 1.36
+def _phrase(canvas, frame: Frame, style: Style, words: list) -> None:
+    """On one line or two of about the same length, with a thin dark edge that keeps it readable on anything."""
+    words = [word.upper() for word in words] if style.capitals else words
+    size, width = frame.unit * style.size * (1 if frame.upright else .8), frame.width * .76
+    face = font(style.families, size, style.bold)
+    lines = [" ".join(words)]
+    if face.measureText(lines[0]) > width and len(words) > 1:
+        lines = min(([" ".join(words[:n]), " ".join(words[n:])] for n in range(1, len(words))),
+                    key=lambda pair: max(face.measureText(line) for line in pair))
+    widest = max(face.measureText(line) for line in lines)
+    if widest > width:
+        face = font(style.families, size * width / widest, style.bold)
+    step = face.getSize() * 1.28
     y = frame.caption_y - (len(lines) - 1) * step / 2
-    outline = draw.paint((0, 0, 0), .78, face.getSize() * .2)
-    current = max((word for word in group if word[1] <= time + .04), key=lambda word: word[1], default=group[0])
-    for line, length in lines:
+    for line in lines:
         # Upright pictures keep left of YouTube's buttons.
-        x = (frame.width * (.95 if frame.upright else 1) - length) / 2
-        for word, word_width in line:
-            if word is current:
-                grow = .92 + .08 * pop(since(time, word[1], .12))
-                pad = face.getSize() * .17
-                box = skia.Rect.MakeXYWH(x - pad, y - face.getSize() * .84, word_width + pad * 2, face.getSize() * 1.14)
-                box = skia.Rect.MakeXYWH(box.centerX() - box.width() * grow / 2, box.centerY() - box.height() * grow / 2,
-                                         box.width() * grow, box.height() * grow)
-                canvas.drawRoundRect(box, pad, pad, draw.paint(look.accent))
-                canvas.drawString(word[0], x, y, face, draw.paint(look.on_accent))
-            else:
-                canvas.drawString(word[0], x, y, face, outline)
-                canvas.drawString(word[0], x, y, face, draw.paint((255, 255, 255)))
-            x += word_width + space
+        x = (frame.width * (.95 if frame.upright else 1) - face.measureText(line)) / 2
+        canvas.drawString(line, x, y, face, draw.shadow(.55, face.getSize() * .2))
+        canvas.drawString(line, x, y, face, draw.paint((0, 0, 0), .8, face.getSize() * .09))
+        canvas.drawString(line, x, y, face, draw.paint(style.colour))
         y += step
 
 

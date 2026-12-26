@@ -78,7 +78,7 @@ def test_everyone_stays_inside_the_picture(action, upright):
 @pytest.mark.parametrize("setting", stickmen.SETTINGS)
 def test_every_place_is_drawn_and_moves(setting):
     people = [one(a, m, h, "Yes") for a, m, h in zip(("walk", "talk", "cheer"), stickmen.MOODS[1:], stickmen.HOLDS[1:])]
-    task = {"look": "stickmen", "format": "short", "captions": False, "channel": "", "words": [], "frames": 90, "picture": None,
+    task = {"look": "stickmen", "format": "short", "captions": False, "caption_style": "film", "channel": "", "words": [], "frames": 90, "picture": None,
             "shot": {**BLANK, "setting": setting, "people": people, "character": True, "screen_text": "Label"}}
     first, later = still(task, 10), still(task, 60)
     assert first.shape == (1920, 1080, 4)
@@ -86,6 +86,6 @@ def test_every_place_is_drawn_and_moves(setting):
 
 
 def test_a_shot_with_nobody_in_it_still_shows_someone():
-    task = {"look": "stickmen", "format": "long", "captions": False, "channel": "", "words": [], "frames": 30, "picture": None,
+    task = {"look": "stickmen", "format": "long", "captions": False, "caption_style": "film", "channel": "", "words": [], "frames": 30, "picture": None,
             "shot": {**BLANK, "people": []}}
     assert still(task, 5).min() < 80
