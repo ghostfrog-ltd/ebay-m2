@@ -47,6 +47,8 @@ Keep what is alive, even when it is untidy. Do not add plot, do not make it clev
             </images>
             <video>
                 <channel_name>GhostFrog</channel_name>
+                <splash>start</splash>
+                <splash_small></splash_small>
                 <voice>bm_george</voice>
                 <speed>1.0</speed>
                 <captions>both</captions>

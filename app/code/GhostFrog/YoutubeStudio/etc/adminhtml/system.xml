@@ -63,6 +63,19 @@
                     <label>Channel Name</label>
                     <comment>Shown on the end card.</comment>
                 </field>
+                <field id="splash" translate="label comment" type="select" sortOrder="12" showInDefault="1">
+                    <label>Splash Screen</label>
+                    <comment>Our emblem and the channel name, about two and a half seconds, with sound.</comment>
+                    <options>
+                        <option label="At the start">start</option>
+                        <option label="After the first line, like a film">hook</option>
+                        <option label="None">none</option>
+                    </options>
+                </field>
+                <field id="splash_small" translate="label comment" type="text" sortOrder="14" showInDefault="1">
+                    <label>Small Line under the Name</label>
+                    <comment>Such as "presents". Usually best left empty.</comment>
+                </field>
                 <field id="voice" translate="label" type="select" sortOrder="20" showInDefault="1">
                     <label>Voice</label>
                     <options>

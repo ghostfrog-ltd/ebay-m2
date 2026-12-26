@@ -69,6 +69,12 @@ class Config
         return $this->text('video/channel_name');
     }
 
+    /** The splash screen: where it goes (start, hook or none), the name on it and a small line under that. */
+    public function splash(): array
+    {
+        return ['where' => $this->text('video/splash') ?: 'start', 'name' => $this->channelName(), 'small' => $this->text('video/splash_small')];
+    }
+
     public function voice(): string
     {
         return $this->text('video/voice') ?: 'bm_george';

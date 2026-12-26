@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from ghostfrog_renderer import jobs, pictures, voice
-from ghostfrog_renderer.render import inside, render, timeline
+from ghostfrog_renderer import jobs, pictures, splash, voice
+from ghostfrog_renderer.render import inside, render, timeline, with_splash
 
 BLANK = {"screen_text": "", "motion": "in", "focus": [.5, .5], "items": [], "unit": "", "layout": "row", "links": [],
          "image": None, "source": None}
@@ -213,3 +213,33 @@ def test_a_clip_that_is_not_one_says_so(root):
     with pytest.raises(RuntimeError, match="could not be read"):
         render({"folder": "episodes/7", "format": "short", "look": "realistic", "end": False,
                 "shots": [{**LINE, "id": "s01", "narration": "", "clip": "bad.mp4"}]}, root, narrator=voice.Silent())
+
+
+def test_the_splash_screen_goes_first_or_after_the_first_line_but_never_inside_it():
+    shots = [{**LINE, "id": "s01", "narration": "", "take": None}, {**LINE, "id": "s02", "narration": "One,", "take": 0},
+             {**LINE, "id": "s03", "narration": "two.", "take": 0}, {**LINE, "id": "s04", "narration": "Three.", "take": 1, "joined": True},
+             {**LINE, "id": "s05", "narration": "Four.", "take": 2}]
+    order = lambda where: [shot["id"] for shot in with_splash(shots, {"where": where})]
+    assert order("start") == ["splash", "s01", "s02", "s03", "s04", "s05"]
+    assert order("hook") == ["s01", "s02", "s03", "s04", "splash", "s05"]
+    assert order("none") == [shot["id"] for shot in with_splash(shots, None)] == ["s01", "s02", "s03", "s04", "s05"]
+
+
+def test_a_video_with_the_splash_screen_and_its_sound(root):
+    result = render({"folder": "episodes/7", "format": "short", "look": "realistic", "captions": True, "cuts": True, "end": False,
+                     "splash": {"where": "start", "name": "GhostFrog", "small": ""}, "shots": [
+                         {**LINE, "id": "s01", "narration": "", "seconds": 1.5, "image_prompt": "A gate"}]}, root, narrator=voice.Silent())
+    assert result["seconds"] == splash.LENGTH + 1.5
+    video = str(root / result["video"])
+    grey = lambda at: subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", video, "-frames:v", "1", "-vf", "scale=1:1", "-f", "rawvideo",
+                                      "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout[0]
+    # Black with something on it, then the flash.
+    assert grey(1.5) < 60 and grey(1.95) > 180
+    loud = subprocess.run(["ffmpeg", "-i", video, "-t", "2.6", "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
+    assert float(loud.split("max_volume: ")[1].split()[0]) > -12
+
+
+def test_any_name_can_be_drawn():
+    for name in ("GhostFrog", "Bob & Co", ""):
+        shape, tall = splash.wordmark(name, 700)
+        assert tall > 0 and (shape.getBounds().width() < 760)

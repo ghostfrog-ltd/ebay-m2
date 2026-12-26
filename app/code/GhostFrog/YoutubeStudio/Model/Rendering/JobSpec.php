@@ -56,6 +56,7 @@ class JobSpec
             ];
         }
         return $this->head($episode, self::RENDER) + [
+            'splash' => $this->config->splash(),
             // A story cuts hard from picture to picture and has no closing card.
             'cuts' => Workflow::spoken($episode['kind']), 'end' => !Workflow::spoken($episode['kind']),
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),

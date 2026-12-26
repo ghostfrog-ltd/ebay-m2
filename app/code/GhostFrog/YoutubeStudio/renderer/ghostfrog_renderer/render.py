@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import skia
 
-from . import captions, draw, shots, voice
+from . import captions, draw, shots, splash, voice
 from .style import FPS, LOOKS, frame
 
 # Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
@@ -18,6 +18,23 @@ from .style import FPS, LOOKS, frame
 PACE = {"long": (.12, .28, .5), "short": (.06, .14, .2)}
 SHORTEST = 1.4                 # No shot flashes by quicker than this.
 LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11"  # What YouTube plays at.
+
+
+def with_splash(shot_list: list, wanted: dict | None) -> list:
+    """Puts the splash screen first, or after the first thing said, as films do once they have your attention."""
+    if not wanted or wanted.get("where") not in ("start", "hook"):
+        return shot_list
+    at = 0
+    if wanted["where"] == "hook":
+        first = next((n for n, shot in enumerate(shot_list) if shot["narration"].strip()), 0)
+        take = shot_list[first].get("take")
+        at = first + 1
+        # Never in the middle of somebody's line, or of a picture that carries on.
+        while at < len(shot_list) and (shot_list[at].get("joined") or take is not None and shot_list[at].get("take") == take):
+            at += 1
+    screen = {"id": "splash", "type": "splash", "narration": "", "seconds": splash.LENGTH, "name": wanted.get("name") or "GhostFrog",
+              "small": wanted.get("small") or ""}
+    return [*shot_list[:at], screen, *shot_list[at:]]
 
 
 def takes(shot_list: list) -> list:
@@ -133,6 +150,9 @@ def draw_shot(task: dict) -> tuple:
     encoder = _encoder(Path(task["path"]), size.width, size.height)
     try:
         for index in range(task["frames"]):
+            if task["shot"]["type"] == "splash":
+                encoder.stdin.write(splash.picture(size, task["shot"]["name"], task["shot"]["small"], index).tobytes())
+                continue
             image = clip.frame() if clip else shots.render(scene, page.copy(), index)
             image = np.ascontiguousarray(finish.apply(image, index))
             if task["captions"] and task["words"]:
@@ -203,7 +223,12 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
         progress(share * .15, message)
 
     ending = [shots.end_shot(size)] if job.get("end", True) else []
-    placed, narration = timeline([*job["shots"], *ending], narrator, job["format"], speaking)
+    placed, narration = timeline([*with_splash(job["shots"], job.get("splash")), *ending], narrator, job["format"], speaking)
+    for item in placed:
+        if item["shot"]["type"] == "splash":
+            # With the speech, so that music makes way for it too.
+            boom, at = splash.sound(voice.RATE), round(item["start"] / FPS * voice.RATE)
+            narration[at:at + len(boom)] += boom[:len(narration) - at]
     work = tasks(job, placed, root, parts)
     total = sum(item["frames"] for item in work)
     done = 0
