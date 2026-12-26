@@ -314,13 +314,15 @@ $script .= 'function plainText(box) { var editor = window.tinymce && window.tiny
 $script .= 'document.querySelectorAll("[data-copy-both]").forEach(function (button) { button.addEventListener("click", function () {'
     . 'navigator.clipboard.writeText(plainText(document.getElementById("gfs_shots_prompt")) + "\\n\\n" + document.getElementById("gfs_for_claude").value).then(function () { var was = button.textContent;'
     . 'button.textContent = "Copied"; window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
-$script .= 'var generate = document.getElementById("gfs_generate"); if (generate) { generate.addEventListener("click", function () { var box = document.getElementById("gfs_scene_json");'
+$script .= 'var generate = document.getElementById("gfs_generate"), save = document.getElementById("gfs_save"); if (generate) {'
+    . 'save.addEventListener("click", function () { document.querySelector(".gfs-form button[value=save]").click(); });'
+    . ' generate.addEventListener("click", function () { var box = document.getElementById("gfs_scene_json");'
     . 'if (!box.value.trim()) { box.closest("details").open = true; box.scrollIntoView({block: "center"}); box.focus(); return; } document.querySelector("[data-generate]").click(); }); }';
 // Back to the same tab after a button.
 $script .= 'document.querySelector(".gfs-form").addEventListener("submit", function (event) { event.target.action = event.target.action.split("#")[0] + window.location.hash; });';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
-    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = name !== "Scenes"; } }'
+    . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = save.hidden = name !== "Scenes"; } }'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.addEventListener("click", function () { openTab(tab.dataset.tab);'
     . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab)); }); });'
     . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); openTab(asked ? asked.dataset.tab : ' . json_encode($start) . ');';

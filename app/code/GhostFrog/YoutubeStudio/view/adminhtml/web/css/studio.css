@@ -100,7 +100,7 @@
 .gfs-row { flex-wrap: nowrap; }
 @media (max-width: 1100px) { .gfs-row { flex-wrap: wrap; } }
 .gfs-strip [aria-current=true] { outline: 3px solid #007bdb; }
-#gfs_generate[hidden] { display: none; }
+#gfs_generate[hidden], #gfs_save[hidden] { display: none; }
 .gfs-writer { border: 1px solid #d6d6d6; margin: 1.6rem 0 2.4rem; padding: 1.4rem 1.6rem; }
 .gfs-writer summary { cursor: pointer; font-size: 1.6rem; font-weight: 600; }
 .gfs-writer .gfs-editor { margin-top: 1.6rem; }

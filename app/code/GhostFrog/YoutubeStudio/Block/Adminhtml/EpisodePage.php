@@ -59,6 +59,7 @@ class EpisodePage extends Template
             $this->episode = $this->episodes->get((int)$this->getRequest()->getParam('id'));
             $this->pageConfig->getTitle()->prepend($this->episode['working_title']);
             if ($this->isStory() && $this->can('generate')) {
+                $this->getToolbar()?->addChild('gfs_save', Button::class, ['label' => __('Save'), 'class' => 'secondary', 'id' => 'gfs_save']);
                 $this->getToolbar()?->addChild('gfs_generate', Button::class, ['label' => __('Generate'), 'class' => 'primary', 'id' => 'gfs_generate']);
             }
         } catch (InvalidArgumentException) {
