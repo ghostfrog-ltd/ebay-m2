@@ -66,6 +66,7 @@ final class ClipsTest extends TestCase
         self::assertSame(['', 's01a s01b', ''], $left(['s01b' => [$start]]));
         self::assertSame(['', 's01a', 's01b'], $left(['s01b' => [$start, $rough]]));
         self::assertSame(['', 's01a', ''], $left(['s01b' => [$start, $rough, ['type' => 'clip', 'path' => 'x/clips/s01b-7-77-full.mp4', 'picked' => 1]]]));
+        self::assertSame(['', 's01a', ''], $left(['s01b' => [['type' => 'clip', 'path' => 'x/own/s01b.mp4', 'picked' => 1]]]));
         self::assertSame(77, ClipList::seed($rough['path']));
         self::assertSame(77, ClipList::seed('x/clips/s01b-7-77-full.mp4'));
     }

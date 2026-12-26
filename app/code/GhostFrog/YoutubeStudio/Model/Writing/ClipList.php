@@ -68,7 +68,8 @@ final class ClipList
     public static function left(array $clips, string $stage): array
     {
         return array_values(array_filter($clips, static fn(array $clip): bool => match ($stage) {
-            self::STARTS => $clip['start'] === null,
+            // A clip of your own needs no picture to start from.
+            self::STARTS => $clip['start'] === null && $clip['made'] === null,
             self::ROUGH => $clip['start'] !== null && $clip['made'] === null,
             self::FULL => self::rough($clip),
             default => false,

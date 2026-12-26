@@ -213,8 +213,8 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         <div <?= $panel('Video') ?>>
         <?php if ($rendering): $work(); ?>
-            <?php $made = array_filter($clips, static fn(array $clip): bool => $clip['start'] !== null); ?>
-            <div id="gfs_clips" class="gfs-clips" data-made="<?= $a(md5(json_encode(array_map(static fn(array $clip): array => [$clip['start']['path'], $clip['made']['path'] ?? ''], $made)))) ?>"><?php foreach ($made as $clip): ?>
+            <?php $made = array_filter($clips, static fn(array $clip): bool => $clip['start'] !== null || $clip['made'] !== null); ?>
+            <div id="gfs_clips" class="gfs-clips" data-made="<?= $a(md5(json_encode(array_map(static fn(array $clip): array => [$clip['start']['path'] ?? '', $clip['made']['path'] ?? ''], $made)))) ?>"><?php foreach ($made as $clip): ?>
                 <figure><?php if ($clip['made'] !== null): ?><video controls muted loop preload="metadata" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>"></video><?php else: ?><img src="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" alt="" loading="lazy"/><?php endif; ?>
                     <figcaption><?= $e(__('Scene %1, clip %2', $clip['scene'], $clip['number'])) ?><?= $clip['made'] === null ? '' : ($block->isRough($clip) ? ', ' . $e(__('rough')) : ', ' . $e(__('full size'))) ?></figcaption></figure>
             <?php endforeach; ?></div>
@@ -235,7 +235,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <p class="gfy-lead"><?= $e(__('%1 clips. Look at the pictures before making clips from them, and at the rough clips before finishing them. Tick any that are wrong, change the words if they are to blame, and only those are made again.', count($clips))) ?></p>
             <div class="gfs-cliprows"><?php foreach ($clips as $clip): $name = 'clip[' . $clip['id'] . ']'; $own = $clip['picture'] !== ''; ?>
                 <section class="gfs-cliprow">
-                    <div class="gfs-see"><?php if ($clip['made'] !== null): ?><video controls muted loop preload="none" poster="<?= $a($clip['start'] === null ? '' : $block->fileUrl($clip['start']['path'])) ?>" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>"></video>
+                    <div class="gfs-see"><?php if ($clip['made'] !== null): ?><?php /* Without a picture of its own, it shows its first frame. */ ?><video controls muted loop <?php if ($clip['start'] !== null): ?>preload="none" poster="<?= $a($block->fileUrl($clip['start']['path'])) ?>"<?php else: ?>preload="metadata"<?php endif; ?> class="gfs-<?= $a($episode['format']) ?>" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>#t=0.01"></video>
                         <?php elseif ($clip['start'] !== null): ?><img src="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" alt="<?= $a(__('Starting picture')) ?>" loading="lazy"/>
                         <?php else: ?><div class="gfs-empty"><?= $e(__('No starting picture yet')) ?></div><?php endif; ?></div>
                     <div class="gfs-words">
