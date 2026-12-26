@@ -28,14 +28,20 @@ class Config
         return min(30, max(0, (int)$this->text('script/searches')));
     }
 
-    public function writerPrompt(): string
+    /** The instructions Claude and the Mac work to. An episode can have its own version of each. */
+    public const PROMPTS = ['writer_prompt' => 'Script writer', 'editor_prompt' => 'Script editor', 'shots_prompt' => 'Shot planner',
+        'film_prompt' => '3D scene', 'footage_prompt' => 'Footage'];
+
+    /** What every video is made with. */
+    public function usualPrompt(string $which): string
     {
-        return $this->text('script/writer_prompt');
+        return isset(self::PROMPTS[$which]) ? $this->text('script/' . $which) : '';
     }
 
-    public function editorPrompt(): string
+    /** What this video is made with: its own, or the usual one. */
+    public function prompt(string $which, array $episode): string
     {
-        return $this->text('script/editor_prompt');
+        return trim((string)($episode[$which] ?? '')) ?: $this->usualPrompt($which);
     }
 
     public function examples(): string

@@ -59,8 +59,8 @@ class JobSpec
     /** The model is told what is there as well as what moves, or it makes things up. */
     private function movement(array $shot, array $episode): string
     {
-        return implode('. ', array_filter([rtrim(($shot['moves'] ?? '') ?: 'Small natural movements, breathing and blinking, while the camera drifts very slowly', '. '),
-            rtrim($shot['image_prompt'], '. '), $this->style($episode), 'Real, natural movement at normal speed, one continuous take. Nobody speaks']));
+        return implode('. ', array_filter([rtrim($shot['moves'] ?? '', '. '),
+            rtrim($shot['image_prompt'], '. '), $this->style($episode), $this->config->prompt('footage_prompt', $episode)]));
     }
 
     /** @param array<string, list<array>> $pictures Shot ID => its pictures. */
@@ -74,7 +74,7 @@ class JobSpec
             $source = $shot['source'] === null ? null : ($episode['sources'][$shot['source']] ?? null);
             $shots[] = [
                 'id' => $shot['id'], 'type' => $shot['type'], 'narration' => $shot['narration'],
-                'screen_text' => $shot['screen_text'], 'image_prompt' => $shot['image_prompt'], 'motion' => $shot['motion'],
+                'screen_text' => $shot['screen_text'], 'image_prompt' => $shot['image_prompt'], 'motion' => Workflow::spoken($episode['kind']) ? 'still' : $shot['motion'],
                 'focus' => [$shot['focus_x'], $shot['focus_y']], 'items' => $shot['items'], 'unit' => $shot['unit'],
                 'layout' => $shot['layout'], 'links' => $shot['links'], 'character' => $shot['character'],
                 'people' => $shot['people'] ?? [], 'setting' => $shot['setting'] ?? 'plain',

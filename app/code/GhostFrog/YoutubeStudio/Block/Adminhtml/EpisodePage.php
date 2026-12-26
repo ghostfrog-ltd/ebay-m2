@@ -10,6 +10,7 @@ use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Scene\Film;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
@@ -92,6 +93,7 @@ class EpisodePage extends Template
         $id = (int)$this->episode['episode_id'];
         $pictures = $this->episodes->pictures($id);
         $still = $this->jobs->still($this->episode, $pictures);
+        $movements = Film::movements($this->films->get($this->episode)['film']);
         $shown = [];
         foreach ($this->episode['shot_list'] as $shot) {
             $said = ['who' => $shot['who'] ?? '', 'text' => $shot['narration']];
@@ -102,10 +104,21 @@ class EpisodePage extends Template
                 $shown[] = $shot + ['said' => [$said], 'about' => StoryShots::seconds($shot)];
             }
         }
-        return array_map(fn(array $shot): array => $shot + ['needs_image' => ShotList::needsImage($shot),
-            'pictures' => $pictures[$shot['id']] ?? [], 'shown' => ShotList::picked($shot, $pictures), 'still' => in_array($shot['id'], $still, true),
-            'can_move' => ShotList::needsImage($shot) && ShotList::still($shot, $pictures) !== null,
+        return array_map(fn(array $shot): array => $shot + ['needs_image' => ShotList::needsImage($shot), 'pictures' => $pictures[$shot['id']] ?? [],
+            'shown' => ShotList::picked($shot, $pictures), 'start' => ShotList::still($shot, $pictures), 'still' => in_array($shot['id'], $still, true),
+            'can_move' => ShotList::needsImage($shot) && ShotList::still($shot, $pictures) !== null, 'happens' => $movements[$shot['id']] ?? ($shot['moves'] ?? ''),
             'midjourney' => $this->spec->midjourney($shot, $this->episode)], $shown);
+    }
+
+    /** Where the work is, between the shots being planned and the video being made. */
+    public function tab(array $shots): string
+    {
+        return match (true) {
+            $this->missing() !== [] => 'Pictures',
+            $this->isStory() && $this->films->get($this->episode)['scenes'] === [] => '3D Scene',
+            in_array(true, array_column($shots, 'still'), true) => 'Footage',
+            default => 'Video',
+        };
     }
 
     /** About how many minutes making the still shots move would take, or null when nobody knows yet. */
@@ -201,10 +214,10 @@ class EpisodePage extends Template
         return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->toHtml();
     }
 
-    /** The script prompts for this video, to change once its script has been seen. */
-    public function prompts(): string
+    /** Prompts for this video, to change where their work is seen. @param string[] $which */
+    public function prompts(array $which): string
     {
-        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->promptFields();
+        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->promptFields($which);
     }
 
     /** A button that sends the surrounding form with what to do. */

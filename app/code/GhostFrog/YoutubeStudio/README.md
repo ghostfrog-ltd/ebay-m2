@@ -41,18 +41,25 @@ In a story the voice carries on over the cuts: shots with the same `take` are sp
 `joined` shot is the next person speaking over the same picture, and `same_as` shows an earlier shot's picture again. Claude is
 given a number of shots and new pictures to keep to, as every new picture is work for someone.
 
-A shot takes a picture or a clip (MP4 or MOV). "Copy for Midjourney" gives the prompt with the style, the people and the shape;
-Midjourney is always used by hand. A clip that is too short is slowed a little, then holds its last frame.
+An episode has a tab for each step, open at any time: Topic, Script, Shots, Pictures, 3D Scene, Footage, Video, Upload and Review. What Claude and the Mac are told is
+a setting for five of them (`Config::PROMPTS`): the script writer, the script editor, the shot planner, the 3D scene and the footage. A video can have its own version,
+on the tab where that work is seen. The half of each that the code depends on is in `StoryPrompt` and `FilmPrompt`, and always added.
+
+The pictures are the storyboard: how each shot starts, with somebody already in the middle of doing something. "Copy for Midjourney" gives the prompt for one;
+Midjourney is always used by hand. Footage is made from them by LTX-2.5 (`movement.py`, installed in `ghostfrog-animate` beside the project), about 2 minutes of work for
+a second of video, and each clip is taken in as soon as it is done. A picture that has not been made to move sits still in the video; nothing pans over it.
 
 ## 3D scenes
 
-**GhostFrog → YouTube → 3D Scenes**, or "Make it in 3D" on a shot. Say what happens and Claude builds it, then say what to
-change. Each answer takes about 20 to 30 seconds and 6 to 8 US cents. The browser makes the clip by itself in a few seconds,
-without the renderer, and a scene made for a shot puts its clip into the episode. Clips are kept in
-`pub/media/ghostfrog_youtube/scenes/<scene>/` and never replaced.
+An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). Claude is shown the pictures in order and makes the places and people first, then the shots,
+six at a time. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
+goes to the footage in words; the footage does not follow the 3D exactly yet. A one-minute episode costs about 90 US cents for this.
+
+**GhostFrog → YouTube → 3D Scenes** makes single scenes that belong to no episode. Say what happens and Claude builds it, then say what to change. Each answer takes about 20 to 30
+seconds and 6 to 8 US cents, and the browser makes the clip by itself, without the renderer.
 
 A scene is a plain list: `Model/Scene/Spec.php` says what may be in it, and puts right anything that is not. `Prompt` explains it
-to Claude, and `Director` asks. People keep the look they had in earlier scenes of the same episode. The page's code is in
+to Claude, and `Director` asks. The page's code is in
 `view/adminhtml/web/js/scene/`:
 
 | File | What it does |
@@ -60,7 +67,8 @@ to Claude, and `Director` asks. People keep the look they had in earlier scenes 
 | `motion.js` | Where everyone is and how they stand at any moment, from the time alone |
 | `stage.js` | Builds the place, things and people, and draws them, with [Three.js](https://threejs.org) |
 | `clip.js` | Makes the MP4, frame by frame |
-| `editor.js` | The page: playing, talking to Claude, undo |
+| `editor.js` | The page of a single scene |
+| `film.js` | An episode's 3D Scene tab, and the sheets Claude compares |
 
 To add something Claude can use (an action, a thing, a place or a hairstyle), draw it there, add it to the list in `Spec` and
 explain it in `Prompt`; a test compares them. Three.js 0.188.0 and mp4-muxer 5.2.2 are in `js/lib`, both MIT.

@@ -48,17 +48,21 @@ class Brief extends Template
         ];
     }
 
-    public function promptFields(): string
+    /** @param string[] $which The prompts to show, by field. */
+    public function promptFields(array $which = ['writer_prompt', 'editor_prompt']): string
     {
+        $this->setData('which', $which);
         return $this->fetchView((string)$this->getTemplateFile('GhostFrog_YoutubeStudio::prompts.phtml'));
     }
 
-    /** @return array<string, array{label: string, text: string, own: bool}> The prompts this video is written with. */
+    /** @return array<string, array{label: string, text: string, own: bool}> The prompts this video is made with. */
     public function prompts(): array
     {
-        $episode = $this->getData('episode');
-        $usual = ['writer_prompt' => ['Script writer', $this->config->writerPrompt()], 'editor_prompt' => ['Script editor', $this->config->editorPrompt()]];
-        return array_combine(array_keys($usual), array_map(static fn(string $field, array $prompt): array => ['label' => $prompt[0],
-            'text' => $episode[$field] ?? $prompt[1], 'own' => ($episode[$field] ?? null) !== null], array_keys($usual), $usual));
+        $episode = (array)$this->getData('episode');
+        $prompts = [];
+        foreach ((array)$this->getData('which') as $which) {
+            $prompts[$which] = ['label' => Config::PROMPTS[$which], 'text' => $this->config->prompt($which, $episode), 'own' => ($episode[$which] ?? null) !== null];
+        }
+        return $prompts;
     }
 }

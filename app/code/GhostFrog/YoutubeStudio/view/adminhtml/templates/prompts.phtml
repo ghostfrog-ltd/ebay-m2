@@ -3,10 +3,10 @@
 /** @var \Magento\Framework\Escaper $escaper */
 $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 ?>
-<?php $prompts = $block->prompts(); $own = array_filter(array_column($prompts, 'own')) !== []; ?>
-<details<?= $own ? ' open' : '' ?>><summary><?= $e($own ? __('Script prompts, changed for this video') : __('Script prompts for this video')) ?></summary>
-    <p class="gfy-help"><?= $e(__('For people talking and one voice. Changes here are for this video only; empty a box to go back to the usual one. Change those for every video in Studio Configuration.')) ?></p>
+<?php $prompts = $block->prompts(); $own = array_filter(array_column($prompts, 'own')) !== []; $names = implode(', ', array_map(static fn(array $prompt): string => (string)__($prompt['label']), $prompts)); ?>
+<details class="gfy-form"<?= $own ? ' open' : '' ?>><summary><?= $e($own ? __('Instructions, changed for this video: %1', $names) : __('Instructions: %1', $names)) ?></summary>
+    <p class="gfy-help"><?= $e(__('What Claude and the Mac are told. Changes here are for this video only; empty a box to go back to the usual one. For every video, change them in Studio Configuration.')) ?></p>
     <?php foreach ($prompts as $field => $prompt): ?>
-        <label><?= $e(__($prompt['label'])) ?><textarea name="<?= $escaper->escapeHtmlAttr($field) ?>" class="admin__control-textarea" rows="12" maxlength="20000"><?= $e($prompt['text']) ?></textarea></label>
+        <label><?= $e(__($prompt['label'])) ?><textarea name="<?= $escaper->escapeHtmlAttr($field) ?>" class="admin__control-textarea" rows="14" maxlength="20000"><?= $e($prompt['text']) ?></textarea></label>
     <?php endforeach; ?>
 </details>

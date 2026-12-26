@@ -80,7 +80,7 @@ class StoryTest extends TestCase
     public function testAVideosOwnPromptIsKeptOnlyWhenItDiffersFromTheUsualOne(): void
     {
         $config = $this->createStub(Config::class);
-        $config->method('writerPrompt')->willReturn("Write well.\nBe funny.");
+        $config->method('usualPrompt')->willReturn("Write well.\nBe funny.");
         $episodes = new Episodes($this->createStub(ResourceConnection::class), $this->createStub(Reports::class), $this->createStub(Styles::class), $config);
         self::assertNull($episodes->ownPrompt('writer_prompt', "Write well.\r\nBe funny. "));
         self::assertNull($episodes->ownPrompt('writer_prompt', ''));
@@ -98,5 +98,15 @@ class StoryTest extends TestCase
         self::assertStringContainsString('one person only', StoryPrompt::script($episode, 60));
         self::assertStringEndsWith("The script:\nKeith: Hello.", StoryPrompt::edit(['kind' => 'story'] + $episode,
             ['people' => [['name' => 'Keith', 'wants' => 'a', 'hides' => 'b', 'talks' => 'c']], 'lines' => [['who' => 'Keith', 'says' => 'Hello.']]], 60));
+    }
+
+    /** The maker said it more than once: things happen, and nothing pans over a picture. */
+    public function testShotsAreNeverPlannedAsAPanOverAPicture(): void
+    {
+        self::assertStringStartsWith('Be bold.', StoryPrompt::planner('Be bold.'));
+        self::assertStringNotContainsString('over a still', StoryPrompt::planner(''));
+        self::assertArrayNotHasKey('move', StoryPrompt::shotSchema()['properties']['shots']['items']['properties']);
+        $shots = StoryShots::build([['first' => 1, 'last' => 1, 'picture' => 'P', 'moves' => 'He gets up.']], Lines::pieces(Lines::parse('Keith: Hello there.')), self::CAST, 'bm_george');
+        self::assertSame(['still', 'He gets up.'], [$shots[0]['motion'], $shots[0]['moves']]);
     }
 }

@@ -27,7 +27,10 @@
             "style_words": true,
             "cast_list": true,
             "writer_prompt": true,
-            "editor_prompt": true
+            "editor_prompt": true,
+            "shots_prompt": true,
+            "film_prompt": true,
+            "footage_prompt": true
         },
         "index": {
             "GHOSTFROG_YT_EPISODE_STATUS": true

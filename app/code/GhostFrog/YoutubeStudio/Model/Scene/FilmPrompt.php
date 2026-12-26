@@ -9,12 +9,11 @@ use GhostFrog\YoutubeStudio\Model\Writing\Schema;
 /** What Claude is asked for the one 3D scene of an episode, made from its storyboard. Pure. */
 final class FilmPrompt
 {
+    /** What a film must be, after the 3D scene's prompt, which is a setting. */
     private const FILM = <<<'TXT'
-You turn the storyboard of a short film into one 3D scene that plays it from start to finish. You are shown the storyboard: a picture for each shot, in
-order, with what is said over it and how long it lasts. The voice is laid over later, so nobody needs to talk.
-
-Look at the pictures. They have been approved, and the 3D has to match them: who is where in the frame, how big, which way they face, what they hold, where
-the lamps, doors and furniture are, from what height and how close. The first moment of each shot is its picture, as near as mannequins can be. Then it moves.
+You are shown the storyboard: a picture for each shot, in order, with what is said over it and how long it lasts. The voice is laid over later, so nobody needs
+to talk. From the pictures work out who is where in the frame, how big, which way they face, what they hold, where the lamps, doors and furniture are, and
+from what height and how close they are seen.
 
 sets: every place in the film, once, with a short name. Work out one layout that all the pictures of that place agree with, so that each shot is the
 same room from another angle. A place seen from outside and from inside is two sets.
@@ -23,11 +22,9 @@ shots: one for every shot in the storyboard, in order, with its id.
 - set is the name of its place.
 - people are those in this shot, by name, with their keys. Times start at 0 in each shot, and the last key is no later than its length. In camera keys, who
   and follow count the people of this shot, from 0.
-- camera: glides, or is still. A cut is the start of the next shot, so do not use cut. Most shots have one simple move or none. Cut on movement where you can: end a shot
-  as something starts and begin the next with it going on.
+- camera: a cut is the start of the next shot, so do not use cut.
 - movement: what happens after the picture, in one or two sentences, for the people who film it for real: what the people and things in the picture do, in order, and what the
-  camera does. Add small true things a mannequin cannot show, such as a breath, a blink, a cloth going round a table, rain. Never mention mannequins. Nobody
-  new comes in and nobody moves their lips.
+  camera does, if anything. Add what a mannequin cannot show, such as what hands do, a look, rain. Never mention mannequins. Nobody moves their lips.
 A shot that shows an earlier picture again has the same camera to begin with, and something else happening.
 
 You make it in steps. First only the sets and people, from all the pictures, with shots empty. Then the shots, a few at a time, with sets and people empty unless
@@ -40,9 +37,10 @@ the shots in it still work.
 note: one or two short, plain sentences to the director on what you made or changed. If something cannot be done with this, say so and what you did instead.
 TXT;
 
-    public static function system(): string
+    /** @param string $craft The 3D scene's prompt: this video's, or the usual one. */
+    public static function system(string $craft): string
     {
-        return Prompt::WORLD . "\n\n" . self::FILM;
+        return trim($craft) . "\n\n" . Prompt::WORLD . "\n\n" . self::FILM;
     }
 
     public static function schema(): array

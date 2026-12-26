@@ -124,6 +124,8 @@ def _picture(scene: Scene, image: np.ndarray, index: int) -> np.ndarray:
     fx, fy = shot.get("focus") or (.5, .5)
     # A breath of hand-held sway keeps a still picture alive.
     sway_x, sway_y = math.sin(t * .9) * .0016, math.cos(t * .7) * .0016
+    if shot.get("motion") == "still":
+        sway_x = sway_y = 0  # Waiting to be turned into footage; it does not pretend to move.
     close = shot["type"] == "closeup"
     if close:
         push = ease(since(t, .25, min(2.2, scene.duration * .6)))
@@ -133,7 +135,7 @@ def _picture(scene: Scene, image: np.ndarray, index: int) -> np.ndarray:
         zoom, cx, cy = {
             "in": (1.04 + .16 * along, .5, .5), "out": (1.20 - .16 * along, .5, .5),
             "left": (1.16, .58 - .16 * along, .5), "right": (1.16, .42 + .16 * along, .5),
-            "up": (1.16, .5, .58 - .16 * along), "down": (1.16, .5, .42 + .16 * along),
+            "still": (1.0, .5, .5), "up": (1.16, .5, .58 - .16 * along), "down": (1.16, .5, .42 + .16 * along),
         }[shot.get("motion", "in")]
     view = draw.camera(scene.picture, f.width, f.height, zoom, cx + sway_x, cy + sway_y)
     # Never starts from bare paper, which would look like a blink between two pictures.

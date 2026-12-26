@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Controller\Adminhtml\Episodes;
 
+use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use InvalidArgumentException;
 use Magento\Backend\App\Action;
@@ -19,7 +20,7 @@ class Film extends Action implements HttpPostActionInterface
     public const ADMIN_RESOURCE = 'GhostFrog_YoutubeStudio::episodes';
     private const MOST_SHEETS = 20;
 
-    public function __construct(Context $context, private readonly JsonFactory $jsonFactory, private readonly Films $films)
+    public function __construct(Context $context, private readonly JsonFactory $jsonFactory, private readonly Films $films, private readonly Episodes $episodes)
     {
         parent::__construct($context);
     }
@@ -33,6 +34,9 @@ class Film extends Action implements HttpPostActionInterface
         try {
             $id = (int)$request->getParam('id');
             $do = (string)$request->getParam('do');
+            if ($request->getParam('film_prompt') !== null) {
+                $this->episodes->change($id, $this->episodes->ownPrompts(['film_prompt' => $request->getParam('film_prompt')]));
+            }
             $film = match ($do) {
                 'change' => $this->films->tell($id, (string)$request->getParam('words')),
                 'check' => $this->films->check($id, self::sheets((array)$request->getParam('ids'), (array)$request->getFiles('sheet'))),

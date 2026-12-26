@@ -13,6 +13,9 @@
         <column xsi:type="text" name="style_words" nullable="true" comment="Style in your own words, in place of the drawing style"/>
         <column xsi:type="text" name="writer_prompt" nullable="true" comment="Script writer for this video, or the usual one"/>
         <column xsi:type="text" name="editor_prompt" nullable="true" comment="Script editor for this video, or the usual one"/>
+        <column xsi:type="text" name="shots_prompt" nullable="true" comment="Shot planner for this video, or the usual one"/>
+        <column xsi:type="text" name="film_prompt" nullable="true" comment="3D scene instructions for this video, or the usual ones"/>
+        <column xsi:type="text" name="footage_prompt" nullable="true" comment="Footage instructions for this video, or the usual ones"/>
         <column xsi:type="text" name="cast_list" nullable="true" comment="Characters with looks and voices, JSON"/>
         <column xsi:type="varchar" name="working_title" nullable="false" length="255" comment="Title"/>
         <column xsi:type="text" name="topic" nullable="true" comment="What it is about"/>

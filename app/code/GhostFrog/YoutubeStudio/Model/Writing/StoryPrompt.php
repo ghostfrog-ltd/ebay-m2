@@ -41,38 +41,25 @@ You get the brief, what the writer knows about the people, and the script. Give 
   length in all, and no new facts about the real world. No stage directions, brackets or emojis: a voice reads out exactly what is there.
 TXT;
 
-    public const SHOTS = <<<'TXT'
-You are the director of a short video cut like a music video. The script is approved and fixed. You get it as numbered pieces, each with
-who says it. Plan the shots that cover every piece, in order.
+/** What a plan of shots must be, after the shot planner's prompt, which is a setting. */
+    private const PLANNING = <<<'TXT'
+The script is approved and fixed. You get it as numbered pieces, each with who says it. Plan the shots that cover every piece, in order. Speech runs at
+about 2.5 words a second. A shot may cover part of a long line, or run over several short ones. Each new picture takes time to make, so keep to the numbers of
+shots and new pictures you are given.
 
-Rhythm: shots of 2 to 5 seconds, about 5 to 12 words. Speech runs at about 2.5 words a second. Change the picture inside a long line as well
-as between lines, as the voice carries on, and let one shot run over several short lines. Vary the lengths. The maker creates every new picture by
-hand, so keep to the numbers of shots and new pictures you are given. Do not simply show whoever is talking: go from a face, to what they are talking about, to the
-street or room, to a hand, to whoever is listening. Never more than two shots of the same kind in a row. Open on the most arresting
-picture.
+A shot without words is first and last 0, with seconds 1.5 to 4, and goes between lines, never inside one. seconds is 0 for a shot with words.
 
-A shot without words is first and last 0, with seconds 1.5 to 4. Use a few, between lines and never inside one: to arrive somewhere, to let something land, and at
-the end. seconds is 0 for a shot with words.
+picture describes the first moment of the shot, for an artist: how close it is (wide, medium, close-up), who and what, what they are in the middle
+of doing, as in a photo taken while they do it (which foot is forward, where the hands are), what is near the camera and what is behind, the place, light and mood, and the hour. Concrete and simple. Name the people in shows and call them by name in the picture, but do not describe their
+faces or clothes, as those are added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere for one: no shop or pub fronts, name
+boards, menus, posters, labels or packets facing us. If a food or an object is unusual, describe its shape and colour, not only its name. No real people, brands,
+artists or film styles; the style is added too. In an upright picture keep what matters near the middle.
 
-picture describes one still for an artist: how close it is (wide, medium, close-up), who and what, what they are doing, the place, light and mood.
-Concrete and simple. Name the people in shows and call them by name in the picture, but do not describe their faces or clothes, as those are
-added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere for one: no shop or pub fronts,
-name boards, menus, posters, labels or packets facing us; close in, look along the street or leave the background dark. Say how light or dark it is and what
-hour. If a food or an object is unusual, describe its shape and colour, not only its name. No real people, brands, artists or film styles; the style is added too. Upright pictures suit one or two people; keep
-what matters near the middle.
+moves says what happens in the shot, from that picture on, in one to three sentences: who does what, in order, what else moves, and what the camera does if it
+moves at all. It must fit in the shot's seconds. Nobody speaks or moves their lips, as the voice is laid over it.
 
-same_as saves drawing: the number, from 1, of an earlier shot whose picture this shot shows again, for coming back to a face or place, usually with another
-move. 0 for a new picture. Not for the shot just before. A picture shown again must
-still fit what is said and what has happened since. Still fill in shows and picture.
-
-move is what the frame does over a still: in, out, left, right, up or down. In for thoughts and tension, out for endings, sideways for places.
-Every picture is turned into a few seconds of real film, so every shot needs movement. moves says in one or two sentences what moves and how, starting
-from the picture as it is: small true things for people (breathing, a blink, eyes going to the door, a thumb turning a ring, a cloth going round), and what
-the place does (rain, smoke, steam, headlights, a swinging lamp), and what the camera does if anything. Only what fits in the shot's seconds. Nobody new
-comes in, nothing changes into something else, and nobody speaks or moves their lips, as the voice is laid over it. For a picture shown again, a different movement.
-
-make is clip for nearly every shot. It is 3d when the movement has to be exact and is worth blocking out first: vehicles, someone crossing a room, a turn, a
-chase, a camera that travels. Few, or none.
+same_as is the number, from 1, of an earlier shot whose picture this shot starts from again, to come back to a person or place with something else
+happening. 0 for a new picture. Not for the shot just before. It must still fit what has happened since. Still fill in shows and picture.
 TXT;
 
     public static function scriptSchema(): array
@@ -143,12 +130,17 @@ TXT;
         return implode("\n", $lines);
     }
 
+    /** @param string $craft The shot planner's prompt: this video's, or the usual one. */
+    public static function planner(string $craft): string
+    {
+        return trim($craft) . "\n\n" . self::PLANNING;
+    }
+
     public static function shotSchema(): array
     {
         return Schema::object(['shots' => Schema::list(Schema::object([
             'first' => Schema::whole(), 'last' => Schema::whole(), 'seconds' => Schema::number(), 'shows' => Schema::list(Schema::text()),
-            'picture' => Schema::text(), 'same_as' => Schema::whole(), 'move' => Schema::oneOf(ShotPrompt::MOTIONS),
-            'make' => Schema::oneOf(['clip', '3d']), 'moves' => Schema::text(),
+            'picture' => Schema::text(), 'same_as' => Schema::whole(), 'moves' => Schema::text(),
         ]))]);
     }
 

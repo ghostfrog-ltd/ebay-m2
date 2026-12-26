@@ -109,11 +109,7 @@ class Actions
                 if (isset($data['script'])) {
                     $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
                 }
-                foreach (['writer_prompt', 'editor_prompt'] as $prompt) {
-                    if (isset($data[$prompt])) {
-                        $change[$prompt] = $this->episodes->ownPrompt($prompt, $data[$prompt]);
-                    }
-                }
+                $change += $this->episodes->ownPrompts($data);
                 if (isset($data['cast']) && Workflow::spoken($episode['kind'])) {
                     $change['cast_list'] = Lines::cast((array)$data['cast'], Lines::parse($change['script'] ?? (string)$episode['script']));
                 }
@@ -122,6 +118,9 @@ class Actions
                 }
                 break;
             case Workflow::IMAGES:
+                if (($own = $this->episodes->ownPrompts($data)) !== []) {
+                    $this->episodes->change($id, $own);
+                }
                 $this->savePictures($episode, $data, $files);
                 break;
         }
@@ -134,7 +133,7 @@ class Actions
         $shots = $episode['shot_list'];
         foreach ($shots as $i => $shot) {
             $typed = (array)($data['shot'][$shot['id']] ?? []);
-            foreach (['screen_text', 'image_prompt'] as $field) {
+            foreach (['screen_text', 'image_prompt', 'moves'] as $field) {
                 if (isset($typed[$field])) {
                     $shots[$i][$field] = trim((string)$typed[$field]);
                 }

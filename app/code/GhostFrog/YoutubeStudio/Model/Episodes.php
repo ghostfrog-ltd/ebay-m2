@@ -193,7 +193,7 @@ class Episodes
         if ($title === '') {
             throw new InvalidArgumentException('Give the episode a title.');
         }
-        return [
+        return $this->ownPrompts($data) + [
             'working_title' => $title, 'topic' => trim((string)($data['topic'] ?? '')),
             'angle' => trim((string)($data['angle'] ?? '')),
             'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
@@ -202,16 +202,26 @@ class Episodes
             'seconds' => ($seconds = (int)($data['seconds'] ?? 0)) > 0
                 ? min(max(15, $seconds), ($data['format'] ?? '') === Workflow::SHORT ? Workflow::LONGEST_SHORT : Workflow::LONGEST) : null,
             'pictures' => ($data['pictures'] ?? '') === Workflow::OWN ? Workflow::OWN : Workflow::MAC,
-            'writer_prompt' => $this->ownPrompt('writer_prompt', $data['writer_prompt'] ?? ''),
-            'editor_prompt' => $this->ownPrompt('editor_prompt', $data['editor_prompt'] ?? ''),
             'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
         ];
+    }
+
+    /** The prompts among what was typed, ready to keep. */
+    public function ownPrompts(array $data): array
+    {
+        $own = [];
+        foreach (array_keys(Config::PROMPTS) as $which) {
+            if (isset($data[$which])) {
+                $own[$which] = $this->ownPrompt($which, $data[$which]);
+            }
+        }
+        return $own;
     }
 
     /** A prompt for this video only. Left as the usual one, it is not kept, so it follows later changes to that. */
     public function ownPrompt(string $which, mixed $typed): ?string
     {
-        $usual = $which === 'writer_prompt' ? $this->config->writerPrompt() : $this->config->editorPrompt();
+        $usual = $this->config->usualPrompt($which);
         $typed = mb_substr(trim(str_replace("\r\n", "\n", (string)$typed)), 0, 20000);
         return $typed === '' || $typed === trim(str_replace("\r\n", "\n", $usual)) ? null : $typed;
     }

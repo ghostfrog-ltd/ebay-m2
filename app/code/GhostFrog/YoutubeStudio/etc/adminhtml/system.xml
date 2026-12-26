@@ -34,6 +34,18 @@
                     <label>Talking You Like</label>
                     <comment>Paste in words from videos or films where you like how people talk. Claude learns the rhythm and never copies the words.</comment>
                 </field>
+                <field id="shots_prompt" translate="label comment" type="textarea" sortOrder="37" showInDefault="1">
+                    <label>Shot Planner</label>
+                    <comment>What Claude is told when it splits a script into shots and pictures. A video can have its own, on its Pictures tab.</comment>
+                </field>
+                <field id="film_prompt" translate="label comment" type="textarea" sortOrder="38" showInDefault="1">
+                    <label>3D Scene</label>
+                    <comment>What Claude is told when it makes the 3D scene from the pictures. A video can have its own, on its 3D Scene tab.</comment>
+                </field>
+                <field id="footage_prompt" translate="label comment" type="textarea" sortOrder="39" showInDefault="1">
+                    <label>Footage</label>
+                    <comment>How the real movement should look. It goes with every shot when it is turned into footage. A video can have its own, on its Pictures tab.</comment>
+                </field>
                 <field id="searches" translate="label comment" type="text" sortOrder="40" showInDefault="1">
                     <label>Most Web Searches per Script</label>
                     <comment>For checking facts. About 1 US cent each.</comment>

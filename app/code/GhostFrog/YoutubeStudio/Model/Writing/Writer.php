@@ -69,9 +69,9 @@ class Writer
     /** The writer's script, then the editor's changes to it. */
     private function spoken(array $episode, int $words): array
     {
-        $result = $this->claude->ask('story', StoryPrompt::writer($episode['writer_prompt'] ?? $this->config->writerPrompt(), $this->config->examples()),
+        $result = $this->claude->ask('story', StoryPrompt::writer($this->config->prompt('writer_prompt', $episode), $this->config->examples()),
             StoryPrompt::script($episode, $words), StoryPrompt::scriptSchema(), $this->config->searches());
-        $editor = $episode['editor_prompt'] ?? $this->config->editorPrompt();
+        $editor = $this->config->prompt('editor_prompt', $episode);
         // When the maker says what to change, that is what changes, and nobody tidies up after them.
         if (trim($editor) === '' || trim((string)$episode['feedback']) !== '' || ($result['answer']['lines'] ?? []) === []) {
             return $result;
@@ -92,7 +92,7 @@ class Writer
             $lines = Lines::parse((string)$episode['script']);
             $pieces = Lines::pieces($lines);
             $episode['cast_list'] = Lines::cast($episode['cast_list'], $lines, $this->config->voice());
-            $result = $this->claude->ask('story shots', StoryPrompt::SHOTS, StoryPrompt::shots($episode, $pieces), StoryPrompt::shotSchema());
+            $result = $this->claude->ask('story shots', StoryPrompt::planner($this->config->prompt('shots_prompt', $episode)), StoryPrompt::shots($episode, $pieces), StoryPrompt::shotSchema());
             $this->planned($id, StoryShots::build((array)($result['answer']['shots'] ?? []), $pieces, $episode['cast_list'], $this->config->voice()),
                 ['cast_list' => $episode['cast_list']]);
             return;

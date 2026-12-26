@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model\Scene;
 
 use GhostFrog\Youtube\Model\Claude\Client;
+use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Workflow;
@@ -29,7 +30,8 @@ class Films
         private readonly Episodes $episodes,
         private readonly Folder $folder,
         private readonly Client $claude,
-        private readonly LockManagerInterface $lock
+        private readonly LockManagerInterface $lock,
+        private readonly Config $config
     ) {
     }
 
@@ -55,7 +57,7 @@ class Films
             ['film' => $film, 'talk' => $talk] = $again ? ['film' => [], 'talk' => []] : $this->get($episode);
             $board = $this->storyboard($episode, $shots);
             if (($film['sets'] ?? []) === []) {
-                $answer = $this->ask(FilmPrompt::places($shots, $wide), array_values($board));
+                $answer = $this->ask($episode, FilmPrompt::places($shots, $wide), array_values($board));
                 $film = Film::merge([], ['shots' => []] + $answer);
                 $talk = [['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.']];
                 $this->save($episodeId, $film, $talk);
@@ -63,7 +65,7 @@ class Films
             $made = array_column(Film::scenes($film, $shots, $wide), 'id');
             $left = array_values(array_filter($shots, static fn(array $shot): bool => !in_array($shot['id'], $made, true)));
             foreach (array_chunk($left, self::AT_ONCE) as $few) {
-                $film = Film::merge($film, $this->ask(FilmPrompt::block($film, $few, $wide), array_values(array_intersect_key($board, array_flip(array_column($few, 'id'))))));
+                $film = Film::merge($film, $this->ask($episode, FilmPrompt::block($film, $few, $wide), array_values(array_intersect_key($board, array_flip(array_column($few, 'id'))))));
                 $this->save($episodeId, $film, $talk);
             }
             return $this->get($episode);
@@ -85,7 +87,7 @@ class Films
                 if ($these === []) {
                     continue;
                 }
-                $answer = $this->claude->ask('film check', FilmPrompt::system(), FilmPrompt::check($film, $these, $wide), FilmPrompt::schema(), 0, [
+                $answer = $this->claude->ask('film check', FilmPrompt::system($this->config->prompt('film_prompt', $episode)), FilmPrompt::check($film, $these, $wide), FilmPrompt::schema(), 0, [
                     ['label' => 'Shots ' . strtoupper((string)$ids) . ', from the top left, left to right.', 'media_type' => 'image/jpeg', 'data' => base64_encode($sheet)]], 'medium')['answer'];
                 $film = Film::merge($film, $answer);
                 $talk[] = ['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.'];
@@ -105,15 +107,15 @@ class Films
                 throw new InvalidArgumentException($words === '' ? 'Say what to change.' : 'Make the 3D scene first.');
             }
             $talk[] = ['who' => 'you', 'text' => $words];
-            $answer = $this->ask(FilmPrompt::question($film, $shots, $talk, $wide));
+            $answer = $this->ask($episode, FilmPrompt::question($film, $shots, $talk, $wide));
             $this->save($episodeId, Film::merge($film, $answer), [...$talk, ['who' => 'claude', 'text' => trim((string)$answer['note']) ?: 'Done.']]);
             return $this->get($episode);
         });
     }
 
-    private function ask(string $question, array $pictures = []): array
+    private function ask(array $episode, string $question, array $pictures = []): array
     {
-        return $this->claude->ask('film', FilmPrompt::system(), $question, FilmPrompt::schema(), 0, $pictures, 'low')['answer'];
+        return $this->claude->ask('film', FilmPrompt::system($this->config->prompt('film_prompt', $episode)), $question, FilmPrompt::schema(), 0, $pictures, 'low')['answer'];
     }
 
     /** One at a time, so two clicks are not paid for twice. */

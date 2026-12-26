@@ -9,8 +9,6 @@ use RuntimeException;
 /** Turns Claude's plan for a video with characters into shots the renderer can trust: every word spoken once, in order. Pure. */
 final class StoryShots
 {
-    public const MAKES = ['still', 'clip', '3d'];
-
     /**
      * @param list<array> $planned
      * @param list<array{line: int, who: string, text: string}> $pieces
@@ -76,8 +74,6 @@ final class StoryShots
         $known = array_column($cast, 'name');
         $who = $said[0]['who'] ?? '';
         $picture = mb_substr(trim((string)($plan['picture'] ?? '')), 0, 1500);
-        $move = in_array($plan['move'] ?? '', ShotPrompt::MOTIONS, true) ? $plan['move'] : 'in';
-        $make = in_array($plan['make'] ?? '', self::MAKES, true) ? $plan['make'] : 'clip';
         return [
             'type' => 'image', 'narration' => implode(' ', array_column($said, 'text')), 'who' => $who,
             // Shots of one line are spoken in one go, and only the picture is cut.
@@ -85,7 +81,7 @@ final class StoryShots
             'seconds' => $said === [] ? round(min(8, max(1, (float)($plan['seconds'] ?? 2))), 1) : 0,
             'shows' => array_values(array_intersect($known, array_map('strval', (array)($plan['shows'] ?? [])))),
             'image_prompt' => $picture !== '' ? $picture : 'The place where this happens', 'same_as' => (int)($plan['same_as'] ?? 0),
-            'make' => $make, 'moves' => mb_substr(trim((string)($plan['moves'] ?? '')), 0, 500), 'motion' => $move,
+            'moves' => mb_substr(trim((string)($plan['moves'] ?? '')), 0, 800), 'motion' => 'still',
             // What the other kind of video uses.
             'screen_text' => '', 'character' => false, 'focus_x' => .5, 'focus_y' => .5, 'items' => [], 'unit' => '', 'layout' => 'row',
             'joined' => false, 'links' => [], 'source' => null, 'people' => [], 'setting' => 'plain',

@@ -51,6 +51,37 @@ Then fix it by making it plainer, not better. Use the most boring words that sti
 
 The last line gets the hardest look. If it's trying to be a good last line, replace it with an ordinary one.</editor_prompt>
                 <examples></examples>
+                <shots_prompt>You are the director. The script is done. Decide what we see while we hear it.
+
+Every shot is dynamic. We join people in the middle of doing something: he is walking, not standing; she is pulling her coat on, not wearing it; the bike is coming round the corner, not parked. The picture that starts the shot catches them mid-step, mid-turn or mid-reach, and the shot carries it on. Nobody poses and nobody waits for the shot to begin.
+
+Get them moving through places. If something is said sitting down, ask if it could be said walking to the bar, crossing the car park or coming down the stairs. At least two shots in three have somebody on the move.
+
+The camera moves around people while they are doing something: walking alongside them, following behind, backing away in front, circling round them, panning after them as they pass, pushing in as they come towards us. Put things between us and them, such as pillars, door frames, bottles, parked cars or other people, so they slide past close to the lens as it goes. Show the whole body and the space they are crossing often, not only faces. A pan or a zoom is good when somebody is moving in it. It is never the only thing that happens.
+
+Tell the story with what people do, not only with their faces. The pictures should make sense with the sound off.
+
+Cut it like a music video:
+- A person, then the place, then what they are talking about, then somebody else. Do not just show whoever is talking.
+- Shots of 2 to 5 seconds, not all the same length. The voice carries on over the cuts.
+- Never more than two of the same kind of shot in a row.
+- Start on something that makes people stop. End on something still.
+- Leave a gap without words now and then, to get somewhere or to let something land.
+
+Keep it real: ordinary places, ordinary light, people doing things the way people do them.</shots_prompt>
+                <film_prompt>You turn the storyboard into one 3D scene that plays the whole episode, start to finish. It is the plan for the real footage, so what matters is who moves, when, where to, and what the camera does. It does not have to look good.
+
+Match the pictures: the same people in the same places, the same size in the frame, seen from the same side. Each shot starts as its picture and then something happens.
+
+Movement:
+- People are already moving when the shot starts, and mostly still moving when it ends. They walk, turn, sit down, get up, reach, hand things over. Nobody just stands there.
+- Walks cross the room or come at us; they are not one step on the spot.
+- The camera moves around them while they do it: alongside at their speed, behind their shoulder, backing away in front, circling round them, panning after them, or pushing in as they come. It keeps still only when somebody crosses it or comes right up to it. Use several keys for a circle.
+- Give it depth. Put pillars, door frames, tables or shelves near the camera, so they slide past in front as it moves.
+- Cut on movement: end a shot as something starts, and carry on with it in the next.
+
+Keep the places the same from shot to shot.</film_prompt>
+                <footage_prompt>Real film footage, not an animated photograph. People are already moving in the first frame and carry straight on, at normal speed, with weight: whole steps, swinging arms, turning shoulders. What is described happens fully within the shot. The camera travels through the place around them, so near things slide past quicker than far ones, and whoever is in it keeps moving while it does. Faces, hands and clothes stay the same all the way through. Nobody speaks or moves their lips.</footage_prompt>
                 <voice_notes>Calm, dry, warm British narrator. Short sentences. Explains like a mate in the garage, never like an advert.</voice_notes>
             </script>
             <images>

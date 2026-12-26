@@ -84,3 +84,12 @@
 .gfs-board button { background: none; border: 3px solid transparent; flex: 0 0 auto; padding: 0; }
 .gfs-board button[aria-current=true] { border-color: #007bdb; }
 .gfs-board img { display: block; height: 15rem; }
+.gfs-grid { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); margin: 2rem 0; }
+.gfs-card { background: #fff; border: 1px solid #d6d6d6; display: flex; flex-direction: column; gap: 1rem; padding: 1.4rem; }
+.gfs-card h3 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+.gfs-card p { margin: 0; }
+.gfs-card > img, .gfs-card > video { background: #20242a; display: block; width: 100%; }
+.gfs-card .gfs-empty { aspect-ratio: 9 / 16; height: auto; width: 100%; }
+.gfs-card .gfs-dim { opacity: .45; }
+.gfs-card button { align-self: flex-start; }
+.gfs-card input[type=file] { display: block; margin-top: .4rem; max-width: 100%; }

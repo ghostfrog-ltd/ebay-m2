@@ -3,7 +3,7 @@ import {sizeOf} from './clip.js';
 import {Stage} from './stage.js';
 
 const page = document.querySelector('[data-film]'), {tell, shots, ...given} = JSON.parse(page.dataset.film);
-const find = name => page.querySelector(name), slider = find('input[type=range]'), words = find('textarea'), said = find('[data-said]');
+const find = name => page.querySelector(name), slider = find('input[type=range]'), words = find('.gfs-direct textarea:not([name])'), said = find('[data-said]');
 let {talk} = given, reel = [], total = 0, time = 0, playing = null, stage = null, loaded = null;
 
 /** Lays the shots end to end. */
@@ -105,6 +105,8 @@ async function send(what, fields = []) {
     const form = new FormData();
     form.append('form_key', document.querySelector('.gfs-form [name=form_key]').value);
     form.append('do', what);
+    const told = page.querySelector('[name=film_prompt]');
+    if (told) form.append('film_prompt', told.value);
     for (const field of fields) form.append(...field);
     const reply = await fetch(tell, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}}), answer = await reply.json().catch(() => null);
     if (!answer?.scenes) throw new Error(typeof answer?.error === 'string' ? answer.error : answer?.message ?? 'That did not work. You may have been signed out: sign in on another tab, then try again.');
@@ -117,7 +119,7 @@ async function send(what, fields = []) {
 const check = async () => send('check', (await sheets()).flatMap(({ids, blob}, n) => [['ids[]', ids], [`sheet[${n}]`, blob, 'sheet.jpg']]));
 
 async function ask(what, text = '') {
-    const buttons = page.querySelectorAll('[data-change], [data-make], textarea'), started = Date.now(), before = time;
+    const buttons = page.querySelectorAll('[data-change], [data-make], .gfs-direct textarea'), started = Date.now(), before = time;
     let doing = text ? 'Claude is changing it' : 'Claude is building it from the pictures';
     const tick = () => { said.textContent = `${doing}, ${Math.round((Date.now() - started) / 1000)} seconds`; }, clock = setInterval(tick, 1000);
     play(false);
