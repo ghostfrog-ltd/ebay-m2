@@ -56,7 +56,9 @@ the end. seconds is 0 for a shot with words.
 
 picture describes one still for an artist: how close it is (wide, medium, close-up), who and what, what they are doing, the place, light and mood.
 Concrete and simple. Name the people in shows and call them by name in the picture, but do not describe their faces or clothes, as those are
-added. No words or lettering in it, no real people, brands, artists or film styles; the style is added too. Upright pictures suit one or two people; keep
+added. The artist writes nonsense wherever a sign would be, so choose angles with nowhere for one: no shop or pub fronts,
+name boards, menus, posters, labels or packets facing us; close in, look along the street or leave the background dark. Say how light or dark it is and what
+hour. If a food or an object is unusual, describe its shape and colour, not only its name. No real people, brands, artists or film styles; the style is added too. Upright pictures suit one or two people; keep
 what matters near the middle.
 
 same_as saves drawing: the number, from 1, of an earlier shot whose picture this shot shows again, for coming back to a face or place, usually with another
