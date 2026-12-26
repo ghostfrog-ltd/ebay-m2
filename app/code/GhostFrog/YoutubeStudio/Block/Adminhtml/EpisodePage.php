@@ -22,6 +22,9 @@ use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
 use InvalidArgumentException;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
+use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
+use Magento\Framework\Data\Form\Element\Factory as ElementFactory;
+use Magento\Framework\Data\FormFactory;
 
 /** One episode at its current step. */
 class EpisodePage extends Template
@@ -39,6 +42,9 @@ class EpisodePage extends Template
         private readonly Config $config,
         private readonly JobSpec $spec,
         private readonly Films $films,
+        private readonly ElementFactory $elements,
+        private readonly FormFactory $forms,
+        private readonly WysiwygConfig $wysiwyg,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -217,6 +223,18 @@ class EpisodePage extends Template
     public function prompts(array $which, bool $open = false): string
     {
         return $this->getLayout()->createBlock(Brief::class)->setData(['episode' => $this->episode, 'open' => $open])->promptFields($which);
+    }
+
+    /** Magento's own text box, with a button that shows its editor. */
+    public function editor(string $name, string $value): string
+    {
+        $config = $this->wysiwyg->getConfig(['hidden' => true, 'height' => '260px', 'add_variables' => false, 'add_widgets' => false]);
+        // Magento adds its picture button by itself. The topic is only words.
+        $config->addData(['add_images' => false, 'add_directives' => false, 'is_pagebuilder_enabled' => false]);
+        $element = $this->elements->create('editor', ['data' => ['name' => $name, 'html_id' => 'gfs_topic', 'value' => $value, 'rows' => 8, 'cols' => 60,
+            'wysiwyg' => true, 'config' => $config]]);
+        $element->setForm($this->forms->create());
+        return $element->getElementHtml();
     }
 
     /** A button that sends the surrounding form with what to do. */

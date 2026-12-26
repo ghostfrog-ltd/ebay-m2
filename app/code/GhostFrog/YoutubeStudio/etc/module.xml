@@ -4,6 +4,7 @@
     <module name="GhostFrog_YoutubeStudio">
         <sequence>
             <module name="GhostFrog_Youtube"/>
+            <module name="Magento_Cms"/>
         </sequence>
     </module>
 </config>

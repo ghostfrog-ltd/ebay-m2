@@ -67,7 +67,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php if ($status === Workflow::TOPIC): ?>
             <div class="gfy-form">
                 <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
-                <label><?= $e(__('What it is about')) ?><textarea name="topic" class="admin__control-textarea" rows="2"><?= $e($episode['topic']) ?></textarea></label>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic']) ?></div>
                 <label><?= $e(__('What you want from it')) ?><textarea name="angle" class="admin__control-textarea" rows="7"><?= $e($episode['angle']) ?></textarea></label>
                 <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
                     <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
@@ -78,11 +78,14 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                 <?= $block->button('save', (string)__('Save')) ?>
             </div>
         <?php else: ?>
-            <dl class="gfs-facts"><dt><?= $e(__('Title')) ?></dt><dd><?= $e($episode['working_title']) ?></dd>
-                <dt><?= $e(__('What it is about')) ?></dt><dd><?= nl2br($e($episode['topic'] ?: '-')) ?></dd>
-                <dt><?= $e(__('What you want from it')) ?></dt><dd><?= nl2br($e($episode['angle'] ?: '-')) ?></dd>
-                <dt><?= $e(__('Length')) ?></dt><dd><?= $e($episode['seconds'] === null ? '-' : __('%1 seconds', $episode['seconds'])) ?></dd>
-                <dt><?= $e(__('Style')) ?></dt><dd><?= $e($episode['style_words'] ?? __($block->style()['name'])) ?></dd></dl>
+            <div class="gfy-form">
+                <?php if ($status !== Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="about[working_title]" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic']) ?></div>
+                <label><?= $e(__('What you want from it')) ?><textarea name="about[angle]" class="admin__control-textarea" rows="5"><?= $e($episode['angle']) ?></textarea></label>
+                <label><?= $e(__('Style, in your own words')) ?><textarea name="about[style_words]" class="admin__control-textarea" rows="3" placeholder="<?= $a(__('Leave empty to use the %1 style', $block->style()['name'])) ?>"><?= $e($episode['style_words']) ?></textarea></label>
+                <p class="gfy-help"><?= $e(__('Changing this does not change a script that is already written. To use it, go to the Script tab and have a new one written.')) ?></p>
+            </div>
+            <div class="gfs-buttons"><?= $block->button('save', (string)__('Save'), 'action-primary') ?></div>
         <?php endif; ?>
         </div>
 

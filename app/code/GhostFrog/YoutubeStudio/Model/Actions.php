@@ -97,6 +97,9 @@ class Actions
     private function save(array $episode, array $data, array $files): string
     {
         $id = (int)$episode['episode_id'];
+        if ($episode['status'] !== Workflow::TOPIC && is_array($data['about'] ?? null)) {
+            $this->episodes->changeAbout($id, $data['about']);
+        }
         switch ($episode['status']) {
             case Workflow::TOPIC:
                 if (isset($data['working_title'])) {

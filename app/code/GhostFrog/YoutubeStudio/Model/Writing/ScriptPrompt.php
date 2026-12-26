@@ -59,7 +59,7 @@ TXT;
     {
         $lines = [
             'Working title: ' . $episode['working_title'],
-            'Topic: ' . ($episode['topic'] ?: 'as the title says'),
+            'Topic: ' . (Plain::text($episode['topic']) ?: 'as the title says'),
             'Our angle: ' . ($episode['angle'] ?: 'yours to choose'),
             'Area: ' . ($episode['niche'] ?? 'none') . (($episode['niche_brief'] ?? '') === '' ? '' : ' - ' . $episode['niche_brief']),
             'Narrator: ' . $voice,

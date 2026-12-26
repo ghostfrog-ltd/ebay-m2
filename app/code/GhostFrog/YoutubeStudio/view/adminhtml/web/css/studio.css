@@ -93,3 +93,6 @@
 .gfs-card .gfs-dim { opacity: .45; }
 .gfs-card button { align-self: flex-start; }
 .gfs-card input[type=file] { display: block; margin-top: .4rem; max-width: 100%; }
+.gfs-editor > label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.gfs-editor textarea { box-sizing: border-box; width: 100%; }
+.gfs-editor .buttons-set { margin-bottom: .6rem; }

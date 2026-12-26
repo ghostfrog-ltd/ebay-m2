@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
 
+use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 use GhostFrog\YoutubeStudio\Model\Writing\ScriptPrompt;
 use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
@@ -147,5 +148,13 @@ final class WritingTest extends TestCase
             self::assertSame(1, preg_match("/^$name = \\((.+)\\)$/m", $code, $found), $name);
             self::assertSame($known, json_decode('[' . $found[1] . ']'), $name);
         }
+    }
+
+    public function testClaudeGetsTheWordsOfTheTopicWithoutItsFormatting(): void
+    {
+        self::assertSame("Keith waits.\nA < B, not C.", Plain::text("Keith waits.\r\nA < B, not C.\n"));
+        self::assertSame("Keith & Dave wait in a pub.\n\n- A bike\n- A parcel\n\nThe end", Plain::text(
+            "<p><strong>Keith</strong> &amp; Dave\nwait in&nbsp;a pub.</p>\n<ul>\n<li>A bike</li>\n<li>A parcel</li>\n</ul>\n<p>The end</p>"));
+        self::assertSame('', Plain::text(null));
     }
 }

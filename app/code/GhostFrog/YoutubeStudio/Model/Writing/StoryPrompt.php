@@ -105,7 +105,7 @@ TXT;
     private static function brief(array $episode, int $words): array
     {
         return [
-            'Working title: ' . $episode['working_title'], 'What it is about: ' . ($episode['topic'] ?: 'as the title says'),
+            'Working title: ' . $episode['working_title'], 'What it is about: ' . (Plain::text($episode['topic']) ?: 'as the title says'),
             'What the maker wants: ' . ($episode['angle'] ?: 'yours to choose'),
             $episode['kind'] === Workflow::VOICE ? 'Who speaks: one person only, over the pictures. They are telling a mate what '
                 . 'happened, not presenting. Others may be seen but never speak.' : 'Who speaks: two people, or up to four when it needs them.',

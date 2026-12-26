@@ -96,6 +96,16 @@ class Episodes
         $this->update($id, $data);
     }
 
+    /** Changes what an episode is about at any step. What was already made from it stays as it is. */
+    public function changeAbout(int $id, array $data): void
+    {
+        $title = mb_substr(trim((string)($data['working_title'] ?? '')), 0, 255);
+        $this->update($id, ($title === '' ? [] : ['working_title' => $title]) + [
+            'topic' => trim((string)($data['topic'] ?? '')), 'angle' => trim((string)($data['angle'] ?? '')),
+            'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
+        ]);
+    }
+
     public function changeBrief(int $id, array $data): void
     {
         $this->update($id, $this->brief($data) + ['niche_id' => (int)($data['niche_id'] ?? 0) ?: null], Workflow::TOPIC);

@@ -5,6 +5,7 @@
         <css src="GhostFrog_Youtube::css/youtube.css"/>
         <css src="GhostFrog_YoutubeStudio::css/studio.css"/>
     </head>
+    <update handle="editor"/>
     <body>
         <referenceContainer name="content">
             <block class="GhostFrog\YoutubeStudio\Block\Adminhtml\RendererState" name="ghostfrog_youtubestudio_renderer"/>
