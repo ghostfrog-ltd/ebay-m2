@@ -27,7 +27,7 @@ final class Assets
     /**
      * The style, then everybody who is seen, then the places.
      *
-     * @return list<array{key: string, kind: string, name: string, look: string, picture: ?array, scenes: int[]}>
+     * @return list<array{key: string, kind: string, name: string, look: string, picture: ?array, scenes: int[], pose: string}>
      */
     public static function all(array $episode, array $pictures): array
     {
@@ -39,16 +39,16 @@ final class Assets
             $at[mb_strtolower((string)($scene['shot']['place'] ?? ''))][] = $n + 1;
         }
         $assets = [];
-        $add = static function (string $kind, string $name, string $look, array $scenes) use (&$assets, $pictures): void {
+        $add = static function (string $kind, string $name, string $look, array $scenes, string $pose = '') use (&$assets, $pictures): void {
             $key = self::key($kind, $name);
             $stills = array_filter($pictures[$key] ?? [], static fn(array $made): bool => !ShotList::moves($made));
-            $assets[] = ['key' => $key, 'kind' => $kind, 'name' => $name, 'look' => $look, 'picture' => end($stills) ?: null, 'scenes' => $scenes];
+            $assets[] = ['key' => $key, 'kind' => $kind, 'name' => $name, 'look' => $look, 'picture' => end($stills) ?: null, 'scenes' => $scenes, 'pose' => $pose];
         };
         $add(self::STYLE, 'Style', (string)($episode['style_words'] ?? ''), []);
         foreach ($episode['cast_list'] as $person) {
             // Without a look, somebody is only heard.
             if ($person['look'] !== '') {
-                $add(self::PERSON, $person['name'], $person['look'], $seen[$person['name']] ?? []);
+                $add(self::PERSON, $person['name'], $person['look'], $seen[$person['name']] ?? [], $person['pose'] ?? '');
             }
         }
         foreach ($episode['places'] as $place) {

@@ -16,7 +16,7 @@ class JobSpec
 {
     public const IMAGES = 'images';
     public const RENDER = 'render';
-    public const PORTRAIT = 'Looking straight at the camera, showing off the oddest thing about them';
+    public const POSE = 'Looking straight at the camera, showing off the oddest thing about them';
 
     public function __construct(private readonly Config $config, private readonly Styles $styles)
     {
@@ -138,8 +138,13 @@ class JobSpec
     /** One person or place alone, for every other picture to be made from. */
     public function assetForMidjourney(array $asset, array $episode): string
     {
-        return self::forMidjourney([$this->style($episode), ucfirst(rtrim($asset['look'], '. ')),
-            $asset['kind'] === Assets::PLACE ? 'The whole place, with nobody in it' : ucfirst(rtrim(self::portrait($episode), '. '))], self::settings($episode)['picture']);
+        $style = $this->style($episode);
+        if ($asset['kind'] === Assets::PLACE) {
+            // Words about people would put some in it.
+            $style = implode(', ', preg_grep('/\b(?:characters?|faces?|people|person|bod(?:y|ies))\b/i', array_map('trim', explode(',', $style)), PREG_GREP_INVERT));
+        }
+        return self::forMidjourney([$style, ucfirst(rtrim($asset['look'], '. ')),
+            ...($asset['kind'] === Assets::PLACE ? ['The whole place, with nobody in it'] : [ucfirst(rtrim(($asset['pose'] ?? '') ?: self::POSE, '. ')), ucfirst(rtrim(self::portrait($episode), '. '))])], self::settings($episode)['picture']);
     }
 
     /** What happens in a clip, for animating its picture. The style is in the picture already. */
@@ -148,10 +153,10 @@ class JobSpec
         return self::forMidjourney([rtrim($clip['happens'], '. ')], self::settings($episode)['clip']);
     }
 
-    /** How somebody is shown in a picture of their own: the pose, the light and what is behind. It never goes into a scene. */
+    /** What is behind the characters in the pictures of their own, and the light. It never goes into a scene. */
     public static function portrait(array $episode): string
     {
-        return (string)($episode['portrait'] ?? '') ?: self::PORTRAIT;
+        return (string)($episode['portrait'] ?? '');
     }
 
     /** What goes on the end of a prompt for Midjourney. @return array{picture: string, clip: string} */

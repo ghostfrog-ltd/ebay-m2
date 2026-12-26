@@ -71,9 +71,9 @@ Give back only JSON, laid out like this:
 
 {
   "style": "how every picture looks",
-  "portrait": "how each character is shown in a picture of their own",
+  "portrait": "what is behind the characters in pictures of their own",
   "people": [
-    {"name": "Keith", "look": "a man in his fifties, grey hair, navy jacket", "voice": "bm_george"}
+    {"name": "Keith", "look": "a man in his fifties, grey hair, navy jacket", "voice": "bm_george", "pose": "holding his pint up towards the camera, looking straight at us"}
   ],
   "places": [
     {"name": "Pub", "look": "a small old pub, low black beams, a dark wooden bar on the left, green tiles, one window at the back"}
@@ -92,9 +92,9 @@ Give back only JSON, laid out like this:
 
 style: one sentence for the artist, the same for every picture: what kind of picture it is, how it is drawn or filmed, the mood. Leave out the light, the weather, the time of day and what is in it, as those go with each picture. Take it from what the video is about. If nothing is said there, choose a realistic look that suits the story.
 
-portrait: one sentence for the pictures of the characters alone, which all the others are made from: the pose, the light, and a place behind them that gives the mood of the video. They look straight at the camera and show off what is oddest about them.
+portrait: one sentence for the pictures of the characters alone, which all the others are made from: a place behind them and a light that give the mood of the video.
 
-people: everybody who speaks or is seen. Say what is oddest about them first and make it strong. If somebody looks different later on, such as healed or grown up, give them a second name for that, such as Healed Sarah. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
+people: everybody who speaks or is seen. Say what is oddest about them first and make it strong. If somebody looks different later on, such as healed or grown up, give them a second name for that, such as Healed Sarah. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. pose is what they do in the picture of them alone, looking at the camera and pushing what is oddest about them towards it. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
 
 places: every place a scene is in, once each. look is what an artist needs to draw it the same every time, with nobody in it: how big, what it is made of, colours, what is where. A place seen from inside and from outside is two places.
 

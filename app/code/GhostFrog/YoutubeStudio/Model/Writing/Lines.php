@@ -62,7 +62,7 @@ final class Lines
     /**
      * The characters, each with a known voice, and nobody twice. Whoever speaks but is not listed is added.
      *
-     * @return list<array{name: string, look: string, voice: string}>
+     * @return list<array{name: string, look: string, voice: string, pose?: string}>
      */
     public static function cast(array $cast, array $lines, string $narrator = 'bm_george'): array
     {
@@ -78,7 +78,8 @@ final class Lines
             $free = array_values(array_diff(array_keys(self::VOICES), $used, [$narrator]));
             $voice = (string)($person['voice'] ?? '');
             $clean[$key] = ['name' => $name, 'look' => mb_substr(trim((string)($person['look'] ?? '')), 0, 500),
-                'voice' => isset(self::VOICES[$voice]) ? $voice : ($key === mb_strtolower(self::NARRATOR) ? $narrator : ($free[0] ?? $narrator))];
+                'voice' => isset(self::VOICES[$voice]) ? $voice : ($key === mb_strtolower(self::NARRATOR) ? $narrator : ($free[0] ?? $narrator))]
+                + (trim((string)($person['pose'] ?? '')) === '' ? [] : ['pose' => mb_substr(trim((string)$person['pose']), 0, 500)]);
         }
         return array_values($clean);
     }

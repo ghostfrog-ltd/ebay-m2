@@ -63,8 +63,10 @@ final class AssetsTest extends TestCase
     {
         $spec = new JobSpec($this->createMock(Config::class), new Styles($this->createMock(FlagManager::class)));
         $episode = ['style_words' => 'Anime.', 'portrait' => 'in a dark room', 'format' => 'short', 'look' => '', 'cast_list' => [['name' => 'Sarah', 'look' => 'red hands']]];
-        self::assertSame('Anime. Red hands. In a dark room --ar 9:16', $spec->assetForMidjourney(['kind' => Assets::PERSON, 'look' => 'red hands'], $episode));
+        self::assertSame('Anime. Red hands. Waving. In a dark room --ar 9:16', $spec->assetForMidjourney(['kind' => Assets::PERSON, 'look' => 'red hands', 'pose' => 'waving'], $episode));
         self::assertSame('Anime. Muddy. The whole place, with nobody in it --ar 9:16', $spec->assetForMidjourney(['kind' => Assets::PLACE, 'look' => 'muddy'], $episode));
+        self::assertSame('Anime, flat colours. Muddy. The whole place, with nobody in it --ar 9:16',
+            $spec->assetForMidjourney(['kind' => Assets::PLACE, 'look' => 'muddy'], ['style_words' => 'Anime, odd character design, crooked faces, flat colours'] + $episode));
         self::assertStringNotContainsString('dark room', $spec->midjourney(['image_prompt' => 'A field', 'shows' => ['Sarah']], $episode));
     }
 }

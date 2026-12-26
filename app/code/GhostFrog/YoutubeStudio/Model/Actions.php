@@ -299,7 +299,11 @@ class Actions
     {
         $id = (int)$episode['episode_id'];
         $typed = static fn(string $key): string => trim((string)($data['asset'][$key] ?? ''));
-        $cast = array_map(static fn(array $person): array => ['look' => mb_substr($typed(Assets::key(Assets::PERSON, $person['name'])), 0, 500) ?: $person['look']] + $person, $episode['cast_list']);
+        $cast = array_map(static function (array $person) use ($typed, $data): array {
+            $key = Assets::key(Assets::PERSON, $person['name']);
+            $pose = mb_substr(trim((string)($data['pose'][$key] ?? $person['pose'] ?? '')), 0, 500);
+            return ['look' => mb_substr($typed($key), 0, 500) ?: $person['look']] + array_diff_key($person, ['pose' => 1]) + ($pose === '' ? [] : ['pose' => $pose]);
+        }, $episode['cast_list']);
         // A place without a description is taken out.
         $places = array_values(array_filter(array_map(static fn(array $place): array => ['name' => $place['name'],
             'look' => isset($data['asset'][Assets::key(Assets::PLACE, $place['name'])]) ? $typed(Assets::key(Assets::PLACE, $place['name'])) : $place['look']], $episode['places']),
@@ -313,7 +317,7 @@ class Actions
         $usual = JobSpec::usualSettings((string)$episode['format']);
         if (isset($data['portrait'])) {
             $portrait = mb_substr(trim((string)$data['portrait']), 0, 1000);
-            $change['portrait'] = in_array($portrait, ['', JobSpec::PORTRAIT], true) ? null : $portrait;
+            $change['portrait'] = $portrait === '' ? null : $portrait;
         }
         foreach (['picture' => 'picture_settings', 'clip' => 'clip_settings'] as $which => $field) {
             if (isset($data['settings'][$which])) {
