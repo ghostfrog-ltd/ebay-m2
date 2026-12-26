@@ -126,15 +126,21 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <div <?= $panel('Scenes') ?>>
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
+            <ol class="gfs-strip"<?php if ($editing): ?> data-order="<?= $a($block->getUrl('*/*/order', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
+            <?php foreach ($shots as $n => $shot): ?><li data-id="<?= $a($shot['id']) ?>" title="<?= $a(implode(' ', array_column($shot['said'], 'text'))) ?>"><button type="button">
+                <?php if ($shot['start'] !== null): ?><img src="<?= $escaper->escapeUrl($block->fileUrl($shot['start']['path'])) ?>" alt="" draggable="false"/><?php else: ?><span class="gfs-blank"></span><?php endif; ?>
+                <b><?= (int)$n + 1 ?></b></button></li><?php endforeach; ?>
+            </ol>
+            <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture to move that scene. Click one to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
             <div class="gfs-rows">
             <?php $number = 0; foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $first = $shot['start']; $again = $shot['same_as'] ?? null; ?>
-                <section class="gfs-row">
+                <section class="gfs-row" data-scene-id="<?= $a($shot['id']) ?>">
                     <?php if ($shot['needs_image']): ?><div class="gfs-see">
                         <?php if ($first === null): ?><div class="gfs-empty"><?= $e(__('No picture yet')) ?></div>
                         <?php else: ?><img src="<?= $escaper->escapeUrl($block->fileUrl($first['path'])) ?>" alt="<?= $a(__('Picture for scene %1', $number + 1)) ?>" loading="lazy"/><?php endif; ?>
                     </div><?php endif; ?>
                     <div class="gfs-words">
-                        <h3><?= $e(__('Scene %1', ++$number)) ?> <span class="gfy-tag"><?= $e(__('about %1 s', $shot['about'])) ?></span></h3>
+                        <h3><span data-number><?= $e(__('Scene %1', ++$number)) ?></span> <span class="gfy-tag"><?= $e(__('about %1 s', $shot['about'])) ?></span></h3>
                         <?php if ($editing && ($shot['added'] ?? false)): ?>
                             <label><?= $e(__('What is said')) ?><textarea class="admin__control-textarea" rows="2" name="<?= $a($name) ?>[said]" placeholder="<?= $a(__('Leave empty if nobody speaks')) ?>"><?= $e($shot['narration'] === '' ? '' : ($shot['who'] === '' ? '' : $shot['who'] . ': ') . $shot['narration']) ?></textarea></label>
                             <?php if ($shot['narration'] === ''): ?><label><?= $e(__('How many seconds')) ?><input type="number" class="admin__control-text gfs-short-field" min="1" max="20" step="0.5" name="<?= $a($name) ?>[seconds]" value="<?= $a($shot['seconds']) ?>"/></label><?php endif; ?>
@@ -297,6 +303,9 @@ if ($working && !$failed) {
     $script .= 'window.setInterval(function () { if (!typed) { window.location.reload(); } }, 15000);';
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
+if ($shots !== []) {
+    echo /* @noEscape */ $secureRenderer->renderTag('script', [], 'require(["GhostFrog_YoutubeStudio/js/scene-order"], function (order) { order(document.querySelector(".gfs-strip")); });', false);
+}
 if ($shots !== []) {
     echo /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module', 'src' => $block->scenePlayer()], ' ', false);
 }

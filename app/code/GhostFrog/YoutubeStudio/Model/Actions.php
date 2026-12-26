@@ -101,6 +101,16 @@ class Actions
         ][$action] ?? 'Done.';
     }
 
+    /** @param string[] $ids Every scene, in the order wanted. */
+    public function order(int $id, array $ids): void
+    {
+        $episode = $this->episodes->get($id);
+        if ($episode['status'] !== Workflow::IMAGES) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        $this->episodes->change($id, ['shot_list' => SceneList::order($episode['shot_list'], $ids)]);
+    }
+
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
     private function changeScenes(array $episode, string $what, string $shotId, array $data, array $files): string
     {

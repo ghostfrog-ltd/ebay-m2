@@ -42,6 +42,23 @@ final class SceneList
         return [$shots, $heir];
     }
 
+    /** Puts the scenes in another order, each with what is joined to it. @param string[] $ids Every scene, once. */
+    public static function order(array $shots, array $ids): array
+    {
+        $scenes = [];
+        foreach ($shots as $shot) {
+            if (($shot['joined'] ?? false) && $scenes !== []) {
+                $scenes[array_key_last($scenes)][] = $shot;
+            } else {
+                $scenes[$shot['id']] = [$shot];
+            }
+        }
+        if (count($ids) !== count($scenes) || array_diff(array_keys($scenes), $ids) !== []) {
+            throw new InvalidArgumentException('The scenes have changed since this page was opened. Refresh it and try again.');
+        }
+        return array_merge(...array_map(static fn(string $id): array => $scenes[$id], array_values($ids)));
+    }
+
     /** What is said in a scene that was added, or how long it is when nobody speaks. */
     public static function say(array $shot, string $words, float $seconds, array $cast, string $voice): array
     {

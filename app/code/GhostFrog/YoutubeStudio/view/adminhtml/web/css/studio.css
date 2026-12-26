@@ -92,3 +92,13 @@
 .gfs-editor textarea { box-sizing: border-box; width: 100%; }
 .gfs-editor .buttons-set { margin-bottom: .6rem; }
 .gfs-words .gfs-short-field { width: 10rem; }
+.gfs-strip { display: flex; flex-wrap: wrap; gap: .8rem; list-style: none; margin: 1.6rem 0 0; padding: 0; }
+/* The float does nothing in a flex row, but it is how jQuery UI knows the pictures sit side by side. */
+.gfs-strip li { float: left; height: 13rem; margin: 0; width: 7.4rem; }
+.gfs-strip[data-order] button { cursor: grab; }
+.gfs-strip button { background: #20242a; border: 0; display: block; height: 100%; overflow: hidden; padding: 0; position: relative; width: 100%; }
+.gfs-strip img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.gfs-strip .gfs-blank { background: #d6d6d6; display: block; height: 100%; }
+.gfs-strip b { background: rgba(0, 0, 0, .65); color: #fff; font-size: 1.2rem; left: 0; padding: .1rem .7rem; position: absolute; top: 0; }
+.gfs-strip .gfs-gap { border: 2px dashed #007bdb; box-sizing: border-box; visibility: visible !important; }
+.gfs-strip .ui-sortable-helper { box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }

@@ -47,4 +47,17 @@ class SceneListTest extends TestCase
         $quiet = SceneList::say($shot, ' ', 99, $cast, 'bm_george');
         self::assertSame(['', null, 20.0], [$quiet['narration'], $quiet['take'], $quiet['seconds']]);
     }
+
+    public function testScenesMoveWithWhatIsJoinedToThem(): void
+    {
+        self::assertSame(['s04', 's01', 's02', 's05', 's03'], array_column(SceneList::order(self::shots(), ['s04', 's01', 's05', 's03']), 'id'));
+        foreach ([['s01', 's03'], ['s01', 's03', 's04', 's04'], ['s01', 's03', 's04', 's09']] as $wrong) {
+            try {
+                SceneList::order(self::shots(), $wrong);
+                self::fail('A scene could be lost.');
+            } catch (InvalidArgumentException) {
+                self::assertCount(5, self::shots());
+            }
+        }
+    }
 }
