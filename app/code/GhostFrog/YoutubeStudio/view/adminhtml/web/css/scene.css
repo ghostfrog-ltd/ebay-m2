@@ -1,0 +1,32 @@
+.gfs3-top { align-items: flex-end; background: #fff; border-bottom: 1px solid #d6d6d6; display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; padding-bottom: 1.6rem; }
+.gfs3-top label { font-weight: 600; }
+.gfs3-top .admin__control-text { display: block; margin-top: .4rem; width: 36rem; max-width: 100%; }
+.gfs3-said { padding: .8rem 0; }
+.gfs3-said.gfs3-bad { color: #b30000; }
+.gfs3-main { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 3rem; }
+.gfs3-view { flex: 0 1 38rem; position: sticky; top: 8rem; }
+.gfs3-view canvas { aspect-ratio: 9 / 16; background: #20242a; display: block; width: 100%; }
+.gfs3-view input[type=range] { margin: 1.2rem 0; width: 100%; }
+.gfs3-play { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; }
+.gfs3-play output { font-variant-numeric: tabular-nums; min-width: 9rem; }
+.gfs3-play .admin__control-text { width: 7rem; }
+.gfs3-edit { flex: 1 1 60rem; min-width: 0; }
+.gfs3-edit h2:first-child { margin-top: 0; }
+.gfs3-edit svg { background: #f5f5f5; border: 1px solid #d6d6d6; display: block; max-height: 46rem; touch-action: none; width: 100%; }
+.gfs3-edit [data-drag] { cursor: grab; }
+.gfs3-edit [data-drag]:active { cursor: grabbing; }
+.gfs3-edit svg text { font-size: .19px; font-weight: 600; pointer-events: none; text-anchor: middle; }
+.gfs3-keys { border-collapse: collapse; display: block; margin-bottom: 1rem; overflow-x: auto; }
+.gfs3-keys th, .gfs3-keys td { padding: .5rem .8rem .5rem 0; text-align: left; white-space: nowrap; }
+.gfs3-keys th { font-size: 1.2rem; font-weight: 600; }
+.gfs3-keys .gfs3-now td { background: #fffbbb; }
+.gfs3-keys input[type=number] { width: 7.4rem; }
+.gfs3-keys .gfs3-go { background: none; border: 0; color: #007bdb; padding: .4rem .6rem; }
+.gfs3-room { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; margin: 1.4rem 0; }
+.gfs3-room label { font-size: 1.2rem; font-weight: 600; }
+.gfs3-room input { display: block; margin-top: .3rem; width: 8rem; }
+.gfs3-room input[type=color] { height: 3.3rem; padding: .2rem; }
+.gfs3-edit details { margin: 2.4rem 0; }
+.gfs3-edit summary { cursor: pointer; font-weight: 600; }
+.gfs3-edit video { background: #000; display: block; height: 48rem; max-width: 100%; }
+.gfs3-delete { border-top: 1px solid #d6d6d6; margin-top: 4rem; padding-top: 1.6rem; }

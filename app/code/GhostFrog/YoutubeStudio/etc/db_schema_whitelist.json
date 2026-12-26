@@ -79,5 +79,19 @@
             "PRIMARY": true,
             "FK_38D3A2763D9B1E0816329C3FD1FD9B26": true
         }
+    },
+    "ghostfrog_yt_scene": {
+        "column": {
+            "scene_id": true,
+            "name": true,
+            "scene": true,
+            "clip_path": true,
+            "clip_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

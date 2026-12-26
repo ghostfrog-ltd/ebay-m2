@@ -93,6 +93,26 @@ class Folder
         return $path;
     }
 
+    /** Stores a clip exported from a 3D scene, under its own name so it never replaces an earlier one. */
+    public function clip(int $sceneId, array $file): string
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
+            throw new RuntimeException('The clip did not arrive. It may be too big.');
+        }
+        // Every MP4 names its type in bytes 4 to 8.
+        if (file_get_contents($file['tmp_name'], false, null, 4, 4) !== 'ftyp') {
+            throw new RuntimeException('That is not an MP4 video.');
+        }
+        $path = sprintf('%s/scenes/%d/clip-%s-%s.mp4', self::ROOT, $sceneId, gmdate('Ymd-His'), bin2hex(random_bytes(2)));
+        $this->media()->writeFile($path, (string)file_get_contents($file['tmp_name']));
+        return $path;
+    }
+
+    public function deleteClips(int $sceneId): void
+    {
+        $this->media()->delete(self::ROOT . "/scenes/$sceneId");
+    }
+
     public function has(?string $path): bool
     {
         return $path !== null && $path !== '' && $this->media()->isFile($path);

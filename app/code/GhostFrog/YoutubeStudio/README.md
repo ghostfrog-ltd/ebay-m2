@@ -22,6 +22,26 @@ them. The other styles get their pictures from the picture model.
 The clips on the page are made by `run styles`, or by `run watch` when it has nothing else to do. A clip is made again when
 its style changes, and once the picture model can add the drawing that was missing.
 
+## 3D scenes
+
+**GhostFrog → YouTube → 3D Scenes** blocks out a shot in simple 3D: who is where at which second, what they do, and where
+the camera is. Change it on the page by dragging on the map or typing in the lists, watch it with the slider, then make a
+1080 x 1920 clip. The browser makes the clip itself in a few seconds, so the renderer does not need to be running. Clips are
+kept in `pub/media/ghostfrog_youtube/scenes/<scene>/` and never replaced. They do not go into episodes yet.
+
+A scene is a plain list (`Model/Scene/Spec.php` says what may be in it and puts right anything that is not). The page's code
+is in `view/adminhtml/web/js/scene/`:
+
+| File | What it does |
+|---|---|
+| `motion.js` | Where everyone is and how they stand at any moment, from the time alone |
+| `stage.js` | Builds the room, furniture and people, and draws them, with [Three.js](https://threejs.org) |
+| `clip.js` | Makes the MP4, frame by frame |
+| `editor.js` | The page: map, lists, undo, saving |
+
+To add something people can do, add it to `ACTIONS` in `motion.js` and in `Spec`. Furniture is the same, with `FURNITURE` in
+`stage.js` and its size on the map in `editor.js`. Three.js 0.188.0 and mp4-muxer 5.2.2 are in `js/lib`, both MIT.
+
 ## The renderer
 
 Magento runs in a container and cannot reach the Mac's graphics, so drawing and rendering happen in
@@ -66,6 +86,7 @@ say in that prompt when to use it.
 ## Tests
 
 ```bash
+node --test app/code/GhostFrog/YoutubeStudio/Test/Js/motion.test.mjs
 ddev exec vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/GhostFrog/YoutubeStudio/Test/Unit
 cd app/code/GhostFrog/YoutubeStudio/renderer && UV_PROJECT_ENVIRONMENT=~/.cache/ghostfrog-renderer/venv uv run --extra voice pytest
 ```

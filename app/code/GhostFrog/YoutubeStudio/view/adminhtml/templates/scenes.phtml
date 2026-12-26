@@ -1,0 +1,32 @@
+<?php
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\SceneList $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$scenes = $block->scenes();
+?>
+<div class="gfy gfs">
+    <p class="gfy-lead"><?= $e(__('Block out a shot in simple 3D: who moves where, and what the camera does. Get the timing right here, before anything slow is made.')) ?></p>
+    <form method="post" class="gfy-inline" action="<?= $escaper->escapeUrl($block->getUrl('*/*/create')) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <label><?= $e(__('New scene')) ?><input type="text" name="name" class="admin__control-text" required maxlength="255" placeholder="<?= $escaper->escapeHtmlAttr(__('What happens in it')) ?>"/></label>
+        <button type="submit" class="action-primary"><?= $e(__('Add scene')) ?></button>
+    </form>
+    <?php if ($scenes === []): ?>
+        <p class="gfy-help"><?= $e(__('No scenes yet. A new one starts with a person walking into a room, for you to change.')) ?></p>
+    <?php else: ?>
+        <table class="gfy-table">
+            <thead><tr><th><?= $e(__('Scene')) ?></th><th><?= $e(__('Clip')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
+            <tbody>
+            <?php foreach ($scenes as $scene): ?>
+                <tr>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/view', ['id' => $scene['scene_id']])) ?>"><strong><?= $e($scene['name']) ?></strong></a></td>
+                    <td><?php if ($scene['clip'] !== null): ?><a href="<?= $escaper->escapeUrl($scene['clip']) ?>" target="_blank" rel="noopener"><?= $e(__('Watch')) ?></a>
+                        <?php if ($scene['clip_at'] < $scene['updated_at']): ?><span class="gfy-tag gfy-wait"><?= $e(__('Changed since')) ?></span><?php endif; ?>
+                    <?php else: ?>-<?php endif; ?></td>
+                    <td><?= $e($block->formatDate($scene['updated_at'], \IntlDateFormatter::MEDIUM, true)) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>

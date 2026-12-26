@@ -81,4 +81,17 @@
         <constraint xsi:type="foreign" referenceId="GHOSTFROG_YT_EPISODE_REVIEW_EPISODE_ID_EPISODE" table="ghostfrog_yt_episode_review"
                     column="episode_id" referenceTable="ghostfrog_yt_episode" referenceColumn="episode_id" onDelete="CASCADE"/>
     </table>
+
+    <table name="ghostfrog_yt_scene" resource="default" engine="innodb" comment="3D scenes for shots">
+        <column xsi:type="int" name="scene_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Name"/>
+        <column xsi:type="mediumtext" name="scene" nullable="false" comment="Room, people and camera, JSON, see Scene Spec"/>
+        <column xsi:type="varchar" name="clip_path" nullable="true" length="255" comment="Latest exported clip, under media"/>
+        <column xsi:type="datetime" name="clip_at" nullable="true" on_update="false" comment="Exported at"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Created at"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Last changed at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="scene_id"/>
+        </constraint>
+    </table>
 </schema>

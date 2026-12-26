@@ -1,0 +1,65 @@
+<?php
+/** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\ScenePage $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$e = static fn($value): string => $escaper->escapeHtml((string)$value);
+$a = static fn($value): string => $escaper->escapeHtmlAttr((string)$value);
+$scene = $block->scene();
+if ($scene === null): ?>
+    <div class="message message-error"><?= $e(__('That scene does not exist.')) ?></div>
+<?php return; endif;
+$clip = $block->clipUrl();
+?>
+<div class="gfy gfs3" id="gfs3" data-settings="<?= $a($block->settings()) ?>">
+    <div class="gfs3-top">
+        <label><?= $e(__('Name')) ?><input type="text" class="admin__control-text" data-name maxlength="255" value="<?= $a($scene['name']) ?>"/></label>
+        <button type="button" class="action-secondary" data-do="undo" disabled><?= $e(__('Undo')) ?></button>
+        <button type="button" class="action-secondary" data-do="save"><?= $e(__('Save')) ?></button>
+        <button type="button" class="action-primary" data-do="export"><?= $e(__('Save and make the clip')) ?></button>
+        <span class="gfs3-said" data-said role="status"></span>
+    </div>
+    <div class="gfs3-main">
+        <div class="gfs3-view">
+            <canvas data-canvas aria-label="<?= $a(__('The scene through the camera')) ?>"></canvas>
+            <input type="range" data-time min="0" step="0.01" value="0" aria-label="<?= $a(__('Time')) ?>"/>
+            <div class="gfs3-play">
+                <button type="button" class="action-secondary" data-do="play"><?= $e(__('Play')) ?></button>
+                <output data-clock></output>
+                <label><?= $e(__('Length')) ?> <input type="number" class="admin__control-text" data-seconds min="1" step="0.5"/> <?= $e(__('seconds')) ?></label>
+            </div>
+            <p class="gfy-help"><?= $e(__('A longer length slows everything down, a shorter one speeds it up.')) ?></p>
+        </div>
+        <div class="gfs3-edit">
+            <h2><?= $e(__('From above')) ?></h2>
+            <p class="gfy-help"><?= $e(__('Drag anything. Blue is the person, orange is the camera, and the numbers are their moments below.')) ?></p>
+            <svg data-map xmlns="http://www.w3.org/2000/svg" role="img" aria-label="<?= $a(__('The room from above')) ?>"></svg>
+
+            <h2><?= $e(__('Person')) ?></h2>
+            <table class="gfs3-keys" data-keys="person"></table>
+            <button type="button" class="action-secondary" data-do="add-person"><?= $e(__('Add a moment at the slider')) ?></button>
+
+            <h2><?= $e(__('Camera')) ?></h2>
+            <table class="gfs3-keys" data-keys="camera"></table>
+            <button type="button" class="action-secondary" data-do="add-camera"><?= $e(__('Add a moment at the slider')) ?></button>
+
+            <details>
+                <summary><?= $e(__('Room, furniture and clothes')) ?></summary>
+                <div class="gfs3-room" data-room></div>
+                <table class="gfs3-keys" data-keys="furniture"></table>
+                <button type="button" class="action-secondary" data-do="add-furniture"><?= $e(__('Add furniture')) ?></button>
+            </details>
+
+            <div data-made<?= $clip === null ? ' hidden' : '' ?>>
+                <h2><?= $e(__('Latest clip')) ?></h2>
+                <video controls playsinline preload="metadata" data-clip<?= $clip === null ? '' : ' src="' . $escaper->escapeUrl($clip) . '"' ?>></video>
+                <p><a data-download download<?= $clip === null ? '' : ' href="' . $escaper->escapeUrl($clip) . '"' ?>><?= $e(__('Download it')) ?></a></p>
+            </div>
+        </div>
+    </div>
+    <form method="post" id="gfs3-delete" class="gfs3-delete" action="<?= $escaper->escapeUrl($block->getUrl('*/*/delete', ['id' => $scene['scene_id']])) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <button type="submit" class="action-secondary" data-ask="<?= $a(__('Delete this scene and its clips? This cannot be undone.')) ?>"><?= $e(__('Delete scene')) ?></button>
+    </form>
+</div>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module',
+    'src' => $block->getViewFileUrl('GhostFrog_YoutubeStudio::js/scene/editor.js')], ' ', false) ?>
