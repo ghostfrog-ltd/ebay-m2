@@ -1,4 +1,4 @@
-/** The strip of pictures on the Scenes tab: drag one to move its scene, click one to go to it. */
+/** Puts scenes in order by dragging, either their pictures along the top or the scenes themselves. Clicking a picture goes to its scene. */
 define(['jquery', 'jquery/ui-modules/widgets/sortable'], function ($) {
     'use strict';
 
@@ -39,11 +39,20 @@ define(['jquery', 'jquery/ui-modules/widgets/sortable'], function ($) {
             });
         }
 
-        $(strip).on('click', 'button', function () {
+        $(strip).on('click keydown', '[role=button]', function (event) {
+            if (event.type === 'keydown' && event.key !== 'Enter') { return; }
+            event.preventDefault();
             rows.querySelector('[data-scene-id="' + this.parentNode.dataset.id + '"]').scrollIntoView({behavior: 'smooth', block: 'center'});
         });
         if (strip.dataset.order) {
-            $(strip).sortable({items: '> li', cancel: '', distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true, stop: save});
+            $(strip).sortable({items: '> li', distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true, stop: save});
+            $(rows).sortable({items: '> [data-scene-id]', handle: '.gfs-grip', axis: 'y', distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true,
+                stop: function () {
+                    Array.prototype.forEach.call(rows.querySelectorAll('[data-scene-id]'), function (row) {
+                        strip.appendChild(strip.querySelector('[data-id="' + row.dataset.sceneId + '"]'));
+                    });
+                    save();
+                }});
         }
     };
 });
