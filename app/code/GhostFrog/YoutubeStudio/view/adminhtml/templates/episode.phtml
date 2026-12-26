@@ -123,8 +123,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
                 <?= $block->button('approve_script', (string)($planned ? __('Break it into scenes again') : __('Approve it and break it into scenes')), $planned ? 'action-secondary' : 'action-primary',
                     $planned ? (string)__('This replaces every scene and its picture. Carry on?') : '') ?>
             </div>
-            <div class="gfy-form gfs-redo"><label><?= $e(__('Or tell Claude what to change: "he would never say that", "make her funnier"')) ?><textarea name="script_feedback" class="admin__control-textarea" rows="2"></textarea></label>
-                <?= $block->button('redo_script', (string)__('Change it')) ?>
+            <div class="gfy-form gfs-redo">
                 <?php if ($block->isStory()): ?><?= $block->prompts(['writer_prompt', 'editor_prompt']) ?><?php endif; ?>
                 <?= $block->button('new_script', (string)__('Write a new one'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?></div>
         <?php endif; ?>
