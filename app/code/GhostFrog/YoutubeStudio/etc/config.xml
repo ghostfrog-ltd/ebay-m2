@@ -89,9 +89,9 @@ Give back only JSON, laid out like this:
   ]
 }
 
-style: one or two sentences for the artist: the light, the colours, the time of day, the lens. Take it from what the video is about. If nothing is said there, choose a realistic look that suits the story.
+style: one sentence for the artist, the same for every picture: what kind of picture it is, how it is drawn or filmed, the mood. Leave out the light, the weather, the time of day and what is in it, as those go with each picture. Take it from what the video is about. If nothing is said there, choose a realistic look that suits the story.
 
-people: everybody who speaks or is seen. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
+people: everybody who speaks or is seen. Say what is oddest about them first and make it strong. If somebody looks different later on, such as healed or grown up, give them a second name for that, such as Healed Sarah. look is what an artist needs to draw them the same every time: age, build, face, hair, clothes with colours. Leave it empty for somebody who is only heard. voice is bm_george, bm_fable, bm_lewis or bm_daniel for a man, and bf_emma, bf_isabella, bf_alice or bf_lily for a woman, a different one for each.
 
 places: every place a scene is in, once each. look is what an artist needs to draw it the same every time, with nobody in it: how big, what it is made of, colours, what is where. A place seen from inside and from outside is two places.
 

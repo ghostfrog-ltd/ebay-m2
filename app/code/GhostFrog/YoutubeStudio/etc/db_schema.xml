@@ -21,6 +21,8 @@
         <column xsi:type="mediumtext" name="clip_json" nullable="true" comment="Clips as Claude gave them, pasted in"/>
         <column xsi:type="mediumtext" name="clip_list" nullable="true" comment="Clips of each scene, JSON"/>
         <column xsi:type="text" name="cast_list" nullable="true" comment="Characters with looks and voices, JSON"/>
+        <column xsi:type="varchar" name="picture_settings" nullable="true" length="255" comment="Goes on the end of picture prompts for Midjourney, or null for the usual"/>
+        <column xsi:type="varchar" name="clip_settings" nullable="true" length="255" comment="Goes on the end of animation prompts for Midjourney, or null for the usual"/>
         <column xsi:type="text" name="places" nullable="true" comment="Places with looks, JSON"/>
         <column xsi:type="varchar" name="working_title" nullable="false" length="255" comment="Title"/>
         <column xsi:type="text" name="topic" nullable="true" comment="What it is about"/>

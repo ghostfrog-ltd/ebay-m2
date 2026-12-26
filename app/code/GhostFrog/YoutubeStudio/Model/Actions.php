@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model;
 
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
+use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
@@ -309,6 +310,14 @@ class Actions
         }
         $change = array_filter(['cast_list' => $cast, 'places' => $places], static fn(array $list, string $field): bool => $list != $episode[$field], ARRAY_FILTER_USE_BOTH)
             + (isset($data['asset'][Assets::STYLE]) && $typed(Assets::STYLE) !== (string)$episode['style_words'] ? ['style_words' => mb_substr($typed(Assets::STYLE), 0, 1000) ?: null] : []);
+        $usual = JobSpec::usualSettings((string)$episode['format']);
+        foreach (['picture' => 'picture_settings', 'clip' => 'clip_settings'] as $which => $field) {
+            if (isset($data['settings'][$which])) {
+                $settings = mb_substr(trim((string)$data['settings'][$which]), 0, 255);
+                // Left as the usual ones, they follow the shape of the video.
+                $change[$field] = $settings === $usual[$which] ? null : $settings;
+            }
+        }
         if ($change !== []) {
             $this->episodes->change($id, $change);
         }

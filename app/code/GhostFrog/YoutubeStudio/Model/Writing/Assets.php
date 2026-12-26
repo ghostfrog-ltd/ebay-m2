@@ -25,7 +25,7 @@ final class Assets
     }
 
     /**
-     * Everybody who is seen, then the places, then the style.
+     * The style, then everybody who is seen, then the places.
      *
      * @return list<array{key: string, kind: string, name: string, look: string, picture: ?array, scenes: int[]}>
      */
@@ -44,6 +44,7 @@ final class Assets
             $stills = array_filter($pictures[$key] ?? [], static fn(array $made): bool => !ShotList::moves($made));
             $assets[] = ['key' => $key, 'kind' => $kind, 'name' => $name, 'look' => $look, 'picture' => end($stills) ?: null, 'scenes' => $scenes];
         };
+        $add(self::STYLE, 'Style', (string)($episode['style_words'] ?? ''), []);
         foreach ($episode['cast_list'] as $person) {
             // Without a look, somebody is only heard.
             if ($person['look'] !== '') {
@@ -53,7 +54,6 @@ final class Assets
         foreach ($episode['places'] as $place) {
             $add(self::PLACE, $place['name'], $place['look'], $at[mb_strtolower($place['name'])] ?? []);
         }
-        $add(self::STYLE, 'Style', (string)($episode['style_words'] ?? ''), []);
         return $assets;
     }
 

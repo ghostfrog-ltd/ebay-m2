@@ -123,7 +123,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         <div <?= $panel('Cast') ?>>
         <?php if ($open['Cast']): $changing = in_array($status, Workflow::SCRIPTING, true); ?>
-            <p class="gfy-lead"><?= $e(__('One picture of each person and place. Every other picture is made from these, so they look the same all the way through. Get these right first.')) ?></p>
+            <p class="gfy-lead"><?= $e(__('The style, then one picture of each person and place. Every other picture is made from these, so they look the same all the way through. Get these right first.')) ?></p>
             <?php if ($shots === []): ?><div class="message message-notice"><?= $e(__('Paste the scenes in on the Scenes tab first. The people and places come with them, and appear here.')) ?></div><?php endif; ?>
             <div class="gfs-cliprows"><?php foreach ($assets as $asset): $isStyle = $asset['kind'] === Assets::STYLE; ?>
                 <section class="gfs-cliprow">
@@ -132,7 +132,9 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <h3><?= $e($asset['name']) ?> <span class="gfy-tag"><?= $e(match ($asset['kind']) { Assets::PERSON => __('Person'), Assets::PLACE => __('Place'), default => __('For every picture') }) ?></span>
                             <?php if (!$isStyle): ?><span class="gfy-tag"><?= $e($asset['scenes'] === [] ? __('Not in a scene') : __('Scenes %1', implode(', ', $asset['scenes']))) ?></span><?php endif; ?></h3>
                         <label><?= $e($isStyle ? __('How every picture looks') : __('What it looks like')) ?><textarea class="admin__control-textarea" rows="4" name="asset[<?= $a($asset['key']) ?>]"<?= $changing ? '' : ' readonly' ?>><?= $e($asset['look']) ?></textarea></label>
-                        <?php if ($isStyle): ?><p class="gfy-help"><?= $e(__('Add the one picture that looks best. Use it as the style reference in Midjourney every time.')) ?></p>
+                        <?php if ($isStyle): ?><p class="gfy-help"><?= $e(__('Goes first in every picture you copy for Midjourney. Only the drawing style: light and weather go with each scene. The picture is optional, for the style reference in Midjourney.')) ?></p>
+                            <?php foreach (['picture' => __('Picture settings, on the end of every picture'), 'clip' => __('Animation settings, on the end of every movement. --bs 1 makes one clip and not four')] as $which => $label): ?>
+                            <label><?= $e($label) ?><input type="text" class="admin__control-text" name="settings[<?= $a($which) ?>]" maxlength="255" value="<?= $a($block->settings()[$which]) ?>"<?= $changing ? '' : ' readonly' ?>/></label><?php endforeach; ?>
                         <?php elseif ($asset['kind'] === Assets::PLACE && $changing): ?><p class="gfy-help"><?= $e(__('Empty this and save to take the place out.')) ?></p><?php endif; ?>
                         <div class="gfs-buttons"><?php if (!$isStyle): ?><button type="button" class="action-secondary" data-copy="<?= $a($block->assetForMidjourney($asset)) ?>"><?= $e(__('Copy for Midjourney')) ?></button><?php endif; ?>
                             <?php if ($asset['picture'] !== null): ?><a class="action-secondary" href="<?= $escaper->escapeUrl($block->fileUrl($asset['picture']['path'])) ?>" download="<?= $a(trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($asset['name'])), '-') . '.' . pathinfo($asset['picture']['path'], PATHINFO_EXTENSION)) ?>"><?= $e(__('Download the picture')) ?></a><?php endif; ?></div>
@@ -284,7 +286,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <?php if ($clip['made'] !== null): ?><label class="gfy-check"><input type="checkbox" name="redo_clip[]" value="<?= $a($clip['id']) ?>"/> <?= $e(__('Make this clip again')) ?></label><?php endif; ?>
                         <div class="gfs-buttons"><?php if ($own): ?><button type="button" class="action-secondary" data-copy="<?= $a($block->clipForMidjourney($clip)) ?>"><?= $e(__('Copy picture for Midjourney')) ?></button> <?php endif; ?>
                             <?php if ($clip['start'] !== null): ?><a class="action-secondary" href="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" download="<?= $a(sprintf('scene-%d-clip-%d.%s', $clip['scene'], $clip['number'], pathinfo($clip['start']['path'], PATHINFO_EXTENSION))) ?>"><?= $e(__('Download the picture')) ?></a><?php endif; ?>
-                            <button type="button" class="action-secondary" data-copy="<?= $a(preg_replace('/\s+/u', ' ', $clip['happens'])) ?>"><?= $e(__('Copy movement for Midjourney')) ?></button></div>
+                            <button type="button" class="action-secondary" data-copy="<?= $a($block->movementForMidjourney($clip)) ?>"><?= $e(__('Copy movement for Midjourney')) ?></button></div>
                         <?php if ($own): $scene = $shots[$clip['scene'] - 1]; ?><?= /* @noEscape */ $block->references($assets, $clip['shows'], (string)($scene['place'] ?? ''), $scene['start']) ?><?php endif; ?>
                         <label class="gfs-upload"><?= $e(__('Add it from Midjourney: a picture or a clip, then Save')) ?> <input type="file" name="picture[<?= $a($clip['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
                     </div>

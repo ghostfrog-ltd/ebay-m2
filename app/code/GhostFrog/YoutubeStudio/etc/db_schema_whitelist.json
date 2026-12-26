@@ -32,6 +32,8 @@
             "scene_json": true,
             "film_prompt": true,
             "footage_prompt": true,
+            "picture_settings": true,
+            "clip_settings": true,
             "places": true,
             "clip_prompt": true,
             "clip_json": true,

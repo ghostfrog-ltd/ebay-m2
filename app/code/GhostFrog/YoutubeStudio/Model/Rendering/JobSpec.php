@@ -122,11 +122,10 @@ class JobSpec
         return implode('. ', array_filter([$this->style($episode), 'The scene: ' . rtrim($shot['image_prompt'], '. '), $this->people($shot, $episode)]));
     }
 
-    /** The same for pasting into Midjourney, which wants the subject first and the shape at the end. */
+    /** The same for pasting into Midjourney. What comes first counts the most, so that is the style. */
     public function midjourney(array $shot, array $episode): string
     {
-        return preg_replace('/\s+/u', ' ', implode('. ', array_filter([rtrim($shot['image_prompt'], '. '), $this->people($shot, $episode),
-            $this->style($episode)]))) . ($episode['format'] === Workflow::SHORT ? ' --ar 9:16' : ' --ar 16:9');
+        return self::forMidjourney([$this->style($episode), rtrim($shot['image_prompt'], '. '), $this->people($shot, $episode)], self::settings($episode)['picture']);
     }
 
     /** A clip's starting picture, for making it in Midjourney. */
@@ -138,15 +137,35 @@ class JobSpec
     /** One person or place alone, for every other picture to be made from. */
     public function assetForMidjourney(array $asset, array $episode): string
     {
-        $look = rtrim($asset['look'], '. ');
-        $words = $asset['kind'] === Assets::PLACE
-            ? ['An empty place with nobody in it: ' . $look, 'The whole place can be seen, at eye level', $this->style($episode)]
-            : ['Full body picture of one character: ' . $look, 'Standing, facing us, seen from head to feet, arms a little away from the body, plain light grey background, nothing else in the picture',
-                $this->style($episode)];
-        return preg_replace('/\s+/u', ' ', implode('. ', array_filter($words))) . ($episode['format'] === Workflow::SHORT ? ' --ar 9:16' : ' --ar 16:9');
+        return self::forMidjourney([$this->style($episode), ucfirst(rtrim($asset['look'], '. ')),
+            $asset['kind'] === Assets::PLACE ? 'The whole place, with nobody in it' : 'Full body, looking straight at the camera, mouth closed'], self::settings($episode)['picture']);
     }
 
-    private function style(array $episode): string
+    /** What happens in a clip, for animating its picture. The style is in the picture already. */
+    public function movementForMidjourney(array $clip, array $episode): string
+    {
+        return self::forMidjourney([rtrim($clip['happens'], '. ')], self::settings($episode)['clip']);
+    }
+
+    /** What goes on the end of a prompt for Midjourney. @return array{picture: string, clip: string} */
+    public static function settings(array $episode): array
+    {
+        $usual = self::usualSettings((string)$episode['format']);
+        return ['picture' => $episode['picture_settings'] ?? $usual['picture'], 'clip' => $episode['clip_settings'] ?? $usual['clip']];
+    }
+
+    /** The shape, and one clip at a time, as four cost four times as much. @return array{picture: string, clip: string} */
+    public static function usualSettings(string $format): array
+    {
+        return ['picture' => $format === Workflow::SHORT ? '--ar 9:16' : '--ar 16:9', 'clip' => '--bs 1'];
+    }
+
+    private static function forMidjourney(array $words, string $settings): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', implode('. ', array_filter($words)) . ' ' . $settings));
+    }
+
+    public function style(array $episode): string
     {
         return rtrim(trim((string)$episode['style_words']) ?: $this->styles->get((string)$episode['look'])['prompt'], '. ');
     }

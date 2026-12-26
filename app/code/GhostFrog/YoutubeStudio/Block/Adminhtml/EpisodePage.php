@@ -173,7 +173,18 @@ class EpisodePage extends Template
     /** @return list<array> The people, the places and the style, with their pictures. */
     public function assets(): array
     {
-        return Assets::all($this->episode, $this->episodes->pictures((int)$this->episode['episode_id']));
+        return Assets::all(['style_words' => $this->spec->style($this->episode)] + $this->episode, $this->episodes->pictures((int)$this->episode['episode_id']));
+    }
+
+    /** @return array{picture: string, clip: string} What goes on the end of prompts for Midjourney. */
+    public function settings(): array
+    {
+        return JobSpec::settings($this->episode);
+    }
+
+    public function movementForMidjourney(array $clip): string
+    {
+        return $this->spec->movementForMidjourney($clip, $this->episode);
     }
 
     public function assetForMidjourney(array $asset): string

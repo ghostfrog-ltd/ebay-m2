@@ -58,13 +58,13 @@ final class StylesTest extends TestCase
         self::assertMatchesRegularExpression('/^A black and white manga .*\. The scene: A hill\. A frog$/', $job('manga')['shots'][0]['prompt']);
     }
 
-    public function testAMidjourneyPromptHasTheSceneThePeopleTheStyleAndTheShape(): void
+    public function testAMidjourneyPromptHasTheStyleTheSceneThePeopleAndTheShape(): void
     {
         $spec = new JobSpec($this->createMock(Config::class), new Styles($this->createMock(FlagManager::class)));
         $shot = ['image_prompt' => 'Close-up of Keith at a window.', 'shows' => ['Keith'], 'character' => false, 'moves' => '', 'who' => 'Keith'];
         $episode = ['look' => 'realistic', 'style_words' => 'Grainy 1970s film.', 'format' => 'short',
             'cast_list' => [['name' => 'Keith', 'look' => 'A tall man in a red coat.'], ['name' => 'Maya', 'look' => 'Short']]];
-        self::assertSame('Close-up of Keith at a window. Keith is a tall man in a red coat. Grainy 1970s film --ar 9:16', $spec->midjourney($shot, $episode));
+        self::assertSame('Grainy 1970s film. Close-up of Keith at a window. Keith is a tall man in a red coat --ar 9:16', $spec->midjourney($shot, $episode));
         self::assertStringEndsWith(' --ar 16:9', $spec->midjourney($shot, ['style_words' => null, 'format' => 'long'] + $episode));
     }
 }

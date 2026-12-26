@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
 
+use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
 use PHPUnit\Framework\TestCase;
@@ -25,8 +26,8 @@ final class AssetsTest extends TestCase
         self::assertSame(['Attic' => 'dark', 'Lane' => 'muddy'], array_column($episode['places'], 'look', 'name'));
         $assets = Assets::all($episode, []);
         // Somebody who is only heard needs no picture.
-        self::assertSame(['Sarah', 'Attic', 'Lane', 'Style'], array_column($assets, 'name'));
-        self::assertSame([[1, 2], [2], [1], []], array_column($assets, 'scenes'));
+        self::assertSame(['Style', 'Sarah', 'Attic', 'Lane'], array_column($assets, 'name'));
+        self::assertSame([[], [1, 2], [2], [1]], array_column($assets, 'scenes'));
         self::assertSame(['Sarah'], array_column(Assets::missing($assets), 'name'));
     }
 
@@ -34,7 +35,7 @@ final class AssetsTest extends TestCase
     {
         $picture = [['type' => 'upload', 'path' => 'x/a.png', 'picked' => 1]];
         $assets = Assets::all(self::made(), [Assets::key('person', 'sarah') => $picture, Assets::key('place', 'Lane') => $picture, 'style' => $picture]);
-        self::assertSame(['Sarah', 'Lane', 'Style'], array_column(Assets::in($assets, ['Sarah'], 'lane'), 'name'));
+        self::assertSame(['Style', 'Sarah', 'Lane'], array_column(Assets::in($assets, ['Sarah'], 'lane'), 'name'));
         self::assertSame(['Style'], array_column(Assets::in($assets, [], ''), 'name'));
         self::assertSame([], Assets::missing($assets));
     }
@@ -47,5 +48,11 @@ final class AssetsTest extends TestCase
         self::assertNotSame(Assets::key('person', 'Lane'), Assets::key('place', 'Lane'));
         self::assertFalse(Assets::isKey('s01'));
         self::assertFalse(Assets::isKey('pe-../../x'));
+    }
+
+    public function testSettingsFollowTheShapeUntilTheyAreChanged(): void
+    {
+        self::assertSame(['picture' => '--ar 9:16', 'clip' => '--bs 1'], JobSpec::settings(['format' => 'short']));
+        self::assertSame(['picture' => '--ar 16:9', 'clip' => ''], JobSpec::settings(['format' => 'long', 'picture_settings' => null, 'clip_settings' => '']));
     }
 }
