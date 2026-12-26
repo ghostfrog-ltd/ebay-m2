@@ -52,8 +52,8 @@ a second of video, and each clip is taken in as soon as it is done. A picture th
 
 ## 3D scenes
 
-An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). It is made from the script, the reference pictures and the instructions at the
-top of its tab: the places and people first, then the scenes, three at a time, with cuts inside them. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
+An episode has one 3D scene that plays all of it (`Films`, `Film`, `FilmPrompt`). It is made from the script, the reference pictures and the instructions on
+its tab, which are the only place to say what it should be like: the places and people first, then the scenes, three at a time, with cuts inside them. The page then shows it each picture beside its own shot, as it cannot see what it makes, and it puts right what does not match. What happens in each shot
 goes to the footage in words; the footage does not follow the 3D exactly yet. A one-minute episode costs about 90 US cents for this.
 
 **GhostFrog → YouTube → 3D Scenes** makes single scenes that belong to no episode. Say what happens and Claude builds it, then say what to change. Each answer takes about 20 to 30

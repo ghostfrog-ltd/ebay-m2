@@ -139,7 +139,7 @@ class EpisodePage extends Template
         $pictures = $this->episodes->pictures((int)$this->episode['episode_id']);
         $scenes = array_column($film['scenes'], 'scene', 'id');
         return json_encode([
-            'tell' => $this->getUrl('*/*/film', ['id' => $this->episode['episode_id'], 'isAjax' => 'true']), 'talk' => $film['talk'],
+            'tell' => $this->getUrl('*/*/film', ['id' => $this->episode['episode_id'], 'isAjax' => 'true']),
             'shots' => array_map(function (array $shot) use ($pictures, $scenes): array {
                 $still = ShotList::still($shot, $pictures);
                 return ['id' => $shot['id'], 'said' => $shot['said'], 'scene' => $scenes[$shot['id']] ?? null,
@@ -223,6 +223,12 @@ class EpisodePage extends Template
     public function prompts(array $which, bool $open = false): string
     {
         return $this->getLayout()->createBlock(Brief::class)->setData(['episode' => $this->episode, 'open' => $open])->promptFields($which);
+    }
+
+    /** Instructions as they were typed for this video, or the usual ones. */
+    public function prompt(string $which): string
+    {
+        return (string)($this->episode[$which] ?? '') ?: $this->config->usualPrompt($which);
     }
 
     /** Magento's own text box, with a button that shows its editor. */

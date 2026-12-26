@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model;
 
+use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 
 /** Settings under GhostFrog → YouTube → Studio Configuration. */
@@ -41,7 +42,7 @@ class Config
     /** What this video is made with: its own, or the usual one. */
     public function prompt(string $which, array $episode): string
     {
-        return trim((string)($episode[$which] ?? '')) ?: $this->usualPrompt($which);
+        return Plain::text($episode[$which] ?? null) ?: $this->usualPrompt($which);
     }
 
     public function examples(): string

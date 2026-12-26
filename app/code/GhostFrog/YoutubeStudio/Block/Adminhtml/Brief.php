@@ -61,7 +61,7 @@ class Brief extends Template
         $episode = (array)$this->getData('episode');
         $prompts = [];
         foreach ((array)$this->getData('which') as $which) {
-            $prompts[$which] = ['label' => Config::PROMPTS[$which], 'text' => $this->config->prompt($which, $episode), 'own' => ($episode[$which] ?? null) !== null];
+            $prompts[$which] = ['label' => Config::PROMPTS[$which], 'text' => (string)($episode[$which] ?? '') ?: $this->config->usualPrompt($which), 'own' => ($episode[$which] ?? null) !== null];
         }
         return $prompts;
     }

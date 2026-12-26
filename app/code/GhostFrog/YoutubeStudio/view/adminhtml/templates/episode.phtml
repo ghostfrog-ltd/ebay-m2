@@ -123,14 +123,17 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
 
         <?php $editing = $status === Workflow::IMAGES; $stills = count(array_filter(array_column($shots, 'still'))); $minutes = $block->movingMinutes($shots);
         $change = !$editing && $block->can('back_to_images') ? '<div class="gfs-buttons">' . $block->button('back_to_images', (string)__('Change the shots')) . '</div>' : ''; ?>
-        <div <?= $panel('Scenes') ?>>
-        <?php if ($shots !== []): ?>
-            <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
+        <?php /* The pictures in a row, on the Scenes tab and the 3D Scene tab. */ $strip = static function () use ($block, $escaper, $a, $shots, $episode, $editing): void { ?>
             <ol class="gfs-strip"<?php if ($editing): ?> data-order="<?= $a($block->getUrl('*/*/order', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
             <?php foreach ($shots as $n => $shot): ?><li data-id="<?= $a($shot['id']) ?>" title="<?= $a(implode(' ', array_column($shot['said'], 'text'))) ?>"><div role="button" tabindex="0" aria-label="<?= $a(__('Go to scene %1', (int)$n + 1)) ?>">
                 <?php if ($shot['start'] !== null): ?><img src="<?= $escaper->escapeUrl($block->fileUrl($shot['start']['path'])) ?>" alt="" draggable="false"/><?php else: ?><span class="gfs-blank"></span><?php endif; ?>
                 <b><?= (int)$n + 1 ?></b></div></li><?php endforeach; ?>
             </ol>
+        <?php }; ?>
+        <div <?= $panel('Scenes') ?>>
+        <?php if ($shots !== []): ?>
+            <p class="gfy-lead"><?= $e(__('The script in scenes, each with one picture for how it looks.')) ?></p><?= $change ?>
+            <?php $strip(); ?>
             <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture, or a scene by its handle, to move it. Click a picture to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
             <div class="gfs-rows">
             <?php $number = 0; foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $first = $shot['start']; $again = $shot['same_as'] ?? null; ?>
@@ -176,22 +179,17 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <div <?= $panel('3D Scene') ?>>
         <?php if ($shots !== []): ?>
             <p class="gfy-lead"><?= $e(__('One 3D scene of the whole video, made from the script, the pictures and these instructions.')) ?></p>
-            <?php if ($editing): ?><?= $block->prompts(['film_prompt'], true) ?><?php endif; ?>
             <div class="gfs-film" data-film="<?= $a($block->film()) ?>">
+                <?php $strip(); ?>
+                <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture to move that scene. Click one to see it in 3D.')) ?> <span data-ordered role="status"></span></p>
+                <div class="gfs-editor"><label for="gfs_film_prompt"><?= $e(__('Instructions')) ?></label><?= /* @noEscape */ $block->editor('film_prompt', $block->prompt('film_prompt'), 'gfs_film_prompt', 14) ?>
+                    <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual instructions, which are in Studio Configuration.')) ?></p></div>
+                <div class="gfs-buttons"><button type="button" class="action-primary" data-make><?= $e(__('Make the 3D scene')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div><?php endif; ?>
+                <p data-none hidden><?= $e(__('Not made yet.')) ?></p>
+                <p data-said role="status"></p>
                 <div class="gfs-screen"><canvas></canvas><p class="gfs-line" data-line></p>
                     <input type="range" min="0" step="0.01" value="0" aria-label="<?= $a(__('Time')) ?>"/>
                     <div class="gfs-buttons"><button type="button" class="action-secondary" data-play><?= $e(__('Play')) ?></button> <output></output></div></div>
-                <div class="gfs-direct">
-                    <p data-none hidden><?= $e(__('Not made yet.')) ?></p>
-                    <ol class="gfs-talk" data-talk aria-live="polite"></ol>
-                    <?php if ($editing): ?>
-                        <label data-some><?= $e(__('What should change?')) ?><textarea class="admin__control-textarea" rows="3" maxlength="4000" placeholder="<?= $a(__('When the bike turns up, get lower and closer. He should look at the door before he takes the parcel.')) ?>"></textarea></label>
-                        <div class="gfs-buttons"><button type="button" class="action-primary" data-change data-some><?= $e(__('Change it')) ?></button>
-                            <button type="button" class="action-secondary" data-make><?= $e(__('Make the 3D scene')) ?></button></div>
-                    <?php endif; ?>
-                    <p data-said role="status"></p>
-                </div>
-                <div class="gfs-board" data-board></div>
             </div>
         <?php endif; ?>
         </div>
@@ -305,7 +303,7 @@ if ($working && !$failed) {
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
 if ($shots !== []) {
-    echo /* @noEscape */ $secureRenderer->renderTag('script', [], 'require(["GhostFrog_YoutubeStudio/js/scene-order"], function (order) { order(document.querySelector(".gfs-strip")); });', false);
+    echo /* @noEscape */ $secureRenderer->renderTag('script', [], 'require(["GhostFrog_YoutubeStudio/js/scene-order"], function (order) { order(document.querySelectorAll(".gfs-strip")); });', false);
 }
 if ($shots !== []) {
     echo /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module', 'src' => $block->scenePlayer()], ' ', false);

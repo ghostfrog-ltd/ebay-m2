@@ -155,6 +155,8 @@ final class WritingTest extends TestCase
         self::assertSame("Keith waits.\nA < B, not C.", Plain::text("Keith waits.\r\nA < B, not C.\n"));
         self::assertSame("Keith & Dave wait in a pub.\n\n- A bike\n- A parcel\n\nThe end", Plain::text(
             "<p><strong>Keith</strong> &amp; Dave\nwait in&nbsp;a pub.</p>\n<ul>\n<li>A bike</li>\n<li>A parcel</li>\n</ul>\n<p>The end</p>"));
+        $usual = "Make one scene.\n\nPeople:\n- They walk.\n- They turn.";
+        self::assertSame($usual, Plain::text("<p>Make one scene.</p>\n<p>People:<br>- They walk.<br>- They turn.</p>"), 'The usual instructions, opened in the editor and left alone.');
         self::assertSame('', Plain::text(null));
     }
 }

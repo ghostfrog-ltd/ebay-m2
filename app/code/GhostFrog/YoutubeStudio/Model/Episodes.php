@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model;
 
+use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 use GhostFrog\Youtube\Model\Ideas\Reports;
 use InvalidArgumentException;
 use Magento\Framework\App\ResourceConnection;
@@ -242,7 +243,8 @@ class Episodes
     {
         $usual = $this->config->usualPrompt($which);
         $typed = mb_substr(trim(str_replace("\r\n", "\n", (string)$typed)), 0, 20000);
-        return $typed === '' || $typed === trim(str_replace("\r\n", "\n", $usual)) ? null : $typed;
+        // Opened in Magento's editor and left alone, it is still the usual one.
+        return in_array(Plain::text($typed), ['', Plain::text($usual)], true) ? null : $typed;
     }
 
     private function table(): string

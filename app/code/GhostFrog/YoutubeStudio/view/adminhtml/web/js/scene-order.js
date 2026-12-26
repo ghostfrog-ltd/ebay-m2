@@ -1,58 +1,82 @@
-/** Puts scenes in order by dragging, either their pictures along the top or the scenes themselves. Clicking a picture goes to its scene. */
+/**
+ * Puts scenes in order by dragging: their pictures, on the Scenes tab or the 3D Scene tab, or the scenes themselves. Everything on the page follows,
+ * and hears of it as "gfs-order". Clicking a picture goes to its scene, or tells the 3D scene to with "gfs-go".
+ */
 define(['jquery', 'jquery/ui-modules/widgets/sortable'], function ($) {
     'use strict';
 
-    return function (strip) {
-        var rows = strip.parentNode.querySelector('.gfs-rows'), said = strip.parentNode.querySelector('[data-ordered]'), saving = Promise.resolve(),
-            order = function () { return Array.prototype.map.call(strip.children, function (item) { return item.dataset.id; }); }, kept = order();
+    return function (strips) {
+        var rows = document.querySelector('.gfs-rows'), all = Array.prototype.slice.call(strips), saving = Promise.resolve(),
+            read = function (list, name) { return Array.prototype.map.call(list.querySelectorAll('[data-' + name + ']'), function (item) { return item.getAttribute('data-' + name); }); },
+            kept = read(all[0], 'id');
 
-        /** Puts the scenes below, and every number, in the order of the strip. */
-        function follow() {
-            Array.prototype.forEach.call(strip.children, function (item, n) {
-                var row = rows.querySelector('[data-scene-id="' + item.dataset.id + '"]');
+        function tell(text) {
+            document.querySelectorAll('[data-ordered]').forEach(function (place) { place.textContent = text; });
+        }
 
-                item.querySelector('b').textContent = n + 1;
+        /** Puts every picture, scene and number in an order. */
+        function follow(ids) {
+            ids.forEach(function (id, n) {
+                var row = rows.querySelector('[data-scene-id="' + id + '"]');
+
+                all.forEach(function (strip) {
+                    var item = strip.querySelector('[data-id="' + id + '"]');
+
+                    item.querySelector('b').textContent = n + 1;
+                    strip.appendChild(item);
+                });
                 row.querySelector('[data-number]').textContent = 'Scene ' + (n + 1);
                 rows.appendChild(row);
             });
+            document.dispatchEvent(new CustomEvent('gfs-order', {detail: ids}));
         }
 
-        function save() {
-            var wanted = order(), form = new FormData();
+        function save(wanted) {
+            var form = new FormData();
 
-            if (wanted.join() === kept.join()) { return; }
-            follow();
-            said.textContent = 'Saving';
+            follow(wanted);
+            tell('Saving');
             form.append('form_key', document.querySelector('.gfs-form [name=form_key]').value);
             form.append('order', wanted.join());
             // One after another, so the last order dragged is the one that is kept.
             saving = saving.then(function () {
-                return fetch(strip.dataset.order, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                return fetch(all[0].dataset.order, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}});
             }).then(function (reply) { return reply.json(); }).then(function (answer) {
                 if (!answer.saved) { throw new Error(answer.error || answer.message); }
                 kept = wanted;
-                said.textContent = 'Saved';
+                tell('Saved');
             }).catch(function (error) {
-                kept.forEach(function (id) { strip.appendChild(strip.querySelector('[data-id="' + id + '"]')); });
-                follow();
-                said.textContent = 'Not moved: ' + (error.message || 'you may have been signed out');
+                follow(kept);
+                tell('Not moved: ' + (error.message || 'you may have been signed out'));
             });
         }
 
-        $(strip).on('click keydown', '[role=button]', function (event) {
-            if (event.type === 'keydown' && event.key !== 'Enter') { return; }
-            event.preventDefault();
-            rows.querySelector('[data-scene-id="' + this.parentNode.dataset.id + '"]').scrollIntoView({behavior: 'smooth', block: 'center'});
-        });
-        if (strip.dataset.order) {
-            $(strip).sortable({items: '> li', distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true, stop: save});
-            $(rows).sortable({items: '> [data-scene-id]', handle: '.gfs-grip', axis: 'y', distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true,
+        function draggable(list, name, options) {
+            var before;
+
+            $(list).sortable($.extend({distance: 6, tolerance: 'pointer', placeholder: 'gfs-gap', forcePlaceholderSize: true,
+                start: function () { before = kept.join(); },
                 stop: function () {
-                    Array.prototype.forEach.call(rows.querySelectorAll('[data-scene-id]'), function (row) {
-                        strip.appendChild(strip.querySelector('[data-id="' + row.dataset.sceneId + '"]'));
-                    });
-                    save();
-                }});
+                    var wanted = read(list, name);
+
+                    if (wanted.join() !== before) { save(wanted); }
+                }}, options));
         }
+
+        all.forEach(function (strip) {
+            $(strip).on('click keydown', '[role=button]', function (event) {
+                var id = this.parentNode.dataset.id, row = strip.parentNode.contains(rows) && rows.querySelector('[data-scene-id="' + id + '"]');
+
+                if (event.type === 'keydown' && event.key !== 'Enter') { return; }
+                event.preventDefault();
+                if (row) {
+                    row.scrollIntoView({behavior: 'smooth', block: 'center'});
+                } else {
+                    strip.dispatchEvent(new CustomEvent('gfs-go', {detail: id}));
+                }
+            });
+            if (strip.dataset.order) { draggable(strip, 'id', {items: '> li'}); }
+        });
+        if (all[0].dataset.order) { draggable(rows, 'scene-id', {items: '> [data-scene-id]', handle: '.gfs-grip', axis: 'y'}); }
     };
 });

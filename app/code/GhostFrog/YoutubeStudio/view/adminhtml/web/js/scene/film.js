@@ -1,10 +1,10 @@
-/** Plays the one 3D scene of an episode, shot after shot, and passes on what to change. */
+/** Plays the one 3D scene of an episode, shot after shot, and has Claude make it from the instructions. */
 import {sizeOf} from './clip.js';
 import {Stage} from './stage.js';
 
-const page = document.querySelector('[data-film]'), {tell, shots, ...given} = JSON.parse(page.dataset.film);
-const find = name => page.querySelector(name), slider = find('input[type=range]'), words = find('.gfs-direct textarea:not([name])'), said = find('[data-said]');
-let {talk} = given, reel = [], total = 0, time = 0, playing = null, stage = null, loaded = null;
+const page = document.querySelector('[data-film]'), {tell, shots} = JSON.parse(page.dataset.film);
+const find = name => page.querySelector(name), slider = find('input[type=range]'), said = find('[data-said]'), strip = find('.gfs-strip');
+let reel = [], total = 0, time = 0, playing = null, stage = null, loaded = null;
 
 /** Lays the shots end to end. */
 function thread() {
@@ -13,14 +13,12 @@ function thread() {
     loaded = null;
     slider.max = total;
     find('.gfs-screen').hidden = !reel.length;
-    page.querySelectorAll('[data-some]').forEach(item => { item.hidden = !reel.length; });
     find('[data-none]').hidden = !!reel.length;
     const make = find('[data-make]');
     if (make) {
         const rest = reel.length && reel.length < shots.length;
         make.dataset.make = rest ? 'rest' : reel.length ? 'again' : 'new';
         make.textContent = {rest: 'Make the rest', again: 'Make it again', new: 'Make the 3D scene'}[make.dataset.make];
-        make.className = reel.length ? 'action-secondary' : 'action-primary';
     }
     if (reel.length && !stage) {
         const canvas = find('canvas'), [width, height] = sizeOf(reel[0].scene);
@@ -38,7 +36,7 @@ function show(to) {
         stage.load(shot.scene);
         loaded = shot;
         find('[data-line]').textContent = shot.said;
-        find('[data-board]').querySelectorAll('button').forEach(item => item.setAttribute('aria-current', item.dataset.id === shot.id));
+        strip.querySelectorAll('[data-id]').forEach(item => item.setAttribute('aria-current', item.dataset.id === shot.id));
     }
     stage.draw(time - shot.start);
     slider.value = time;
@@ -59,11 +57,6 @@ function play(on) {
         playing = requestAnimationFrame(step);
     };
     playing = requestAnimationFrame(step);
-}
-
-function drawTalk() {
-    find('[data-talk]').replaceChildren(...talk.map(({who, text}) => Object.assign(document.createElement('li'), {className: who === 'you' ? 'gfs-you' : '', textContent: text})));
-    find('[data-talk]').scrollTop = 1e6;
 }
 
 /** Each shot as its picture, how it starts and how it ends, six shots to a sheet, for Claude to compare. */
@@ -106,60 +99,61 @@ async function send(what, fields = []) {
     form.append('form_key', document.querySelector('.gfs-form [name=form_key]').value);
     form.append('do', what);
     const told = document.querySelector('[name=film_prompt]');
+    // What is in Magento's editor only reaches its text box when it is told to.
+    const editor = told && window.tinymce?.get(told.id);
+    if (editor && !editor.isHidden()) editor.save();
     if (told) form.append('film_prompt', told.value);
     for (const field of fields) form.append(...field);
     const reply = await fetch(tell, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}}), answer = await reply.json().catch(() => null);
     if (!answer?.scenes) throw new Error(typeof answer?.error === 'string' ? answer.error : answer?.message ?? 'That did not work. You may have been signed out: sign in on another tab, then try again.');
     for (const shot of shots) shot.scene = answer.scenes.find(item => item.id === shot.id)?.scene ?? null;
-    talk = answer.talk;
-    drawTalk();
     thread();
 }
 
 const check = async () => send('check', (await sheets()).flatMap(({ids, blob}, n) => [['ids[]', ids], [`sheet[${n}]`, blob, 'sheet.jpg']]));
 
-async function ask(what, text = '') {
-    const buttons = page.querySelectorAll('[data-change], [data-make], .gfs-direct textarea'), started = Date.now(), before = time;
-    let doing = text ? 'Claude is changing it' : 'Claude is building it from the script, the pictures and your instructions';
+async function make(what) {
+    const button = find('[data-make]'), started = Date.now();
+    let doing = 'Claude is building it from the script, the pictures and your instructions';
     const tick = () => { said.textContent = `${doing}, ${Math.round((Date.now() - started) / 1000)} seconds`; }, clock = setInterval(tick, 1000);
     play(false);
     tick();
-    buttons.forEach(item => { item.disabled = true; });
+    button.disabled = true;
     try {
-        await send(what, [['words', text]]);
-        if (!text) {
-            // It cannot see what it makes while making it, so it is shown.
-            show(0);
-            doing = 'Claude is comparing it with the pictures and putting it right';
-            await check();
-        }
-        words.value = '';
+        await send(what);
+        // It cannot see what it makes while making it, so it is shown.
+        show(0);
+        doing = 'Claude is comparing it with the pictures and putting it right';
+        await check();
         said.textContent = '';
-        show(text ? before : 0);
+        show(0);
         play(true);
     } catch (error) {
         said.textContent = error.message;
     } finally {
         clearInterval(clock);
-        buttons.forEach(item => { item.disabled = false; });
+        button.disabled = false;
     }
 }
 
-find('[data-board]').replaceChildren(...shots.map(shot => {
-    const button = Object.assign(document.createElement('button'), {type: 'button', title: shot.said});
-    button.dataset.id = shot.id;
-    if (shot.picture) button.append(Object.assign(new Image(), {src: shot.picture, alt: shot.id, loading: 'lazy'}));
-    else button.textContent = shot.id;
-    button.addEventListener('click', () => { play(false); show(reel.find(item => item.id === shot.id)?.start ?? 0); });
-    return button;
-}));
+strip.addEventListener('gfs-go', ({detail: id}) => {
+    const shot = reel.find(item => item.id === id);
+    if (!shot) { said.textContent = 'That scene is not in the 3D yet.'; return; }
+    play(false);
+    show(shot.start);
+    find('.gfs-screen').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
+document.addEventListener('gfs-order', ({detail: ids}) => {
+    const at = loaded, into = at ? time - at.start : 0;
+    shots.sort((one, two) => ids.indexOf(one.id) - ids.indexOf(two.id));
+    thread();
+    show((reel.find(item => item.id === at?.id)?.start ?? 0) + into);
+});
 find('[data-play]').addEventListener('click', () => play(playing === null));
 slider.addEventListener('input', () => { play(false); show(Number(slider.value)); });
-find('[data-change]')?.addEventListener('click', () => words.value.trim() ? ask('change', words.value.trim()) : words.focus());
 find('[data-make]')?.addEventListener('click', event => {
     const what = event.target.dataset.make;
-    if (what !== 'again' || window.confirm('Start again? This replaces the 3D scene and everything you changed in it.')) ask(what);
+    if (what !== 'again' || window.confirm('Make it again? This replaces the 3D scene there is now.')) make(what);
 });
 thread();
-drawTalk();
 show(0);

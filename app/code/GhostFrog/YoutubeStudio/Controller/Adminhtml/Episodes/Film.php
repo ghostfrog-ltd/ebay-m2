@@ -14,7 +14,7 @@ use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use RuntimeException;
 
-/** Makes the episode's 3D scene from its pictures, or changes it. */
+/** Makes the episode's 3D scene from its script, pictures and instructions. */
 class Film extends Action implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'GhostFrog_YoutubeStudio::episodes';
@@ -38,11 +38,10 @@ class Film extends Action implements HttpPostActionInterface
                 $this->episodes->change($id, $this->episodes->ownPrompts(['film_prompt' => $request->getParam('film_prompt')]));
             }
             $film = match ($do) {
-                'change' => $this->films->tell($id, (string)$request->getParam('words')),
                 'check' => $this->films->check($id, self::sheets((array)$request->getParam('ids'), (array)$request->getFiles('sheet'))),
                 default => $this->films->make($id, $do === 'again'),
             };
-            $answer = ['talk' => $film['talk'], 'scenes' => $film['scenes']];
+            $answer = ['scenes' => $film['scenes']];
         } catch (InvalidArgumentException | RuntimeException $error) {
             $answer = ['error' => $error->getMessage()];
         }
