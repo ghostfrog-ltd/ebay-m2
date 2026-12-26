@@ -83,7 +83,7 @@ class EpisodePage extends Template
 
     public function isStory(): bool
     {
-        return $this->episode['kind'] === Workflow::STORY;
+        return Workflow::spoken($this->episode['kind']);
     }
 
     /** @return list<array> Each shot with its pictures, the prompt to make one elsewhere, and its 3D scene. */
@@ -170,6 +170,12 @@ class EpisodePage extends Template
     public function brief(): string
     {
         return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->toHtml();
+    }
+
+    /** The script prompts for this video, to change once its script has been seen. */
+    public function prompts(): string
+    {
+        return $this->getLayout()->createBlock(Brief::class)->setData('episode', $this->episode)->promptFields();
     }
 
     /** A button that sends the surrounding form with what to do. */

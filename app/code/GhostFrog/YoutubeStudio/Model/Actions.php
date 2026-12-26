@@ -44,6 +44,7 @@ class Actions
         $this->save($episode, $data, $files);
         $extra = match ($action) {
             'redo_script', 'redo_shots' => ['feedback' => self::need($data, 'feedback', 'Say what to change.')],
+            'new_script' => ['feedback' => null],
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
             'approve_images', 'draft' => ['music' => $this->music($data)],
@@ -83,7 +84,7 @@ class Actions
         }
         return [
             'approve_topic' => 'Topic approved. Claude is writing the script; it takes a few minutes.',
-            'redo_script' => 'Claude is rewriting the script.',
+            'redo_script' => 'Claude is changing the script.', 'new_script' => 'Claude is writing a new script.',
             'approve_script' => 'Script approved. Claude is planning the shots.',
             'redo_shots' => 'Claude is planning the shots again.',
             'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
@@ -130,7 +131,12 @@ class Actions
                 if (isset($data['script'])) {
                     $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
                 }
-                if (isset($data['cast']) && $episode['kind'] === Workflow::STORY) {
+                foreach (['writer_prompt', 'editor_prompt'] as $prompt) {
+                    if (isset($data[$prompt])) {
+                        $change[$prompt] = $this->episodes->ownPrompt($prompt, $data[$prompt]);
+                    }
+                }
+                if (isset($data['cast']) && Workflow::spoken($episode['kind'])) {
                     $change['cast_list'] = Lines::cast((array)$data['cast'], Lines::parse($change['script'] ?? (string)$episode['script']));
                 }
                 if ($change !== []) {

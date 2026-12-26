@@ -22,6 +22,18 @@
                     <label>How the Narrator Sounds</label>
                     <comment>Claude writes to this.</comment>
                 </field>
+                <field id="writer_prompt" translate="label comment" type="textarea" sortOrder="32" showInDefault="1">
+                    <label>Script Writer</label>
+                    <comment>What Claude is told when it writes a video with people talking. Tick "Use system value" to go back to ours. A video can have its own, at its first step.</comment>
+                </field>
+                <field id="editor_prompt" translate="label comment" type="textarea" sortOrder="34" showInDefault="1">
+                    <label>Script Editor</label>
+                    <comment>What Claude is told when it reads that script back and fixes it. Leave empty to skip this.</comment>
+                </field>
+                <field id="examples" translate="label comment" type="textarea" sortOrder="36" showInDefault="1">
+                    <label>Talking You Like</label>
+                    <comment>Paste in words from videos or films where you like how people talk. Claude learns the rhythm and never copies the words.</comment>
+                </field>
                 <field id="searches" translate="label comment" type="text" sortOrder="40" showInDefault="1">
                     <label>Most Web Searches per Script</label>
                     <comment>For checking facts. About 1 US cent each.</comment>

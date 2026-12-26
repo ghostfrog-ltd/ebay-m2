@@ -17,7 +17,7 @@ class Config
     public function words(array $episode): int
     {
         if ((int)($episode['seconds'] ?? 0) > 0) {
-            return (int)round($episode['seconds'] * ($episode['kind'] === Workflow::STORY ? 2.0 : 2.3));
+            return (int)round($episode['seconds'] * (Workflow::spoken($episode['kind']) ? 2.0 : 2.3));
         }
         $format = $episode['format'];
         return max(30, (int)$this->text($format === Workflow::SHORT ? 'script/words_short' : 'script/words_long'));
@@ -26,6 +26,21 @@ class Config
     public function searches(): int
     {
         return min(30, max(0, (int)$this->text('script/searches')));
+    }
+
+    public function writerPrompt(): string
+    {
+        return $this->text('script/writer_prompt');
+    }
+
+    public function editorPrompt(): string
+    {
+        return $this->text('script/editor_prompt');
+    }
+
+    public function examples(): string
+    {
+        return $this->text('script/examples');
     }
 
     public function voiceNotes(): string

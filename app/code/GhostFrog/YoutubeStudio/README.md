@@ -27,9 +27,15 @@ its style changes, and once the picture model can add the drawing that was missi
 An episode's first step sets its kind, shape, length, style and who makes the pictures.
 
 - **Explainer**: one narrator, with diagrams, charts and pictures. `ScriptPrompt`, `ShotPrompt` and `ShotList`.
-- **Characters** (`story`): people talking in short shots, cut like a music video. `StoryPrompt`, `Lines` and `StoryShots`. The
+- **People talking** (`story`) and **one voice** over the pictures (`voice`): short shots, cut like a music video.
+  `StoryPrompt`, `Lines` and `StoryShots`. The
   script is a line to a paragraph, "Name: what they say", and each character has a look and a voice, both changed at the
   script step. The look goes into every picture they are in.
+
+Two of Claude write these scripts. The script writer works out what each person wants, hides and sounds like, tries three ways in and
+writes the best; the script editor then reads it back and fixes what nobody would say. Both prompts are settings, under Studio
+Configuration, and a video can have its own. The rules the code depends on are in `StoryPrompt` and always added. Put no
+quotable example lines in the prompts: they turn up in every script. At the script step, saying what to change changes only that.
 
 In a story the voice carries on over the cuts: shots with the same `take` are spoken in one go and only the picture is cut. A
 `joined` shot is the next person speaking over the same picture, and `same_as` shows an earlier shot's picture again. Claude is

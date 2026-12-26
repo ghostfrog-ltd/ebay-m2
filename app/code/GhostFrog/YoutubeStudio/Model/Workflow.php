@@ -15,9 +15,10 @@ final class Workflow
     public const LONG = 'long';
     public const SHORT = 'short';
 
-    /** One narrator explaining, or characters talking in short, quickly cut shots. */
+    /** One narrator explaining; or, in short and quickly cut shots, characters talking or one voice over the pictures. */
     public const EXPLAINER = 'explainer';
     public const STORY = 'story';
+    public const VOICE = 'voice';
     /** Who makes the pictures: the model on the Mac, or you, in Midjourney or anything else. */
     public const MAC = 'mac';
     public const OWN = 'own';
@@ -45,6 +46,7 @@ final class Workflow
     private const ACTIONS = [
         'approve_topic' => [[self::TOPIC], self::WRITING],
         'redo_script' => [[self::SCRIPT], self::WRITING],
+        'new_script' => [[self::SCRIPT], self::WRITING],
         'approve_script' => [[self::SCRIPT], self::PLANNING],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
         'redraw' => [[self::IMAGES], self::DRAWING],
@@ -76,6 +78,12 @@ final class Workflow
         'Upload' => [self::READY],
         'Review' => [self::PUBLISHED, self::REVIEWED],
     ];
+
+    /** Whether a kind of video is written for people to say, not to explain something. */
+    public static function spoken(string $kind): bool
+    {
+        return in_array($kind, [self::STORY, self::VOICE], true);
+    }
 
     public static function apply(string $status, string $action): string
     {

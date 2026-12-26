@@ -43,10 +43,10 @@ class Writer
 
     private function script(array $episode): void
     {
-        $story = $episode['kind'] === Workflow::STORY;
+        $story = Workflow::spoken($episode['kind']);
         $words = $this->config->words($episode);
         $result = $story
-            ? $this->claude->ask('story', StoryPrompt::SCRIPT, StoryPrompt::script($episode, $words), StoryPrompt::scriptSchema(), $this->config->searches())
+            ? $this->spoken($episode, $words)
             : $this->claude->ask('script', ScriptPrompt::SYSTEM, ScriptPrompt::question($episode, $words, $this->config->voiceNotes()),
                 ScriptPrompt::schema(), $this->config->searches());
         $answer = $result['answer'];
@@ -66,10 +66,29 @@ class Writer
         ]);
     }
 
+    /** The writer's script, then the editor's changes to it. */
+    private function spoken(array $episode, int $words): array
+    {
+        $result = $this->claude->ask('story', StoryPrompt::writer($episode['writer_prompt'] ?? $this->config->writerPrompt(), $this->config->examples()),
+            StoryPrompt::script($episode, $words), StoryPrompt::scriptSchema(), $this->config->searches());
+        $editor = $episode['editor_prompt'] ?? $this->config->editorPrompt();
+        // When the maker says what to change, that is what changes, and nobody tidies up after them.
+        if (trim($editor) === '' || trim((string)$episode['feedback']) !== '' || ($result['answer']['lines'] ?? []) === []) {
+            return $result;
+        }
+        $edited = $this->claude->ask('story edit', StoryPrompt::editor($editor), StoryPrompt::edit($episode, $result['answer'], $words),
+            StoryPrompt::editSchema())['answer'];
+        if (($edited['lines'] ?? []) !== []) {
+            $result['answer']['lines'] = $edited['lines'];
+        }
+        $this->logger->info('GhostFrog YouTube Studio episode ' . $episode['episode_id'] . ' script edit', ['marked' => $edited['marked'] ?? []]);
+        return $result;
+    }
+
     private function shots(array $episode): void
     {
         $id = (int)$episode['episode_id'];
-        if ($episode['kind'] === Workflow::STORY) {
+        if (Workflow::spoken($episode['kind'])) {
             $lines = Lines::parse((string)$episode['script']);
             $pieces = Lines::pieces($lines);
             $episode['cast_list'] = Lines::cast($episode['cast_list'], $lines, $this->config->voice());

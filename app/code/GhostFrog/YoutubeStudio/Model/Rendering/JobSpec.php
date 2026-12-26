@@ -57,7 +57,7 @@ class JobSpec
         }
         return $this->head($episode, self::RENDER) + [
             // A story cuts hard from picture to picture and has no closing card.
-            'cuts' => $episode['kind'] === Workflow::STORY, 'end' => $episode['kind'] !== Workflow::STORY,
+            'cuts' => Workflow::spoken($episode['kind']), 'end' => !Workflow::spoken($episode['kind']),
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
             'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),

@@ -23,7 +23,8 @@ class Episodes
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly Reports $reports,
-        private readonly Styles $styles
+        private readonly Styles $styles,
+        private readonly Config $config
     ) {
     }
 
@@ -197,12 +198,22 @@ class Episodes
             'angle' => trim((string)($data['angle'] ?? '')),
             'format' => ($data['format'] ?? '') === Workflow::SHORT ? Workflow::SHORT : Workflow::LONG,
             'look' => $this->styles->pick((string)($data['look'] ?? '')),
-            'kind' => ($data['kind'] ?? '') === Workflow::STORY ? Workflow::STORY : Workflow::EXPLAINER,
+            'kind' => in_array($data['kind'] ?? '', [Workflow::STORY, Workflow::VOICE], true) ? $data['kind'] : Workflow::EXPLAINER,
             'seconds' => ($seconds = (int)($data['seconds'] ?? 0)) > 0
                 ? min(max(15, $seconds), ($data['format'] ?? '') === Workflow::SHORT ? Workflow::LONGEST_SHORT : Workflow::LONGEST) : null,
             'pictures' => ($data['pictures'] ?? '') === Workflow::OWN ? Workflow::OWN : Workflow::MAC,
+            'writer_prompt' => $this->ownPrompt('writer_prompt', $data['writer_prompt'] ?? ''),
+            'editor_prompt' => $this->ownPrompt('editor_prompt', $data['editor_prompt'] ?? ''),
             'style_words' => mb_substr(trim((string)($data['style_words'] ?? '')), 0, 1000) ?: null,
         ];
+    }
+
+    /** A prompt for this video only. Left as the usual one, it is not kept, so it follows later changes to that. */
+    public function ownPrompt(string $which, mixed $typed): ?string
+    {
+        $usual = $which === 'writer_prompt' ? $this->config->writerPrompt() : $this->config->editorPrompt();
+        $typed = mb_substr(trim(str_replace("\r\n", "\n", (string)$typed)), 0, 20000);
+        return $typed === '' || $typed === trim(str_replace("\r\n", "\n", $usual)) ? null : $typed;
     }
 
     private function table(): string

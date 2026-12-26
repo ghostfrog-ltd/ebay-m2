@@ -8,3 +8,4 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 <?php endforeach; ?>
 <label><?= $e(__('Or a style in your own words')) ?><textarea name="style_words" class="admin__control-textarea" rows="2" placeholder="<?= $escaper->escapeHtmlAttr(__('Leave empty to use the style above')) ?>"><?= $e($block->value('style_words')) ?></textarea></label>
 <p class="gfy-help"><a href="<?= $escaper->escapeUrl($block->getUrl('*/styles/index')) ?>"><?= $e(__('Compare the styles')) ?></a></p>
+<?= $block->promptFields() ?>

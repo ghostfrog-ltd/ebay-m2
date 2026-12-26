@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
 
+use GhostFrog\Youtube\Model\Ideas\Reports;
+use GhostFrog\YoutubeStudio\Model\Config;
+use GhostFrog\YoutubeStudio\Model\Episodes;
+use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
+use GhostFrog\YoutubeStudio\Model\Writing\StoryPrompt;
 use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
+use Magento\Framework\App\ResourceConnection;
 use PHPUnit\Framework\TestCase;
 
 class StoryTest extends TestCase
@@ -69,5 +75,28 @@ class StoryTest extends TestCase
         self::assertSame('a', ShotList::picked($shots[2], $pictures)['path']);
         self::assertSame('b', ShotList::picked($shots[3], $pictures)['path']);
         self::assertNull(ShotList::picked($shots[1], $pictures));
+    }
+
+    public function testAVideosOwnPromptIsKeptOnlyWhenItDiffersFromTheUsualOne(): void
+    {
+        $config = $this->createStub(Config::class);
+        $config->method('writerPrompt')->willReturn("Write well.\nBe funny.");
+        $episodes = new Episodes($this->createStub(ResourceConnection::class), $this->createStub(Reports::class), $this->createStub(Styles::class), $config);
+        self::assertNull($episodes->ownPrompt('writer_prompt', "Write well.\r\nBe funny. "));
+        self::assertNull($episodes->ownPrompt('writer_prompt', ''));
+        self::assertSame('Be sad.', $episodes->ownPrompt('writer_prompt', 'Be sad.'));
+    }
+
+    public function testThePromptsAreTheMakersAndTheRulesAreAlwaysThere(): void
+    {
+        $writer = StoryPrompt::writer('Be sad.', '');
+        self::assertStringStartsWith('Be sad.', $writer);
+        self::assertStringContainsString('wholly original', $writer);
+        self::assertStringNotContainsString('The maker likes', $writer);
+        self::assertStringEndsWith('Alright, love?', StoryPrompt::writer('Be sad.', ' Alright, love? '));
+        $episode = ['working_title' => 'T', 'topic' => '', 'angle' => '', 'kind' => 'voice', 'feedback' => '', 'script' => '', 'cast_list' => []];
+        self::assertStringContainsString('one person only', StoryPrompt::script($episode, 60));
+        self::assertStringEndsWith("The script:\nKeith: Hello.", StoryPrompt::edit(['kind' => 'story'] + $episode,
+            ['people' => [['name' => 'Keith', 'wants' => 'a', 'hides' => 'b', 'talks' => 'c']], 'lines' => [['who' => 'Keith', 'says' => 'Hello.']]], 60));
     }
 }

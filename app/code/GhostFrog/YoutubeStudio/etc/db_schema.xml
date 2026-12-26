@@ -7,10 +7,12 @@
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="topic" comment="Step, see Workflow"/>
         <column xsi:type="varchar" name="format" nullable="false" length="8" default="long" comment="long or short"/>
         <column xsi:type="varchar" name="look" nullable="false" length="16" default="explainer" comment="Drawing style"/>
-        <column xsi:type="varchar" name="kind" nullable="false" length="16" default="explainer" comment="explainer, or story for characters"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" default="explainer" comment="explainer, story for characters, or voice for one voice"/>
         <column xsi:type="smallint" name="seconds" unsigned="true" nullable="true" comment="Length to aim for"/>
         <column xsi:type="varchar" name="pictures" nullable="false" length="8" default="mac" comment="mac draws them, or own"/>
         <column xsi:type="text" name="style_words" nullable="true" comment="Style in your own words, in place of the drawing style"/>
+        <column xsi:type="text" name="writer_prompt" nullable="true" comment="Script writer for this video, or the usual one"/>
+        <column xsi:type="text" name="editor_prompt" nullable="true" comment="Script editor for this video, or the usual one"/>
         <column xsi:type="text" name="cast_list" nullable="true" comment="Characters with looks and voices, JSON"/>
         <column xsi:type="varchar" name="working_title" nullable="false" length="255" comment="Title"/>
         <column xsi:type="text" name="topic" nullable="true" comment="What it is about"/>

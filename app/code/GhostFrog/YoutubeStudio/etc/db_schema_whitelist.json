@@ -25,7 +25,9 @@
             "seconds": true,
             "pictures": true,
             "style_words": true,
-            "cast_list": true
+            "cast_list": true,
+            "writer_prompt": true,
+            "editor_prompt": true
         },
         "index": {
             "GHOSTFROG_YT_EPISODE_STATUS": true

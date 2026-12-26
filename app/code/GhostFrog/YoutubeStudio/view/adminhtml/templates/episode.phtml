@@ -109,8 +109,10 @@ $reached = false;
                 <?= $block->button('approve_script', (string)__('Approve the script'), 'action-primary') ?>
                 <?= $block->button('save', (string)__('Save')) ?>
             </div>
-            <div class="gfy-form gfs-redo"><label><?= $e(__('Or have Claude rewrite it. What should change?')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
-                <?= $block->button('redo_script', (string)__('Rewrite')) ?></div>
+            <div class="gfy-form gfs-redo"><label><?= $e(__('Or tell Claude what to change: "he would never say that", "make her funnier", "start again"')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
+                <?= $block->button('redo_script', (string)__('Change it')) ?>
+                <?php if ($block->isStory()): ?><?= $block->prompts() ?><?php endif; ?>
+                <?= $block->button('new_script', (string)__('Write a new one'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?></div>
         <?php endif; ?>
 
         <?php if ($status === Workflow::IMAGES): ?>
