@@ -3,6 +3,7 @@ import fcntl
 import json
 import re
 import shutil
+import signal
 import threading
 import time
 import traceback
@@ -144,7 +145,13 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
             return
 
 
+def _stop(*_) -> None:
+    raise KeyboardInterrupt
+
+
 def watch(root: Path, log=print) -> None:
+    # Stopped from outside, it tidies up as it does for Ctrl-C, or the picture model would go on drawing by itself.
+    signal.signal(signal.SIGTERM, _stop)
     (root / "jobs").mkdir(parents=True, exist_ok=True)
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg is missing. Install it with: brew install ffmpeg")

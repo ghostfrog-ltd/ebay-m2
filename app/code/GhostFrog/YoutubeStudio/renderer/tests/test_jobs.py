@@ -1,7 +1,10 @@
 import json
 import os
+import signal
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -95,6 +98,27 @@ def test_a_model_is_not_left_drawing_when_its_work_is_cancelled(model):
     drawing.close()
     with pytest.raises(ProcessLookupError):
         os.kill(int((model / "pid").read_text()), 0)
+
+
+def test_stopping_the_renderer_stops_the_drawing_and_keeps_the_job(root, model, monkeypatch):
+    monkeypatch.setattr(jobs.styles, "catch_up", lambda *_: False)
+    monkeypatch.setattr(jobs.shutil, "which", lambda _: "ffmpeg")
+    before = signal.getsignal(signal.SIGTERM)
+    queue(root, 8, {**IMAGES, "count": 1, "shots": [{"id": "s01", "prompt": "wait"}, {"id": "s02", "prompt": "wait"}]})
+
+    def stop():
+        while not list(root.glob("episodes/7/images/*.png")):
+            time.sleep(.05)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=stop, daemon=True).start()
+    try:
+        jobs.watch(root, log=lambda _: None)
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    with pytest.raises(ProcessLookupError):
+        os.kill(int((model / "pid").read_text()), 0)
+    assert (root / "jobs/8.json").exists()
 
 
 def test_a_cancelled_job_stops(root, model):
