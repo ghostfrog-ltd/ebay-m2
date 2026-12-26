@@ -112,7 +112,32 @@ Camera:
 - Give it depth. Put pillars, door frames, tables or shelves near the camera, so they slide past in front as it moves.
 
 The pictures are references: the same people, places, light and mood. Keep the places the same all the way through.</film_prompt>
-                <footage_prompt>Real film footage, not an animated photograph. People are already moving in the first frame and carry straight on, at normal speed, with weight: whole steps, swinging arms, turning shoulders. What is described happens fully within the shot. The camera travels through the place around them, so near things slide past quicker than far ones, and whoever is in it keeps moving while it does. Faces, hands and clothes stay the same all the way through. Nobody speaks or moves their lips.</footage_prompt>
+                <clip_prompt>Claude, you plan the clips of a video. You get its scenes. Split each one into short clips and give them back as JSON.
+
+A machine makes every clip from one starting picture and a few sentences. It does one simple thing well. Give it two, or a change of angle, and people melt, multiply and turn the wrong way.
+
+Each clip:
+- One thing happens, seen from one camera angle, for 3 to 5 seconds. She runs towards us. He shuts the door. The monster leans down.
+- It is a new angle on the scene: from behind, close on the hands, from inside the room, low down looking up. Not the same view as the clip before.
+- People are already moving when it starts.
+
+Together the clips of a scene tell what happens in it, in order. Leave things out if there is no time: what is said matters more than showing everything. Their seconds add up to the length of the scene or a little more.
+
+happens: two to four short sentences, for the machine. Say who does what and which way they go: towards us, away from us, from left to right. Say what the camera does. When somebody runs or walks at us, the camera moves back at the same speed, so they stay the same size. Say anything odd about a person again every time, or it goes back to normal: "her two huge blistered red hands stay huge and red". Say how many people there are. Nobody moves their lips.
+
+picture: what the starting picture shows, for an artist who has the scene's picture as an example. The new angle first, then who is where, seen from which side, what they are in the middle of doing, where their hands are, and how many people there are. Say what must not be in it, such as people who are elsewhere. Leave it empty for the first clip of a scene when that can start on the scene's own picture, which is best.
+
+shows: the names of the people in it.
+
+Give back only JSON, laid out like this:
+
+{
+  "clips": [
+    {"scene": 1, "seconds": 4.5, "shows": ["Keith"], "picture": "", "happens": "Keith walks quickly towards us across the car park. The camera moves back in front of him at the same speed. His coat flaps and his arms swing."},
+    {"scene": 1, "seconds": 4, "shows": ["Keith"], "picture": "Seen from inside the pub, looking out through the open door. Keith is stepping in over the doorstep, one hand flat on the door. Exactly one person.", "happens": "Keith pushes the door open and steps inside towards us. The door swings shut behind him. The camera stays still."}
+  ]
+}</clip_prompt>
+                <footage_prompt>One continuous shot from one camera, with no cut. People are already moving in the first frame and carry straight on, at normal speed, with weight. Everybody keeps the same face, hands, clothes and size from the first frame to the last, and nobody appears or disappears. The drawing style stays exactly as in the first frame. Nobody speaks or moves their lips.</footage_prompt>
                 <voice_notes>Calm, dry, warm British narrator. Short sentences. Explains like a mate in the garage, never like an advert.</voice_notes>
             </script>
             <images>

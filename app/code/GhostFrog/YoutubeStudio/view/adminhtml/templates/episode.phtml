@@ -118,7 +118,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         </div>
 
-        <?php $editing = $status === Workflow::IMAGES; $stills = count(array_filter(array_column($shots, 'still'))); $minutes = $block->movingMinutes($shots);
+        <?php $editing = $status === Workflow::IMAGES; $stills = count(array_filter(array_column($shots, 'still'))); $clips = $shots !== [] && $block->isStory() ? $block->clips() : [];
         $change = !$editing && $block->can('back_to_images') ? '<div class="gfs-buttons">' . $block->button('back_to_images', (string)__('Change the shots')) . '</div>' : ''; ?>
         <?php /* The pictures in a row, on the Scenes tab and the 3D Scene tab. */ $strip = static function () use ($block, $escaper, $a, $shots, $episode, $editing): void { ?>
             <ol class="gfs-strip"<?php if ($editing): ?> data-order="<?= $a($block->getUrl('*/*/order', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
@@ -135,7 +135,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
                 <div class="gfs-editor"><label for="gfs_for_claude"><?= $e(__('2. The script')) ?></label><textarea id="gfs_for_claude" class="admin__control-textarea" rows="10" readonly><?= $e($block->scriptForClaude()) ?></textarea>
                     <p class="gfy-help"><?= $e(__('From the Topic and Script tabs. Change it there.')) ?></p></div>
-                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both><?= $e(__('Copy both for Claude')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div>
+                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both="gfs_shots_prompt gfs_for_claude"><?= $e(__('Copy both for Claude')) ?></button> <?= $block->button('save', (string)__('Save')) ?></div>
                 <div class="gfs-editor"><label for="gfs_scene_json"><?= $e(__('3. Claude\'s answer')) ?></label><textarea id="gfs_scene_json" name="scene_json" class="admin__control-textarea" rows="10" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here, then press Generate at the top.')) ?>"><?= $e($episode['scene_json'] ?? '') ?></textarea></div>
             </details>
             <?php if ($shots === [] && $status === Workflow::IMAGES): ?><p><?= $e(__('There are no scenes.')) ?></p><div class="gfs-buttons"><?= $block->button('add_scene:s00', (string)__('Add a scene')) ?></div><?php endif; ?>
@@ -213,22 +213,57 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
 
         <div <?= $panel('Video') ?>>
         <?php if ($rendering): $work(); ?>
-            <div id="gfs_clips" class="gfs-clips"><?php foreach ($shots as $n => $shot): if ($shot['shown'] !== null && str_ends_with((string)$shot['shown']['path'], '.mp4')): ?>
-                <figure><video controls muted preload="metadata" src="<?= $escaper->escapeUrl($block->fileUrl($shot['shown']['path'])) ?>"></video><figcaption><?= $e(__('Scene %1', (int)$n + 1)) ?></figcaption></figure>
-            <?php endif; endforeach; ?></div>
+            <?php $made = array_filter($clips, static fn(array $clip): bool => $clip['start'] !== null); ?>
+            <div id="gfs_clips" class="gfs-clips" data-made="<?= $a(md5(json_encode(array_map(static fn(array $clip): array => [$clip['start']['path'], $clip['made']['path'] ?? ''], $made)))) ?>"><?php foreach ($made as $clip): ?>
+                <figure><?php if ($clip['made'] !== null): ?><video controls muted loop preload="metadata" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>"></video><?php else: ?><img src="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" alt="" loading="lazy"/><?php endif; ?>
+                    <figcaption><?= $e(__('Scene %1, clip %2', $clip['scene'], $clip['number'])) ?><?= $clip['made'] === null ? '' : ($block->isRough($clip) ? ', ' . $e(__('rough')) : ', ' . $e(__('full size'))) ?></figcaption></figure>
+            <?php endforeach; ?></div>
         <?php endif; ?>
         <?php if ($editing): ?>
-            <?php if ($stills > 0): ?><div class="message message-notice"><?= $e(__('%1 of these scenes are still only pictures, and would sit still in the video.', $stills)) ?></div><?php endif; ?>
+            <?php if ($block->isStory()): ?>
+            <details class="gfs-writer"<?= $clips === [] ? ' open' : '' ?>><summary><?= $e(__('Split the scenes into short clips')) ?></summary>
+                <p class="gfy-help"><?= $e(__('The video AI does one simple thing well, for about 5 seconds. So each scene is made of a few short clips.')) ?></p>
+                <div class="gfs-editor"><label for="gfs_clip_prompt"><?= $e(__('1. The clip planner')) ?></label><?= /* @noEscape */ $block->editor('clip_prompt', $block->prompt('clip_prompt'), 'gfs_clip_prompt', 14) ?>
+                    <p class="gfy-help"><?= $e(__('For this video only. Empty it to go back to the usual one, which is in Studio Configuration.')) ?></p></div>
+                <div class="gfs-editor"><label for="gfs_clip_scenes"><?= $e(__('2. The scenes')) ?></label><textarea id="gfs_clip_scenes" class="admin__control-textarea" rows="8" readonly><?= $e($block->scenesForClaude()) ?></textarea></div>
+                <div class="gfs-buttons"><button type="button" class="action-secondary" data-copy-both="gfs_clip_prompt gfs_clip_scenes"><?= $e(__('Copy both for Claude')) ?></button></div>
+                <div class="gfs-editor"><label for="gfs_clip_json"><?= $e(__('3. Claude\'s answer')) ?></label><textarea id="gfs_clip_json" name="clip_json" class="admin__control-textarea" rows="8" spellcheck="false" placeholder="<?= $a(__('Paste the JSON here.')) ?>"><?= $e($episode['clip_json'] ?? '') ?></textarea></div>
+                <div class="gfs-buttons"><?= $block->button('plan_clips', (string)($clips === [] ? __('Make the clip list') : __('Make the clip list again')), $clips === [] ? 'action-primary' : 'action-secondary') ?></div>
+            </details>
+            <?php if ($clips !== []): ?>
+            <p class="gfy-lead"><?= $e(__('%1 clips. Look at the pictures before making clips from them, and at the rough clips before finishing them. Tick any that are wrong, change the words if they are to blame, and only those are made again.', count($clips))) ?></p>
+            <div class="gfs-cliprows"><?php foreach ($clips as $clip): $name = 'clip[' . $clip['id'] . ']'; $own = $clip['picture'] !== ''; ?>
+                <section class="gfs-cliprow">
+                    <div class="gfs-see"><?php if ($clip['made'] !== null): ?><video controls muted loop preload="none" poster="<?= $a($clip['start'] === null ? '' : $block->fileUrl($clip['start']['path'])) ?>" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>"></video>
+                        <?php elseif ($clip['start'] !== null): ?><img src="<?= $escaper->escapeUrl($block->fileUrl($clip['start']['path'])) ?>" alt="<?= $a(__('Starting picture')) ?>" loading="lazy"/>
+                        <?php else: ?><div class="gfs-empty"><?= $e(__('No starting picture yet')) ?></div><?php endif; ?></div>
+                    <div class="gfs-words">
+                        <h3><?= $e(__('Scene %1, clip %2 of %3', $clip['scene'], $clip['number'], $clip['of'])) ?> <span class="gfy-tag"><?= $e(__('%1 s', $clip['seconds'])) ?></span>
+                            <span class="gfy-tag"><?= $e($clip['made'] !== null ? ($block->isRough($clip) ? __('Rough clip') : __('Full size')) : ($clip['start'] !== null ? __('Picture ready') : __('Not started'))) ?></span></h3>
+                        <label><?= $e(__('What happens')) ?><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[happens]"><?= $e($clip['happens']) ?></textarea></label>
+                        <?php if ($own): ?><label><?= $e(__('Starting picture')) ?><textarea class="admin__control-textarea" rows="4" name="<?= $a($name) ?>[picture]"><?= $e($clip['picture']) ?></textarea></label>
+                        <?php else: ?><p class="gfy-help"><?= $e(__('Starts on the picture from the Scenes tab.')) ?></p><?php endif; ?>
+                        <?php if ($own && $clip['start'] !== null): ?><label class="gfy-check"><input type="checkbox" name="redo_start[]" value="<?= $a($clip['id']) ?>"/> <?= $e(__('New starting picture')) ?></label><?php endif; ?>
+                        <?php if ($clip['made'] !== null): ?><label class="gfy-check"><input type="checkbox" name="redo_clip[]" value="<?= $a($clip['id']) ?>"/> <?= $e(__('Make this clip again')) ?></label><?php endif; ?>
+                        <label class="gfs-upload"><?= $e(__('Use your own picture or clip')) ?> <input type="file" name="picture[<?= $a($clip['id']) ?>]" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"/></label>
+                    </div>
+                </section><?php endforeach; ?></div>
+            <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($stills > 0 && $clips !== []): ?><div class="message message-notice"><?= $e(__('%1 scenes do not have all their clips yet, and would sit still in the video.', $stills)) ?></div><?php endif; ?>
             <?php if ($music = $block->music()): ?>
                 <div class="gfy-form"><label><?= $e(__('Music')) ?><select name="music" class="admin__control-select"><option value=""><?= $e(__('None')) ?></option>
                     <?php foreach ($music as $file): ?><option value="<?= $a($file) ?>"<?= $episode['music'] === $file ? ' selected' : '' ?>><?= $e($file) ?></option><?php endforeach; ?></select></label></div>
             <?php endif; ?>
             <?php if ($block->isStory()): ?><?= $block->prompts(['footage_prompt']) ?><?php endif; ?>
-            <div class="gfs-buttons">
-                <?php if ($stills > 0 && $block->isStory()): foreach ($shots as $shot): if ($shot['still']): ?><input type="hidden" name="animate[]" value="<?= $a($shot['id']) ?>"/><?php endif; endforeach; ?>
-                    <?= $block->button('animate', (string)($minutes === null ? __('Make them move') : __('Make them move, about %1 minutes', $minutes)), 'action-primary') ?><?php endif; ?>
+            <div class="gfs-buttons<?= $clips === [] ? '' : ' gfs-next' ?>">
+                <?php if ($clips !== []):
+                    $starts = $block->stage('starts', $clips, true); $rough = $block->stage('rough', $clips, $starts === ''); $full = $block->stage('full', $clips, $starts . $rough === '');
+                    ?><?= $starts ?> <?= $rough ?> <?= $full ?>
+                    <?php if (array_filter($clips, static fn(array $clip): bool => $clip['made'] !== null || $clip['picture'] !== '' && $clip['start'] !== null) !== []): ?><?= $block->button('redo_clips', (string)__('Do the ticked ones again')) ?><?php endif; ?>
+                    <?= $block->button('save', (string)__('Save')) ?><?php endif; ?>
                 <?php if ($block->missing() !== []): ?><?= $block->button('draft', (string)__('Make a draft without the missing pictures')) ?>
-                <?php else: ?><?= $block->button('approve_images', (string)__('Make the video'), $stills > 0 ? 'action-secondary' : 'action-primary') ?><?php endif; ?>
+                <?php elseif ($clips !== [] || !$block->isStory()): ?><?= $block->button('approve_images', (string)(array_filter($clips, $block->isRough(...)) === [] ? __('Make the video') : __('Make the video with the rough clips')), $stills > 0 || $block->stage('full', $clips, false) !== '' ? 'action-secondary' : 'action-primary') ?><?php endif; ?>
             </div>
         <?php endif; ?>
         <?php if ($video !== null): ?>
@@ -319,7 +354,7 @@ $script .= 'function plainText(box) { var editor = window.tinymce && window.tiny
     . 'var html = box.value.replace(/\\s*\\n\\s*/g, " ").replace(/<li\\b[^>]*>/gi, "- ").replace(/<br\\s*\\/?>|<\\/li>/gi, "\\n").replace(/<\\/(p|div|h[1-6]|ul|ol)>/gi, "\\n\\n");'
     . 'return new DOMParser().parseFromString("<pre>\\n" + html + "</pre>", "text/html").body.textContent.replace(/\\u00a0/g, " ").replace(/[ \\t]*\\n[ \\t]*/g, "\\n").replace(/\\n{3,}/g, "\\n\\n").trim(); }';
 $script .= 'document.querySelectorAll("[data-copy-both]").forEach(function (button) { button.addEventListener("click", function () {'
-    . 'navigator.clipboard.writeText(plainText(document.getElementById("gfs_shots_prompt")) + "\\n\\n" + document.getElementById("gfs_for_claude").value).then(function () { var was = button.textContent;'
+    . 'var boxes = button.dataset.copyBoth.split(" "); navigator.clipboard.writeText(plainText(document.getElementById(boxes[0])) + "\\n\\n" + document.getElementById(boxes[1]).value).then(function () { var was = button.textContent;'
     . 'button.textContent = "Copied"; window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
 $script .= 'var generate = document.getElementById("gfs_generate"), save = document.getElementById("gfs_save"); if (generate) {'
     . 'save.addEventListener("click", function () { document.querySelector(".gfs-form button[value=save]").click(); });'

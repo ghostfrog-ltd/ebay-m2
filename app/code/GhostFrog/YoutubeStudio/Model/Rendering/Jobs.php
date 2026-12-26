@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace GhostFrog\YoutubeStudio\Model\Rendering;
 
 use GhostFrog\YoutubeStudio\Model\Episodes;
-use GhostFrog\YoutubeStudio\Model\Scene\Film;
-use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use Magento\Framework\App\ResourceConnection;
 use Psr\Log\LoggerInterface;
@@ -31,7 +30,6 @@ class Jobs
         private readonly Episodes $episodes,
         private readonly JobSpec $spec,
         private readonly Folder $folder,
-        private readonly Films $films,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -48,44 +46,30 @@ class Jobs
         $this->start($episodeId, $job);
     }
 
-    /**
-     * Turns pictures into moving clips.
-     *
-     * @param string[]|null $only Shot IDs, or null for every shot that does not move yet.
-     */
-    public function animate(int $episodeId, ?array $only = null): void
+    /** Makes what is left of one stage of the clips. */
+    public function clips(int $episodeId, string $stage): void
     {
-        $episode = $this->withMovement($this->episodes->get($episodeId));
-        $pictures = $this->episodes->pictures($episodeId);
-        $job = $this->spec->animate($episode, $pictures, $only ?? $this->still($episode, $pictures));
-        if ($job['shots'] === []) {
+        $job = $this->spec->clips($this->episodes->get($episodeId), $this->episodes->pictures($episodeId), $stage);
+        if ($job['clips'] === []) {
             $this->episodes->move($episodeId, Workflow::DRAWING, Workflow::IMAGES);
             return;
         }
         $this->start($episodeId, $job);
     }
 
-    /** What moves in each shot is what happens in the 3D scene, once there is one. */
-    private function withMovement(array $episode): array
-    {
-        $movements = Film::movements($this->films->get($episode)['film']);
-        foreach ($episode['shot_list'] as $i => $shot) {
-            $episode['shot_list'][$i]['moves'] = $movements[$shot['id']] ?? ($shot['moves'] ?? '');
-        }
-        return $episode;
-    }
-
-    /** Shots with a picture that does not move yet. @return string[] */
+    /** Scenes that would sit still in the video. @return string[] Shot IDs. */
     public function still(array $episode, array $pictures): array
     {
-        return array_column(array_filter($episode['shot_list'], static fn(array $shot): bool => ShotList::needsImage($shot)
-            && ShotList::still($shot, $pictures) !== null && !ShotList::moves(ShotList::picked(['same_as' => null] + $shot, $pictures))), 'id');
+        $clips = ClipList::all($episode, $pictures);
+        return array_column(array_filter($episode['shot_list'], static fn(array $shot): bool => ClipList::wants($shot, $pictures)
+            && ShotList::still($shot, $pictures) !== null && ClipList::finished($clips, $shot['id']) === []), 'id');
     }
 
     /** Starts again what the Mac was doing for the pictures when it stopped. */
     public function again(int $episodeId): void
     {
-        ($this->latest($episodeId)['kind'] ?? '') === JobSpec::ANIMATE ? $this->animate($episodeId) : $this->draw($episodeId);
+        $kind = $this->latest($episodeId)['kind'] ?? '';
+        in_array($kind, ClipList::STAGES, true) ? $this->clips($episodeId, $kind) : $this->draw($episodeId);
     }
 
     public function render(int $episodeId): void
@@ -142,7 +126,7 @@ class Jobs
         }
         $state = (string)($status['state'] ?? '');
         // Each clip takes minutes, so it is taken in as soon as it is there, whatever happens to the rest.
-        $this->clips($job, (array)($status['result']['clips'] ?? []));
+        $this->keep($job, (array)($status['result']['clips'] ?? []));
         if ($state === self::DONE) {
             $this->collect($job, (array)($status['result'] ?? []));
         } elseif ($state === self::FAILED) {
@@ -170,8 +154,8 @@ class Jobs
             }
             return;
         }
-        if ($job['kind'] === JobSpec::ANIMATE) {
-            if ($this->finish($job, self::DONE, count((array)($result['clips'] ?? [])) . ' shots move now.')) {
+        if (in_array($job['kind'], ClipList::STAGES, true)) {
+            if ($this->finish($job, self::DONE, count((array)($result['clips'] ?? [])) . ' made.')) {
                 $this->episodes->move($id, Workflow::DRAWING, Workflow::IMAGES);
             }
             return;
@@ -188,7 +172,7 @@ class Jobs
         }
     }
 
-    private function clips(array $job, array $clips): void
+    private function keep(array $job, array $clips): void
     {
         if ($clips === []) {
             return;
@@ -198,7 +182,7 @@ class Jobs
         foreach ($clips as $clip) {
             $path = $this->folder->accept($id, (string)$clip['path']);
             if (!in_array($path, $have, true)) {
-                $this->episodes->addPicture($id, (string)$clip['shot'], $path, (string)$clip['prompt'], Episodes::CLIP);
+                $this->episodes->addPicture($id, (string)$clip['shot'], $path, (string)$clip['prompt'], ClipList::KEPT_AS[$job['kind']]);
             }
         }
     }

@@ -113,3 +113,12 @@
 .gfs-clips { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 2rem; }
 .gfs-clips figure { margin: 0; }
 .gfs-clips video { background: #000; display: block; height: 32rem; max-width: 100%; }
+.gfs-clips img { display: block; height: 32rem; }
+.gfs-cliprow { border-top: 1px solid #d6d6d6; display: grid; gap: 2rem; grid-template-columns: 22rem minmax(0, 70rem); padding: 1.6rem 0; }
+.gfs-cliprow video, .gfs-cliprow img { background: #000; display: block; width: 100%; }
+.gfs-cliprow h3 { font-size: 1.5rem; font-weight: 600; margin: 0 0 .8rem; }
+.gfs-cliprow label { display: block; font-size: 1.3rem; margin-top: 1rem; }
+.gfs-cliprow .gfs-see img, .gfs-cliprow .gfs-see video { height: auto; max-height: none; object-fit: contain; }
+.gfs-cliprow .gfy-check { align-items: center; display: flex; gap: .8rem; }
+.gfs-cliprow .gfy-check input { flex: none; margin: 0; width: auto; }
+.gfs-next { background: #fff; border-top: 1px solid #d6d6d6; bottom: 0; margin: 0; padding: 1.2rem 0; position: sticky; z-index: 2; }

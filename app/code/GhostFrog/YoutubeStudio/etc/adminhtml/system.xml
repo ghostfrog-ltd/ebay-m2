@@ -42,6 +42,10 @@
                     <label>3D Scene</label>
                     <comment>How the 3D scene should look and move. It goes in the zip you give Claude. A video can have its own, on its 3D Scene tab.</comment>
                 </field>
+                <field id="clip_prompt" translate="label comment" type="textarea" sortOrder="38" showInDefault="1">
+                    <label>Clip Planner</label>
+                    <comment>What you give Claude, with the scenes, to get the short clips as JSON. A video can have its own, on its Video tab. Keep the names in the layout at the end.</comment>
+                </field>
                 <field id="footage_prompt" translate="label comment" type="textarea" sortOrder="39" showInDefault="1">
                     <label>Video</label>
                     <comment>How the finished video should look and move. A video can have its own, on its Video tab.</comment>

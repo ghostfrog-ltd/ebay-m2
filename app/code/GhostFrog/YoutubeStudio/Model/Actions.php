@@ -7,6 +7,8 @@ namespace GhostFrog\YoutubeStudio\Model;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
@@ -51,6 +53,9 @@ class Actions
             $this->films->paste($id, (string)($data['film_json'] ?? ''));
             return 'The 3D scene is in.';
         }
+        if ($action === 'plan_clips') {
+            return $this->planClips($episode, $data, $files);
+        }
         if ($action === 'delete_scenes') {
             return $this->deleteScenes($episode, $data, $files);
         }
@@ -80,7 +85,7 @@ class Actions
             }
         }
         $redraw = $action === 'redraw' ? self::chosen($data) : null;
-        $moving = $action === 'animate' ? self::chosen($data, 'animate') : null;
+        $stage = $action === 'redo_clips' ? $this->forgetTicked($id, $data) : $action;
         if (!$this->episodes->move($id, $status, $to, $extra)) {
             throw new InvalidArgumentException('The episode has just moved on. Refresh the page.');
         }
@@ -97,8 +102,11 @@ class Actions
                 $this->episodes->clearPictures($id, $redraw);
                 $this->jobs->draw($id, $redraw);
                 break;
-            case 'animate':
-                $this->jobs->animate($id, $moving);
+            case 'starts':
+            case 'rough':
+            case 'full':
+            case 'redo_clips':
+                $this->jobs->clips($id, $stage);
                 break;
             case 'approve_images':
             case 'draft':
@@ -113,7 +121,10 @@ class Actions
             'approve_script' => 'Claude is breaking the script into scenes.',
             'generate' => 'The scenes are made. Give each one its picture.',
             'redo_shots' => 'Claude is planning the shots again.',
-            'animate' => 'Sent to the renderer. Each one appears here as it is done.',
+            'starts' => 'Sent to the renderer. Each one appears here as it is done.',
+            'rough' => 'Sent to the renderer. Each one appears here as it is done.',
+            'full' => 'Sent to the renderer. Each one appears here as it is done.',
+            'redo_clips' => 'Sent to the renderer. Each one appears here as it is done.',
             'redraw' => 'New pictures are on the list for the renderer.', 'approve_images' => 'Pictures approved. The video is next for the renderer.',
             'draft' => 'A draft is next for the renderer, with a card wherever a picture is missing.',
             'rerender' => 'The video is on the list to be made again.', 'approve_final' => 'Approved. It is ready to upload.',
@@ -138,7 +149,7 @@ class Actions
             throw new InvalidArgumentException('This is for videos with people talking or one voice.');
         }
         $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice());
-        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
+        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -164,6 +175,65 @@ class Actions
         return 'Scene deleted.';
     }
 
+    /** The clips in what was pasted from Claude. What was made for those that are the same as before is kept. */
+    private function planClips(array $episode, array $data, array $files): string
+    {
+        $id = (int)$episode['episode_id'];
+        if ($episode['status'] !== Workflow::IMAGES) {
+            throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
+        }
+        $this->save($episode, $data, $files);
+        $episode = $this->episodes->get($id);
+        $list = ClipJson::read((string)$episode['clip_json'], $episode, $this->episodes->pictures($id));
+        [$all, $moving] = ClipList::changed($episode['clip_list'], $list);
+        $this->episodes->change($id, ['clip_list' => $list]);
+        $this->episodes->forgetClips($id, $all);
+        $this->episodes->forgetClips($id, $moving, [ClipList::KEPT_AS[ClipList::ROUGH], ClipList::KEPT_AS[ClipList::FULL]]);
+        return count(array_merge(...array_values($list))) . ' clips planned.';
+    }
+
+    /** Forgets what is ticked, so that it is made again. New starting pictures come first, as you will want to see those. */
+    private function forgetTicked(int $id, array $data): string
+    {
+        $ticked = static fn(string $field): array => array_values(array_filter(array_map('strval', (array)($data[$field] ?? []))));
+        [$starts, $clips] = [$ticked('redo_start'), $ticked('redo_clip')];
+        if ($starts === [] && $clips === []) {
+            throw new InvalidArgumentException('Tick the ones to do again first.');
+        }
+        $this->episodes->forgetClips($id, $starts);
+        $this->episodes->forgetClips($id, $clips, [ClipList::KEPT_AS[ClipList::ROUGH], ClipList::KEPT_AS[ClipList::FULL]]);
+        return $starts !== [] ? ClipList::STARTS : ClipList::ROUGH;
+    }
+
+    /** What was typed about the clips, and pictures or clips of your own for them. */
+    private function saveClips(array $episode, array $data, array $files): void
+    {
+        $id = (int)$episode['episode_id'];
+        $list = $episode['clip_list'];
+        foreach ($list as $shotId => $clips) {
+            foreach ($clips as $i => $clip) {
+                foreach (['happens', 'picture'] as $field) {
+                    $typed = trim((string)($data['clip'][$clip['id']][$field] ?? ''));
+                    // Emptied by mistake, it stays as it was: without it nothing can be made.
+                    $list[$shotId][$i][$field] = $typed === '' ? $clip[$field] : mb_substr($typed, 0, 1500);
+                }
+                if (($files[$clip['id']]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                    $path = $this->folder->upload($id, $clip['id'], $files[$clip['id']]);
+                    $kind = str_ends_with($path, '.mp4') ? ClipList::FULL : ClipList::STARTS;
+                    if ($kind === ClipList::STARTS) {
+                        $this->episodes->forgetClips($id, [$clip['id']]);
+                    }
+                    $this->episodes->addPicture($id, $clip['id'], $path, null, ClipList::KEPT_AS[$kind]);
+                }
+            }
+        }
+        $change = ($list === $episode['clip_list'] ? [] : ['clip_list' => $list])
+            + (isset($data['clip_json']) ? ['clip_json' => mb_substr(trim((string)$data['clip_json']), 0, 500000) ?: null] : []);
+        if ($change !== []) {
+            $this->episodes->change($id, $change);
+        }
+    }
+
     /** Every scene, with the pictures and the 3D made for them, so that nothing of them turns up in new ones. */
     private function deleteScenes(array $episode, array $data, array $files): string
     {
@@ -172,7 +242,7 @@ class Actions
             throw new InvalidArgumentException('That is not possible now: the episode has moved on. Refresh the page.');
         }
         $this->save($episode, $data, $files);
-        $this->episodes->change($id, ['shot_list' => []]);
+        $this->episodes->change($id, ['shot_list' => [], 'clip_list' => [], 'clip_json' => null]);
         $this->episodes->clearPictures($id);
         $this->films->forget($id);
         return 'All the scenes are deleted.';
@@ -190,6 +260,7 @@ class Actions
         switch ($episode['status']) {
             case Workflow::IMAGES:
                 $this->savePictures($episode, $data, $files);
+                $this->saveClips($episode, $data, $files);
                 if (isset($data['film_json'])) {
                     $this->films->keep($id, (string)$data['film_json']);
                 }

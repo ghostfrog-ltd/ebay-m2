@@ -223,7 +223,7 @@ def test_clips_fill_the_picture_and_last_as_long_as_the_shot(root):
     clip = root / "episodes/7/own/s01.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=640x360:r=24:d=1", "-pix_fmt", "yuv420p", str(clip)], check=True)
     result = render({"folder": "episodes/7", "format": "short", "look": "realistic", "captions": False, "cuts": True, "end": False, "shots": [
-        {**LINE, "id": "s01", "narration": "", "seconds": 3.0, "clip": "episodes/7/own/s01.mp4"},
+        {**LINE, "id": "s01", "narration": "", "seconds": 3.0, "clips": [{"file": "episodes/7/own/s01.mp4", "seconds": 1}, {"file": "episodes/7/own/s01.mp4", "seconds": 2}]},
         {**LINE, "id": "s02", "narration": "", "seconds": 1.5, "image_prompt": "A gate"}]}, root, narrator=voice.Silent())
     assert result["seconds"] == 4.5
     # Still there at the end of its shot, long after the clip itself ran out.
@@ -236,7 +236,7 @@ def test_a_clip_that_is_not_one_says_so(root):
     (root / "bad.mp4").write_text("no")
     with pytest.raises(RuntimeError, match="could not be read"):
         render({"folder": "episodes/7", "format": "short", "look": "realistic", "end": False,
-                "shots": [{**LINE, "id": "s01", "narration": "", "clip": "bad.mp4"}]}, root, narrator=voice.Silent())
+                "shots": [{**LINE, "id": "s01", "narration": "", "clips": [{"file": "bad.mp4", "seconds": 1}]}]}, root, narrator=voice.Silent())
 
 
 def test_the_splash_screen_goes_first_or_after_the_first_line_but_never_inside_it():

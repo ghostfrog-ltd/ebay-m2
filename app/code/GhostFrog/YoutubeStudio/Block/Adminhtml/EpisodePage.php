@@ -15,6 +15,8 @@ use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\UploadPack;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
 use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
@@ -140,10 +142,41 @@ class EpisodePage extends Template
         };
     }
 
-    /** About how many minutes making the still shots move would take, or null when nobody knows yet. */
-    public function movingMinutes(array $shots): ?int
+    /** @return list<array> Every clip of every scene, with what is made of it. */
+    public function clips(): array
     {
-        return $this->folder->movingMinutes(array_sum(array_map(static fn(array $shot): float => $shot['still'] ? $shot['about'] + .4 : 0, $shots)));
+        return ClipList::all($this->episode, $this->episodes->pictures((int)$this->episode['episode_id']));
+    }
+
+    /** The button for a stage, with how much is left and about how long it takes, or nothing when it is done. */
+    public function stage(string $stage, array $clips, bool $main): string
+    {
+        $left = ClipList::left($clips, $stage);
+        if ($left === []) {
+            return '';
+        }
+        $minutes = $this->folder->minutes($stage, $left);
+        $label = (string)match ($stage) {
+            ClipList::STARTS => __('Make %1 starting pictures', count($left)),
+            ClipList::ROUGH => __('Make %1 rough clips', count($left)),
+            default => __('Finish %1 clips at full size', count($left)),
+        };
+        return $this->button($stage, $label . match (true) {
+            $minutes === null => '',
+            $minutes < 90 => ', ' . __('about %1 minutes', $minutes),
+            default => ', ' . __('about %1 hours', round($minutes / 60, 1)),
+        }, $main ? 'action-primary' : 'action-secondary');
+    }
+
+    public function isRough(array $clip): bool
+    {
+        return ClipList::rough($clip);
+    }
+
+    /** What goes to Claude after the clip planner's prompt. */
+    public function scenesForClaude(): string
+    {
+        return ClipJson::scenes($this->episode, $this->episodes->pictures((int)$this->episode['episode_id']));
     }
 
     /** The 3D scene of the episode, for the page's script, as JSON. */

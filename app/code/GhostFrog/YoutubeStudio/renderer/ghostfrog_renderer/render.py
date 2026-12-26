@@ -138,6 +138,36 @@ class Clip:
         self.reader.wait()
 
 
+class Clips:
+    """Clips one after another, cut hard, sharing a shot's time by how long each was meant to be."""
+
+    def __init__(self, clips: list, width: int, height: int, frames: int):
+        self.size, self.now, self.left = (width, height), None, 0
+        self.queue = [(clip["path"], count) for clip, count in zip(clips, shares([clip["seconds"] for clip in clips], frames)) if count]
+
+    def frame(self) -> np.ndarray:
+        if self.left == 0 and self.queue:
+            self.close()
+            path, self.left = self.queue.pop(0)
+            self.now = Clip(path, *self.size, self.left)
+        self.left -= 1
+        return self.now.frame()
+
+    def close(self) -> None:
+        if self.now:
+            self.now.close()
+            self.now = None
+
+
+def shares(weights: list, frames: int) -> list:
+    """Splits a number of frames by weight, with none lost to rounding."""
+    total, ends, passed = sum(weights), [], 0.0
+    for weight in weights:
+        passed += weight
+        ends.append(round(frames * passed / total))
+    return [end - start for start, end in zip([0, *ends], ends)]
+
+
 def draw_shot(task: dict) -> tuple:
     """Draws one shot to its own file. Runs in its own process."""
     cv2.setNumThreads(1)
@@ -146,7 +176,7 @@ def draw_shot(task: dict) -> tuple:
     finish = draw.Finish(look, size.width, size.height)
     picture = draw.load_picture(task["picture"]) if task["picture"] else None
     scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
-    clip = Clip(task["clip"], size.width, size.height, task["frames"]) if task["clip"] else None
+    clip = Clips(task["clips"], size.width, size.height, task["frames"]) if task["clips"] else None
     encoder = _encoder(Path(task["path"]), size.width, size.height)
     try:
         for index in range(task["frames"]):
@@ -185,13 +215,13 @@ def still(task: dict, index: int) -> np.ndarray:
 def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
     result = []
     for n, item in enumerate(placed):
-        picture, clip = item["shot"].get("image"), item["shot"].get("clip")
+        picture, clips = item["shot"].get("image"), item["shot"].get("clips") or []
         result.append({"number": n, "look": job.get("look", "explainer"), "format": job["format"],
                        "captions": bool(job.get("captions")), "caption_style": job.get("caption_style", "yellow"),
                        "channel": job.get("channel", ""), "shot": {**item["shot"], "cuts": bool(job.get("cuts"))},
                        "words": item["words"], "frames": item["frames"],
                        "picture": str(inside(root, picture)) if picture else None,
-                       "clip": str(inside(root, clip)) if clip else None,
+                       "clips": [{"path": str(inside(root, clip["file"])), "seconds": max(.1, float(clip["seconds"]))} for clip in clips],
                        "path": str(folder / f"shot-{n:03d}.mp4")})
     return result
 

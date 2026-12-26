@@ -31,7 +31,10 @@
             "shots_prompt": true,
             "scene_json": true,
             "film_prompt": true,
-            "footage_prompt": true
+            "footage_prompt": true,
+            "clip_prompt": true,
+            "clip_json": true,
+            "clip_list": true
         },
         "index": {
             "GHOSTFROG_YT_EPISODE_STATUS": true

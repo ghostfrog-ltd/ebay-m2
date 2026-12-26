@@ -51,7 +51,11 @@ final class Workflow
         'generate' => [self::SCRIPTING, self::IMAGES],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
         'redraw' => [[self::IMAGES], self::DRAWING],
-        'animate' => [[self::IMAGES], self::DRAWING],
+        // The steps of the clips on the Video tab.
+        'starts' => [[self::IMAGES], self::DRAWING],
+        'rough' => [[self::IMAGES], self::DRAWING],
+        'full' => [[self::IMAGES], self::DRAWING],
+        'redo_clips' => [[self::IMAGES], self::DRAWING],
         'approve_images' => [[self::IMAGES], self::RENDERING],
         'draft' => [[self::IMAGES], self::RENDERING],
         'back_to_script' => [[self::PLANNING, self::DRAWING, self::IMAGES, self::FINAL], self::SCRIPT],

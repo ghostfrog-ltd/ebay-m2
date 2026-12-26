@@ -14,6 +14,12 @@ define([], function () {
             if (old && now) { old.replaceWith(document.importNode(now, true)); }
         }
 
+        function made(where) {
+            var list = where.querySelector('#gfs_clips');
+
+            return list ? list.dataset.made : '';
+        }
+
         function say(text) {
             var note = page.querySelector('.gfs-checking');
 
@@ -29,8 +35,8 @@ define([], function () {
             }
             if (fresh.dataset.stage === page.dataset.stage) {
                 put(fresh, '#gfs_standing');
-                // Left alone unless there is another clip, as one may be playing.
-                if (page.querySelectorAll('#gfs_clips video').length !== fresh.querySelectorAll('#gfs_clips video').length) { put(fresh, '#gfs_clips'); }
+                // Left alone unless something new is made, as one may be playing.
+                if (made(page) !== made(fresh)) { put(fresh, '#gfs_clips'); }
                 return true;
             }
             tab = page.querySelector('[data-tab][aria-selected=true]').dataset.tab;

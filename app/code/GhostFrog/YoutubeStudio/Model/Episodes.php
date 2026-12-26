@@ -18,8 +18,7 @@ class Episodes
     /** Where a shot's picture came from. */
     public const DRAWN = 'image';
     public const UPLOAD = 'upload';
-    public const CLIP = 'clip';
-    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list'];
+    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list', 'clip_list'];
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -164,6 +163,15 @@ class Episodes
     public function forgetPictures(int $id, string $shotId): void
     {
         $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET), ['episode_id = ?' => $id, 'shot_id = ?' => $shotId]);
+    }
+
+    /** Forgets what was made for clips. @param string[] $clipIds @param string[]|null $types Only these, or null for everything. */
+    public function forgetClips(int $id, array $clipIds, ?array $types = null): void
+    {
+        if ($clipIds !== []) {
+            $this->resource->getConnection()->delete($this->resource->getTableName(self::ASSET),
+                ['episode_id = ?' => $id, 'shot_id IN (?)' => $clipIds] + ($types === null ? [] : ['type IN (?)' => $types]));
+        }
     }
 
     /** Gives a shot's pictures to another that was showing them again. */

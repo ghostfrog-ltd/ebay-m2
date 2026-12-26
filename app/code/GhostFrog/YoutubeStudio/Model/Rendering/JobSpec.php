@@ -7,6 +7,7 @@ namespace GhostFrog\YoutubeStudio\Model\Rendering;
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 
 /** Writes out what the renderer needs to know, so it never has to ask Magento anything. */
@@ -14,7 +15,6 @@ class JobSpec
 {
     public const IMAGES = 'images';
     public const RENDER = 'render';
-    public const ANIMATE = 'animate';
 
     public function __construct(private readonly Config $config, private readonly Styles $styles)
     {
@@ -38,38 +38,58 @@ class JobSpec
     }
 
     /**
-     * Still pictures to turn into moving clips.
+     * One stage of the clips, for those that have not got there yet.
      *
-     * @param array<string, list<array>> $pictures Shot ID => its pictures.
-     * @param string[] $only Shot IDs.
+     * @param array<string, list<array>> $pictures Shot or clip ID => what was made for it.
      */
-    public function animate(array $episode, array $pictures, array $only): array
+    public function clips(array $episode, array $pictures, string $stage): array
     {
-        $shots = [];
-        foreach ($episode['shot_list'] as $i => $shot) {
-            $still = in_array($shot['id'], $only, true) && ShotList::needsImage($shot) ? ShotList::still($shot, $pictures) : null;
-            if ($still !== null) {
-                $shots[] = ['id' => $shot['id'], 'image' => substr($still['path'], strlen(Folder::ROOT) + 1),
-                    'prompt' => $this->movement($shot, $episode), 'seconds' => ShotList::seconds($episode['shot_list'], $i) + 0.4];
+        $scenes = array_column(ClipList::scenes($episode['shot_list']), 'shot', 'id');
+        $clips = [];
+        foreach (ClipList::left(ClipList::all($episode, $pictures), $stage) as $clip) {
+            $made = $clip['made'];
+            $from = $stage === ClipList::STARTS ? ShotList::still($scenes[substr($clip['id'], 0, -1)], $pictures) : $clip['start'];
+            if ($from === null) {
+                continue;
             }
+            $clips[] = ['id' => $clip['id'], 'image' => self::file($from), 'seconds' => min(ClipList::LONGEST, $clip['seconds'] + .4)] + match ($stage) {
+                ClipList::STARTS => ['prompt' => $this->start($clip, $episode)],
+                ClipList::ROUGH => ['prompt' => $this->movement($clip, $episode)],
+                // The very same clip, with the words it was begun with, even if they have been changed since.
+                ClipList::FULL => ['prompt' => (string)$made['prompt'], 'rough' => self::file($made), 'seed' => ClipList::seed($made['path'])],
+            };
         }
-        return $this->head($episode, self::ANIMATE) + ['shots' => $shots];
+        return $this->head($episode, $stage) + ['clips' => $clips];
     }
 
-    /** The model is told what is there as well as what moves, or it makes things up. */
-    private function movement(array $shot, array $episode): string
+    private static function file(array $made): string
     {
-        return implode('. ', array_filter([rtrim($shot['moves'] ?? '', '. '),
-            rtrim($shot['image_prompt'], '. '), $this->style($episode), $this->config->prompt('footage_prompt', $episode)]));
+        return substr($made['path'], strlen(Folder::ROOT) + 1);
+    }
+
+    /** The scene's picture is the example, so that people and places stay as they are in it. */
+    private function start(array $clip, array $episode): string
+    {
+        return implode('. ', array_filter(['A completely new camera angle on the place in the reference image, on the same day and in the same light',
+            'Exactly the same drawing style, colours, line work and character designs as the reference image', rtrim($clip['picture'], '. '),
+            $this->people($clip, $episode), $this->style($episode), 'No writing']));
+    }
+
+    private function movement(array $clip, array $episode): string
+    {
+        return implode('. ', array_filter([rtrim($clip['happens'], '. '), $this->people($clip, $episode), $this->style($episode),
+            $this->config->prompt('footage_prompt', $episode)]));
     }
 
     /** @param array<string, list<array>> $pictures Shot ID => its pictures. */
     public function render(array $episode, array $pictures): array
     {
         $shots = [];
+        $all = ClipList::all($episode, $pictures);
         foreach ($episode['shot_list'] as $shot) {
             $picked = ShotList::picked($shot, $pictures);
-            $file = $picked === null ? null : substr($picked['path'], strlen(Folder::ROOT) + 1);
+            $file = $picked === null ? null : self::file($picked);
+            $clips = array_map(static fn(array $clip): array => ['file' => substr($clip['file'], strlen(Folder::ROOT) + 1)] + $clip, ClipList::finished($all, $shot['id']));
             $moving = $file !== null && str_ends_with($file, '.mp4');
             $source = $shot['source'] === null ? null : ($episode['sources'][$shot['source']] ?? null);
             $shots[] = [
@@ -78,7 +98,7 @@ class JobSpec
                 'focus' => [$shot['focus_x'], $shot['focus_y']], 'items' => $shot['items'], 'unit' => $shot['unit'],
                 'layout' => $shot['layout'], 'links' => $shot['links'], 'character' => $shot['character'],
                 'people' => $shot['people'] ?? [], 'setting' => $shot['setting'] ?? 'plain',
-                'image' => $moving ? null : $file, 'clip' => $moving ? $file : null,
+                'image' => $moving ? null : $file, 'clips' => $clips ?: ($moving ? [['file' => $file, 'seconds' => 1]] : []),
                 'voice' => $shot['voice'] ?? null, 'take' => $shot['take'] ?? null, 'joined' => $shot['joined'] ?? false, 'seconds' => $shot['seconds'] ?? 0,
                 'source' => $source === null ? null : ['title' => $source['title'], 'url' => $source['url']],
             ];
@@ -122,7 +142,7 @@ class JobSpec
                 $looks[] = $person['name'] . ' is ' . lcfirst(rtrim($person['look'], '. '));
             }
         }
-        return implode('. ', $looks) ?: ($shot['character'] ? rtrim($this->config->character(), '. ') : '');
+        return implode('. ', $looks) ?: (($shot['character'] ?? false) ? rtrim($this->config->character(), '. ') : '');
     }
 
     private function head(array $episode, string $kind): array

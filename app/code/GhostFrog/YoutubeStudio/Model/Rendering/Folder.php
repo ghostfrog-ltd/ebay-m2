@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model\Rendering;
 
+use GhostFrog\YoutubeStudio\Model\Writing\ClipList;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
@@ -69,11 +70,12 @@ class Folder
             : 'app/code/GhostFrog/YoutubeStudio/renderer/run watch';
     }
 
-    /** About how many minutes the Mac needs to make this many seconds of video move, or null before it ever has. */
-    public function movingMinutes(float $seconds): ?int
+    /** About how many minutes the Mac needs for a stage of these clips, from how long it took lately, or null before it ever has. */
+    public function minutes(string $stage, array $clips): ?int
     {
-        $pace = $this->json(self::ROOT . '/movement.json')['pace'] ?? null;
-        return is_numeric($pace) ? max(1, (int)round($pace * $seconds / 60)) : null;
+        $pace = $this->json(self::ROOT . '/movement.json')[$stage] ?? null;
+        $work = $stage === ClipList::STARTS ? count($clips) : array_sum(array_column($clips, 'seconds'));
+        return is_numeric($pace) ? max(1, (int)round($pace * $work / 60)) : null;
     }
 
     /** A style's sample clip with what the renderer says about it, or null when it is not made yet. */
@@ -117,7 +119,7 @@ class Folder
     public function upload(int $episodeId, string $shotId, array $file): string
     {
         $this->arrived($file);
-        if (!preg_match('/^s\d{2,3}$/', $shotId)) {
+        if (!preg_match('/^s\d{2,3}[a-z]?$/', $shotId)) {
             throw new RuntimeException('That shot does not exist.');
         }
         if (self::isVideo($file['tmp_name'])) {
