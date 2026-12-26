@@ -7,6 +7,7 @@ namespace GhostFrog\YoutubeStudio\Model;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
+use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 use InvalidArgumentException;
 
 /** What each button on an episode does. Every move past a checkpoint comes through here. */
@@ -38,14 +39,15 @@ class Actions
         // Changes typed in before pressing the button count too.
         $this->save($episode, $data, $files);
         $extra = match ($action) {
-            'redo_script', 'redo_shots' => ['feedback' => self::need($data, 'feedback', 'Say what to change.')],
+            'redo_script' => ['feedback' => self::need($data, 'script_feedback', 'Say what to change in the script.')],
+            'redo_shots' => ['feedback' => self::need($data, 'feedback', 'Say what to change.')],
             'new_script' => ['feedback' => null],
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
             'approve_images', 'draft' => ['music' => $this->music($data)],
             default => [],
         };
-        if ($action === 'approve_script' && trim((string)$this->episodes->get($id)['script']) === '') {
+        if ($action === 'approve_script' && Plain::text($this->episodes->get($id)['script']) === '') {
             throw new InvalidArgumentException('The script is empty.');
         }
         // A draft may have pictures missing, but it can never be approved for upload.
@@ -84,7 +86,7 @@ class Actions
         return [
             'approve_topic' => 'Topic approved. Claude is writing the script; it takes a few minutes.',
             'redo_script' => 'Claude is changing the script.', 'new_script' => 'Claude is writing a new script.',
-            'approve_script' => 'Script approved. Claude is planning the shots.',
+            'approve_script' => 'Claude is breaking the script into scenes.',
             'redo_shots' => 'Claude is planning the shots again.',
             'animate' => 'Making them move. Each one appears here as it is done, so you can leave it running.',
             'redraw' => 'Drawing new pictures.', 'approve_images' => 'Pictures approved. The video is being made.',
@@ -100,34 +102,36 @@ class Actions
         if ($episode['status'] !== Workflow::TOPIC && is_array($data['about'] ?? null)) {
             $this->episodes->changeAbout($id, $data['about']);
         }
+        if (in_array($episode['status'], Workflow::SCRIPTING, true)) {
+            $this->saveScript($episode, $data);
+        }
         switch ($episode['status']) {
             case Workflow::TOPIC:
                 if (isset($data['working_title'])) {
                     $this->episodes->changeBrief($id, $data);
                 }
                 break;
-            case Workflow::SCRIPT:
-                $change = isset($data['working_title']) && trim((string)$data['working_title']) !== ''
-                    ? ['working_title' => mb_substr(trim((string)$data['working_title']), 0, 255)] : [];
-                if (isset($data['script'])) {
-                    $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
-                }
-                $change += $this->episodes->ownPrompts($data);
-                if (isset($data['cast']) && Workflow::spoken($episode['kind'])) {
-                    $change['cast_list'] = Lines::cast((array)$data['cast'], Lines::parse($change['script'] ?? (string)$episode['script']));
-                }
-                if ($change !== []) {
-                    $this->episodes->change($id, $change);
-                }
-                break;
             case Workflow::IMAGES:
-                if (($own = $this->episodes->ownPrompts($data)) !== []) {
-                    $this->episodes->change($id, $own);
-                }
                 $this->savePictures($episode, $data, $files);
                 break;
         }
         return 'Saved.';
+    }
+
+    private function saveScript(array $episode, array $data): void
+    {
+        $title = trim((string)($data['working_title'] ?? ''));
+        $change = $title === '' ? [] : ['working_title' => mb_substr($title, 0, 255)];
+        if (isset($data['script'])) {
+            $change['script'] = trim(str_replace("\r\n", "\n", (string)$data['script']));
+        }
+        $change += $this->episodes->ownPrompts($data);
+        if (isset($data['cast']) && Workflow::spoken($episode['kind'])) {
+            $change['cast_list'] = Lines::cast((array)$data['cast'], Lines::parse($change['script'] ?? (string)$episode['script']));
+        }
+        if ($change !== []) {
+            $this->episodes->change((int)$episode['episode_id'], $change);
+        }
     }
 
     private function savePictures(array $episode, array $data, array $files): void

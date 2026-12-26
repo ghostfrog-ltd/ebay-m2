@@ -226,12 +226,12 @@ class EpisodePage extends Template
     }
 
     /** Magento's own text box, with a button that shows its editor. */
-    public function editor(string $name, string $value): string
+    public function editor(string $name, string $value, string $id, int $rows = 8): string
     {
-        $config = $this->wysiwyg->getConfig(['hidden' => true, 'height' => '260px', 'add_variables' => false, 'add_widgets' => false]);
-        // Magento adds its picture button by itself. The topic is only words.
+        $config = $this->wysiwyg->getConfig(['hidden' => true, 'height' => max(260, $rows * 21) . 'px', 'add_variables' => false, 'add_widgets' => false]);
+        // Magento adds its picture button by itself. These are only words.
         $config->addData(['add_images' => false, 'add_directives' => false, 'is_pagebuilder_enabled' => false]);
-        $element = $this->elements->create('editor', ['data' => ['name' => $name, 'html_id' => 'gfs_topic', 'value' => $value, 'rows' => 8, 'cols' => 60,
+        $element = $this->elements->create('editor', ['data' => ['name' => $name, 'html_id' => $id, 'value' => $value, 'rows' => $rows, 'cols' => 60,
             'wysiwyg' => true, 'config' => $config]]);
         $element->setForm($this->forms->create());
         return $element->getElementHtml();

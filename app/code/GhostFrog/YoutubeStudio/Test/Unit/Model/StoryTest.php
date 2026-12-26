@@ -9,6 +9,7 @@ use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
+use GhostFrog\YoutubeStudio\Model\Writing\Sentences;
 use GhostFrog\YoutubeStudio\Model\Writing\ShotList;
 use GhostFrog\YoutubeStudio\Model\Writing\StoryPrompt;
 use GhostFrog\YoutubeStudio\Model\Writing\StoryShots;
@@ -115,5 +116,12 @@ class StoryTest extends TestCase
         $piece = ['line' => 0, 'who' => 'Keith', 'text' => implode(' ', array_fill(0, 150, 'word'))];
         self::assertSame(5, StoryPrompt::sceneCount([$piece]));
         self::assertArrayNotHasKey('same_as', StoryPrompt::shotSchema()['properties']['shots']['items']['properties']);
+    }
+
+    public function testAScriptWrittenInTheEditorIsSpokenTheSame(): void
+    {
+        $html = '<p><strong>Keith:</strong> I waited there all night, and in the end nobody came. Not one.</p>' . "\n" . '<p>Maya: I <em>came</em>.</p><p>It was 3:15 in&nbsp;the morning.</p>';
+        self::assertSame(Lines::parse(self::SCRIPT), Lines::parse($html));
+        self::assertSame(['One.', 'Two & three.'], Sentences::split('<p>One.<br />Two &amp; three.</p>'));
     }
 }

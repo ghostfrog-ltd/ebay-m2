@@ -21,7 +21,7 @@ final class Lines
     public static function parse(string $script): array
     {
         $lines = [];
-        foreach (preg_split('/\R+/u', trim($script), -1, PREG_SPLIT_NO_EMPTY) as $line) {
+        foreach (preg_split('/\R+/u', Plain::text($script), -1, PREG_SPLIT_NO_EMPTY) as $line) {
             $named = preg_match('/^\s*(\p{L}[\p{L}\d \'’.-]{0,39}?)\s*:\s+(\S.*)$/u', $line, $match) === 1;
             $says = trim($named ? $match[2] : $line);
             if ($says !== '') {

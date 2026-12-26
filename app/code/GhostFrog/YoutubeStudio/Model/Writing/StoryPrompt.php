@@ -119,7 +119,7 @@ TXT;
             'Voices: ' . implode('; ', array_map(static fn(string $key, string $name): string => "$key ($name)", array_keys(Lines::VOICES), Lines::VOICES)),
         ];
         if (trim((string)$episode['feedback']) !== '' && trim((string)$episode['script']) !== '') {
-            $lines[] = "\nThe cast now:\n" . self::people($episode['cast_list']) . "\n\nThe previous draft:\n" . $episode['script'];
+            $lines[] = "\nThe cast now:\n" . self::people($episode['cast_list']) . "\n\nThe previous draft:\n" . Plain::text($episode['script']);
             $lines[] = "\nThe maker wants this changed. Change what that needs and leave every other line word for word, unless they ask for a new script:\n" . $episode['feedback'];
         }
         return implode("\n", $lines);

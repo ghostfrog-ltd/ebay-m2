@@ -69,7 +69,7 @@ TXT;
                     . (int)round($words * 1.1) . '.',
         ];
         if (trim((string)$episode['feedback']) !== '' && trim((string)$episode['script']) !== '') {
-            $lines[] = "\nThis is the previous draft:\n" . $episode['script'];
+            $lines[] = "\nThis is the previous draft:\n" . Plain::text($episode['script']);
             $lines[] = "\nRewrite it to fix this, keeping what works:\n" . $episode['feedback'];
         }
         return implode("\n", $lines);

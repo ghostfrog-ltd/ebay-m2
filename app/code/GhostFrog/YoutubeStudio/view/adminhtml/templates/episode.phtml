@@ -1,6 +1,7 @@
 <?php
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
+use GhostFrog\YoutubeStudio\Model\Writing\Plain;
 
 /** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodePage $block */
 /** @var \Magento\Framework\Escaper $escaper */
@@ -67,7 +68,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php if ($status === Workflow::TOPIC): ?>
             <div class="gfy-form">
                 <label><?= $e(__('Working title')) ?><input type="text" name="working_title" class="admin__control-text" required maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
-                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic']) ?></div>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('topic', (string)$episode['topic'], 'gfs_topic') ?></div>
                 <label><?= $e(__('What you want from it')) ?><textarea name="angle" class="admin__control-textarea" rows="7"><?= $e($episode['angle']) ?></textarea></label>
                 <label><?= $e(__('Area')) ?><select name="niche_id" class="admin__control-select"><option value=""></option>
                     <?php foreach ($block->niches() as $niche): ?><option value="<?= (int)$niche['niche_id'] ?>"<?= (int)$episode['niche_id'] === $niche['niche_id'] ? ' selected' : '' ?>><?= $e($niche['name']) ?></option><?php endforeach; ?></select></label>
@@ -80,7 +81,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         <?php else: ?>
             <div class="gfy-form">
                 <?php if ($status !== Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="about[working_title]" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
-                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic']) ?></div>
+                <div class="gfs-editor"><label for="gfs_topic"><?= $e(__('What it is about')) ?></label><?= /* @noEscape */ $block->editor('about[topic]', (string)$episode['topic'], 'gfs_topic') ?></div>
                 <label><?= $e(__('What you want from it')) ?><textarea name="about[angle]" class="admin__control-textarea" rows="5"><?= $e($episode['angle']) ?></textarea></label>
                 <label><?= $e(__('Style, in your own words')) ?><textarea name="about[style_words]" class="admin__control-textarea" rows="3" placeholder="<?= $a(__('Leave empty to use the %1 style', $block->style()['name'])) ?>"><?= $e($episode['style_words']) ?></textarea></label>
                 <p class="gfy-help"><?= $e(__('Changing this does not change a script that is already written. To use it, go to the Script tab and have a new one written.')) ?></p>
@@ -90,14 +91,15 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
         </div>
 
         <div <?= $panel('Script') ?>>
-        <?php if ($status === Workflow::SCRIPT): ?>
+        <?php $scripting = in_array($status, Workflow::SCRIPTING, true) && $open['Script']; $planned = $shots !== []; ?>
+        <?php if ($scripting): ?>
             <div class="gfy-form gfs-wide">
-                <label><?= $e(__('Title')) ?><input type="text" name="working_title" list="gfs-titles" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label>
+                <?php if ($status === Workflow::SCRIPT): ?><label><?= $e(__('Title')) ?><input type="text" name="working_title" list="gfs-titles" class="admin__control-text" maxlength="255" value="<?= $a($episode['working_title']) ?>"/></label><?php endif; ?>
                 <datalist id="gfs-titles"><?php foreach ($notes['titles'] ?? [] as $title): ?><option value="<?= $a($title) ?>"></option><?php endforeach; ?></datalist>
                 <?php if (!empty($notes['titles'])): ?><p class="gfy-help"><?= $e(__('Claude\'s titles:')) ?> <?= $e(implode(' / ', $notes['titles'])) ?></p><?php endif; ?>
-                <label><?= $e($block->isStory() ? __('Script: who says what, a line each, like "Keith: Hello." (%1 words, aiming for about %2)', $block->words(), $block->targetWords())
-                    : __('Script: exactly what the narrator says (%1 words, aiming for about %2)', $block->words(), $block->targetWords())) ?>
-                    <textarea name="script" class="admin__control-textarea" rows="<?= $episode['format'] === Workflow::SHORT ? 14 : 32 ?>"><?= $e($episode['script']) ?></textarea></label>
+                <div class="gfs-editor"><label for="gfs_script"><?= $e($block->isStory() ? __('Script: who says what, a line each, like "Keith: Hello." (%1 words, aiming for about %2)', $block->words(), $block->targetWords())
+                    : __('Script: exactly what the narrator says (%1 words, aiming for about %2)', $block->words(), $block->targetWords())) ?></label>
+                    <?= /* @noEscape */ $block->editor('script', (string)$episode['script'], 'gfs_script', $episode['format'] === Workflow::SHORT ? 20 : 34) ?></div>
             </div>
             <?php if ($block->isStory()): ?>
                 <h2><?= $e(__('Characters')) ?></h2>
@@ -112,9 +114,7 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             <?php endif; ?>
             <?php if (!empty($notes['notes'])): ?><div class="message message-notice"><?= nl2br($e($notes['notes'])) ?></div><?php endif; ?>
         <?php elseif ((string)$episode['script'] !== ''): ?>
-            <div class="gfs-script"><p><?= nl2br($e($episode['script'])) ?></p></div>
-            <?php if ($block->can('back_to_script')): ?><div class="gfs-buttons"><?= $block->button('back_to_script', (string)__('Change the script'), 'action-secondary',
-                (string)__('Approving it again plans new shots, and their pictures start again. Carry on?')) ?></div><?php endif; ?>
+            <div class="gfs-script"><p><?= nl2br($e(Plain::text($episode['script']))) ?></p></div>
         <?php endif; ?>
 
         <?php if ($episode['sources'] !== []): ?>
@@ -129,12 +129,14 @@ $panel = static fn(string $name): string => 'data-panel="' . $name . '" role="ta
             <?php if ($status !== Workflow::SCRIPT): ?></details><?php endif; ?>
         <?php endif; ?>
 
-        <?php if ($status === Workflow::SCRIPT): ?>
+        <?php if ($scripting): ?>
+            <?php if ($planned): ?><p class="gfy-help"><?= $e(__('Saving leaves the scenes as they are. To have them follow the new words, break it into scenes again.')) ?></p><?php endif; ?>
             <div class="gfs-buttons">
-                <?= $block->button('approve_script', (string)__('Approve the script'), 'action-primary') ?>
-                <?= $block->button('save', (string)__('Save')) ?>
+                <?= $block->button('save', (string)__('Save'), $planned ? 'action-primary' : 'action-secondary') ?>
+                <?= $block->button('approve_script', (string)($planned ? __('Break it into scenes again') : __('Approve it and break it into scenes')), $planned ? 'action-secondary' : 'action-primary',
+                    $planned ? (string)__('This replaces every scene and its picture. Carry on?') : '') ?>
             </div>
-            <div class="gfy-form gfs-redo"><label><?= $e(__('Or tell Claude what to change: "he would never say that", "make her funnier", "start again"')) ?><textarea name="feedback" class="admin__control-textarea" rows="2"></textarea></label>
+            <div class="gfy-form gfs-redo"><label><?= $e(__('Or tell Claude what to change: "he would never say that", "make her funnier"')) ?><textarea name="script_feedback" class="admin__control-textarea" rows="2"></textarea></label>
                 <?= $block->button('redo_script', (string)__('Change it')) ?>
                 <?php if ($block->isStory()): ?><?= $block->prompts(['writer_prompt', 'editor_prompt']) ?><?php endif; ?>
                 <?= $block->button('new_script', (string)__('Write a new one'), 'action-secondary', (string)__('This replaces the script. Carry on?')) ?></div>
@@ -296,6 +298,11 @@ $script = 'document.querySelectorAll(".gfs-form button[data-ask]").forEach(funct
 $script .= 'document.querySelectorAll("[data-copy]").forEach(function (button) { button.addEventListener("click", function () {'
     . 'navigator.clipboard.writeText(button.dataset.copy).then(function () { var was = button.textContent; button.textContent = "Copied";'
     . 'window.setTimeout(function () { button.textContent = was; }, 1500); }); }); });';
+// Magento's editor would run lines typed without it into one. Caught before the editor sees them, they become paragraphs.
+$script .= 'document.addEventListener("click", function (event) { var button = event.target.closest("[id^=togglegfs_]"); if (!button) { return; }'
+    . 'var box = document.getElementById(button.id.slice(6)); if (!box || box.style.display === "none" || /<\\/?[a-z][^>]*>/i.test(box.value) || !box.value.trim()) { return; }'
+    . 'var safe = document.createElement("div"); safe.textContent = box.value.trim();'
+    . 'box.value = safe.innerHTML.split(/\\n\\s*\\n/).map(function (part) { return "<p>" + part.replace(/\\n/g, "<br>") + "</p>"; }).join("\\n"); }, true);';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'
     . 'function openTab(name) { document.querySelectorAll("[data-panel]").forEach(function (panel) { panel.hidden = panel.dataset.panel !== name; });'
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); }'

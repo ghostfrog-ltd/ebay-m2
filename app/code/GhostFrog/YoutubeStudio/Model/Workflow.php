@@ -42,12 +42,15 @@ final class Workflow
     /** Steps done by Claude or the renderer. The rest wait for a person. */
     public const WORKING = [self::WRITING, self::PLANNING, self::DRAWING, self::RENDERING];
 
+    /** Steps where the script can be worked on. */
+    public const SCRIPTING = [self::SCRIPT, self::IMAGES, self::FINAL];
+
     /** What a person can do: action => [from steps, to step]. */
     private const ACTIONS = [
         'approve_topic' => [[self::TOPIC], self::WRITING],
-        'redo_script' => [[self::SCRIPT], self::WRITING],
-        'new_script' => [[self::SCRIPT], self::WRITING],
-        'approve_script' => [[self::SCRIPT], self::PLANNING],
+        'redo_script' => [self::SCRIPTING, self::WRITING],
+        'new_script' => [self::SCRIPTING, self::WRITING],
+        'approve_script' => [self::SCRIPTING, self::PLANNING],
         'redo_shots' => [[self::IMAGES], self::PLANNING],
         'redraw' => [[self::IMAGES], self::DRAWING],
         'animate' => [[self::IMAGES], self::DRAWING],

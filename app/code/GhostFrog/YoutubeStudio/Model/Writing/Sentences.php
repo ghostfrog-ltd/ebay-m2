@@ -13,7 +13,7 @@ final class Sentences
     public static function split(string $script): array
     {
         $sentences = [];
-        foreach (preg_split('/\R\s*\R|\R/u', trim($script), -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
+        foreach (preg_split('/\R\s*\R|\R/u', Plain::text($script), -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
             $open = '';
             // Up to closing punctuation with a space after it, so "3.5" stays whole.
             preg_match_all('/.+?[.!?…]+["”’)]*(?=\s|$)|.+$/us', trim($paragraph), $parts);
