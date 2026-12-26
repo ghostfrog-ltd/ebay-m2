@@ -129,7 +129,7 @@ happens: two to four short sentences, for the machine. Say who does what and whi
 
 picture: what the starting picture shows, for an artist who has the scene's picture as an example. The new angle first, then who is where, seen from which side, what they are in the middle of doing, where their hands are, and how many people there are. Say what must not be in it, such as people who are elsewhere. Leave it empty for the first clip of a scene when that can start on the scene's own picture, which is best.
 
-shows: the names of the people in it.
+shows: the names of the people whose face or whole body is in it, as their full description is added. Leave out somebody of whom only a hand or an arm is seen, and describe that hand in picture and happens instead, or all of them turns up.
 
 Give back only JSON, laid out like this:
 
