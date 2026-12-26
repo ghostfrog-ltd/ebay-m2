@@ -182,6 +182,11 @@ class EpisodePage extends Template
         return JobSpec::settings($this->episode);
     }
 
+    public function portrait(): string
+    {
+        return JobSpec::portrait($this->episode);
+    }
+
     public function movementForMidjourney(array $clip): string
     {
         return $this->spec->movementForMidjourney($clip, $this->episode);

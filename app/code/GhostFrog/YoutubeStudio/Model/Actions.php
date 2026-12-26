@@ -151,7 +151,7 @@ class Actions
             throw new InvalidArgumentException('This is for videos with people talking or one voice.');
         }
         $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice(), $episode['places']);
-        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + ($made['style'] === null ? [] : ['style_words' => $made['style']]);
+        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + array_filter(['style_words' => $made['style'], 'portrait' => $made['portrait']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -311,6 +311,10 @@ class Actions
         $change = array_filter(['cast_list' => $cast, 'places' => $places], static fn(array $list, string $field): bool => $list != $episode[$field], ARRAY_FILTER_USE_BOTH)
             + (isset($data['asset'][Assets::STYLE]) && $typed(Assets::STYLE) !== (string)$episode['style_words'] ? ['style_words' => mb_substr($typed(Assets::STYLE), 0, 1000) ?: null] : []);
         $usual = JobSpec::usualSettings((string)$episode['format']);
+        if (isset($data['portrait'])) {
+            $portrait = mb_substr(trim((string)$data['portrait']), 0, 1000);
+            $change['portrait'] = in_array($portrait, ['', JobSpec::PORTRAIT], true) ? null : $portrait;
+        }
         foreach (['picture' => 'picture_settings', 'clip' => 'clip_settings'] as $which => $field) {
             if (isset($data['settings'][$which])) {
                 $settings = mb_substr(trim((string)$data['settings'][$which]), 0, 255);

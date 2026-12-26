@@ -18,7 +18,7 @@ final class SceneJson
      * @param array $cast The people the episode has already.
      * @param string $voice The usual voice.
      * @param array $places The places it has already.
-     * @return array{shots: list<array>, cast: list<array>, places: list<array>, style: ?string}
+     * @return array{shots: list<array>, cast: list<array>, places: list<array>, style: ?string, portrait: ?string}
      */
     public static function read(string $pasted, string $script, array $cast, string $voice, array $places = []): array
     {
@@ -35,7 +35,7 @@ final class SceneJson
         $people = Lines::cast(self::people((array)($answer['people'] ?? []), $cast), $lines, $voice);
         return ['shots' => StoryShots::build($plans, $pieces, $people, $voice), 'cast' => $people,
             'places' => self::placesUsed(Assets::places($places, (array)($answer['places'] ?? []), array_map(static fn(array $plan): array => ['name' => $plan['place']], $plans)), $plans),
-            'style' => mb_substr(self::text($answer, 'style'), 0, 1000) ?: null];
+            'style' => mb_substr(self::text($answer, 'style'), 0, 1000) ?: null, 'portrait' => mb_substr(self::text($answer, 'portrait'), 0, 1000) ?: null];
     }
 
     /** Goes through the script word by word, giving each scene the words it says it has. @return array{0: list<array>, 1: list<array>} */

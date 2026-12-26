@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Test\Unit\Model;
 
+use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
+use GhostFrog\YoutubeStudio\Model\Styles;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\SceneJson;
+use Magento\Framework\FlagManager;
 use PHPUnit\Framework\TestCase;
 
 final class AssetsTest extends TestCase
@@ -54,5 +57,14 @@ final class AssetsTest extends TestCase
     {
         self::assertSame(['picture' => '--ar 9:16', 'clip' => '--bs 1'], JobSpec::settings(['format' => 'short']));
         self::assertSame(['picture' => '--ar 16:9', 'clip' => ''], JobSpec::settings(['format' => 'long', 'picture_settings' => null, 'clip_settings' => '']));
+    }
+
+    public function testHowCharactersAreShownStaysOutOfScenes(): void
+    {
+        $spec = new JobSpec($this->createMock(Config::class), new Styles($this->createMock(FlagManager::class)));
+        $episode = ['style_words' => 'Anime.', 'portrait' => 'in a dark room', 'format' => 'short', 'look' => '', 'cast_list' => [['name' => 'Sarah', 'look' => 'red hands']]];
+        self::assertSame('Anime. Red hands. In a dark room --ar 9:16', $spec->assetForMidjourney(['kind' => Assets::PERSON, 'look' => 'red hands'], $episode));
+        self::assertSame('Anime. Muddy. The whole place, with nobody in it --ar 9:16', $spec->assetForMidjourney(['kind' => Assets::PLACE, 'look' => 'muddy'], $episode));
+        self::assertStringNotContainsString('dark room', $spec->midjourney(['image_prompt' => 'A field', 'shows' => ['Sarah']], $episode));
     }
 }

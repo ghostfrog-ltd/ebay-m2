@@ -16,6 +16,7 @@ class JobSpec
 {
     public const IMAGES = 'images';
     public const RENDER = 'render';
+    public const PORTRAIT = 'Looking straight at the camera, showing off the oddest thing about them';
 
     public function __construct(private readonly Config $config, private readonly Styles $styles)
     {
@@ -138,13 +139,19 @@ class JobSpec
     public function assetForMidjourney(array $asset, array $episode): string
     {
         return self::forMidjourney([$this->style($episode), ucfirst(rtrim($asset['look'], '. ')),
-            $asset['kind'] === Assets::PLACE ? 'The whole place, with nobody in it' : 'Full body, looking straight at the camera, mouth closed'], self::settings($episode)['picture']);
+            $asset['kind'] === Assets::PLACE ? 'The whole place, with nobody in it' : ucfirst(rtrim(self::portrait($episode), '. '))], self::settings($episode)['picture']);
     }
 
     /** What happens in a clip, for animating its picture. The style is in the picture already. */
     public function movementForMidjourney(array $clip, array $episode): string
     {
         return self::forMidjourney([rtrim($clip['happens'], '. ')], self::settings($episode)['clip']);
+    }
+
+    /** How somebody is shown in a picture of their own: the pose, the light and what is behind. It never goes into a scene. */
+    public static function portrait(array $episode): string
+    {
+        return (string)($episode['portrait'] ?? '') ?: self::PORTRAIT;
     }
 
     /** What goes on the end of a prompt for Midjourney. @return array{picture: string, clip: string} */
