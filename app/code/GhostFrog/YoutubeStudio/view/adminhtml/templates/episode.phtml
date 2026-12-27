@@ -60,7 +60,10 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <?php if ($failed): ?><div class="gfs-buttons">
                 <?= $block->button('retry', (string)__('Try again'), 'action-primary') ?>
                 <?php if ($block->can('back_to_images')): ?><?= $block->button('back_to_images', (string)__('Back to the pictures')) ?><?php endif; ?>
-            </div><?php endif; ?>
+            </div><?php elseif ($block->can('back_to_images')): ?><div class="gfs-buttons">
+                <?= $block->button('back_to_images', (string)($block->isStory() ? __('Stop this and go back to the clips') : __('Stop this and go back to the pictures'))) ?>
+            </div>
+            <p class="gfy-help"><?= $e(__('Nothing already made or added is lost. You can add your own while it is stopped.')) ?></p><?php endif; ?>
         <?php endif; ?>
 <?php }; ?>
 <div class="gfy gfs" data-stage="<?= $a($working && !$failed ? $status : '') ?>">
