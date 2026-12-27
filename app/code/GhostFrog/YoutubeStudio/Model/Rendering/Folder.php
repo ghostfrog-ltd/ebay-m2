@@ -211,14 +211,14 @@ class Folder
         return $sheet === null || array_filter($files, fn(string $file): bool => !$this->has($file)) !== [] ? null : $sheet + ['files' => $files];
     }
 
-    /** @return array<string, string> Samples of voices, as voice-depth => URL. */
+    /** @return array<string, string> Samples of voices, as voice-depth => URL, and the echo to play them with. */
     public function tryouts(): array
     {
         $media = $this->media();
         $folder = self::ROOT . '/voices';
         $found = [];
         foreach ($media->isDirectory($folder) ? $media->read($folder) : [] as $path) {
-            if (preg_match('~/(b[fm]_[a-z]+-\d+)\.mp3$~', $path, $match) === 1) {
+            if (preg_match('~/(b[fm]_[a-z]+-\d+|echo)\.(?:mp3|wav)$~', $path, $match) === 1) {
                 $found[$match[1]] = $this->url($path);
             }
         }

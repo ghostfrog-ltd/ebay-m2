@@ -385,7 +385,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <?php endif; ?>
                     <div class="gfs-tracks">
                         <h2><?= $e(__('Voices')) ?></h2>
-                        <p class="gfy-help"><?= $e(__('Change a voice, how deep it is or its speed and you hear a sample.')) ?><?php if ($player !== null): ?> <?= $e(__('To put that in the video, press Speak it again. Volume and echo change while the video plays.')) ?><?php endif; ?></p>
+                        <p class="gfy-help"><?= $e(__('Change anything here and you hear a sample. While the video plays, you hear the volume and echo in that instead.')) ?><?php if ($player !== null): ?> <?= $e(__('A new voice, depth or speed is in the video once you press Speak it again.')) ?><?php endif; ?></p>
                         <?php foreach ($sound['people'] as $person): $name = '[cast][' . $person['key'] . ']'; $made = $player === null ? null : $person['made']; ?>
                         <section class="gfs-track" data-person="<?= $a($person['key']) ?>">
                             <h3><?= $e($person['name']) ?></h3>

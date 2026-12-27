@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import voice
+from . import mixer, voice
 
 # Lines::VOICES and Mixer::DEPTHS in Magento.
 VOICES = ("bm_george", "bm_fable", "bm_lewis", "bm_daniel", "bf_emma", "bf_isabella", "bf_alice", "bf_lily")
@@ -15,6 +15,11 @@ WORDS = "Nobody slept for three days. Then he laughed. What have you done?"
 def catch_up(root: Path, log=print, given_up: set | None = None) -> bool:
     """Makes the ones that are missing, until real work turns up. Returns whether it made any."""
     given_up = set() if given_up is None else given_up
+    room = root / "voices" / mixer.ECHO
+    if not room.is_file():
+        # For hearing the samples with an echo.
+        room.parent.mkdir(exist_ok=True)
+        mixer.save_echo(room)
     left = [(name, depth) for name in VOICES for depth in DEPTHS if not (root / f"voices/{name}-{depth}.mp3").is_file()]
     if not left or "voices" in given_up or not voice.available():
         return False

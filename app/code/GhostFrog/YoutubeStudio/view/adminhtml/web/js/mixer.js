@@ -6,7 +6,7 @@ define([], function () {
     'use strict';
 
     var DOWN = 0.25, UP = 0.6, NEAR = 1, LOUDER = 1.8, RECORDED = 24000,
-        sample = null, playing = null;
+        sample = null, playing = null, booth = null;
 
     function each(where, selector, run) { Array.prototype.forEach.call(where.querySelectorAll(selector), run); }
 
@@ -39,25 +39,50 @@ define([], function () {
 
     function clock(seconds) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0'); }
 
+    /** Where samples are played, at their volume and with their echo. */
+    function open(url) {
+        var context = new (window.AudioContext || window.webkitAudioContext)(), room = context.createConvolver(), quieter = context.createGain();
+
+        booth = {context: context, voice: context.createGain(), echo: context.createGain()};
+        booth.voice.connect(context.destination);
+        room.normalize = false;
+        quieter.gain.value = RECORDED / context.sampleRate;
+        booth.voice.connect(booth.echo).connect(room).connect(quieter).connect(context.destination);
+        if (url) {
+            fetch(url, {credentials: 'same-origin'}).then(function (answer) { return answer.arrayBuffer(); })
+                .then(function (data) { return context.decodeAudioData(data); }).then(function (made) { room.buffer = made; }).catch(function () {});
+        }
+    }
+
     function samples(desk) {
         var made = JSON.parse(desk.dataset.tryouts);
 
         each(desk, '[data-sample]', function (button) {
-            var track = button.closest('[data-person]'), speed = track.querySelector('[data-speed]');
+            var track = button.closest('[data-person]'), speed = track.querySelector('[data-speed]'),
+                volume = track.querySelector('[data-volume]'), echo = track.querySelector('[data-echo]');
+
+            function set() {
+                sample.playbackRate = Number(speed.value) / 100;
+                booth.voice.gain.value = Number(volume.value) / 100;
+                booth.echo.gain.value = Number(echo.value) / 100;
+            }
 
             function hear() {
                 var url = made[track.querySelector('[data-voice]').value + '-' + track.querySelector('[data-depth]').value], was = button.textContent;
 
                 if (sample) { sample.pause(); }
-                if (playing) { playing(); }
+                if (playing) { playing.stop(); }
                 if (!url) {
                     button.textContent = 'Not made yet';
                     button.title = 'The renderer makes the samples when it has nothing else to do. Leave it running for a few minutes, then refresh.';
                     window.setTimeout(function () { button.textContent = was; }, 2500);
                     return;
                 }
+                if (!booth) { open(made.echo); }
+                booth.context.resume();
                 sample = new Audio(url);
-                sample.playbackRate = Number(speed.value) / 100;
+                booth.context.createMediaElementSource(sample).connect(booth.voice);
+                set();
                 sample.dataset.of = track.dataset.person;
                 // Changed again before it got going, it is stopped for the next one.
                 sample.play().catch(function () {});
@@ -65,8 +90,12 @@ define([], function () {
 
             button.addEventListener('click', hear);
             [track.querySelector('[data-voice]'), track.querySelector('[data-depth]'), speed].forEach(function (field) { field.addEventListener('change', hear); });
-            speed.addEventListener('input', function () {
-                if (sample && !sample.paused && sample.dataset.of === track.dataset.person) { sample.playbackRate = Number(speed.value) / 100; }
+            // These are heard in the video while it plays.
+            [volume, echo].forEach(function (field) { field.addEventListener('change', function () { if (!playing || !playing.on()) { hear(); } }); });
+            [speed, volume, echo].forEach(function (field) {
+                field.addEventListener('input', function () {
+                    if (sample && !sample.paused && sample.dataset.of === track.dataset.person) { set(); }
+                });
             });
         });
     }
@@ -271,7 +300,7 @@ define([], function () {
             });
         });
         show();
-        playing = stop;
+        playing = {stop: stop, on: function () { return wanted; }};
     }
 
     document.addEventListener('click', function (event) {
@@ -279,7 +308,7 @@ define([], function () {
 
         if (!tab || tab.dataset.tab === 'Mixer') { return; }
         if (sample) { sample.pause(); }
-        if (playing) { playing(); }
+        if (playing) { playing.stop(); }
     });
 
     return function () {
@@ -287,7 +316,7 @@ define([], function () {
 
         if (!desk || desk.dataset.on) { return; }
         desk.dataset.on = '1';
-        if (playing) { playing(); playing = null; }
+        if (playing) { playing.stop(); playing = null; }
         each(desk, '.gfs-slide input', function (input) {
             input.addEventListener('input', function () { input.nextElementSibling.textContent = input.value + '%'; });
         });

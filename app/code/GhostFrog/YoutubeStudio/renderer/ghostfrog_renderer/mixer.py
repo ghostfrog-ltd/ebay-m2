@@ -75,8 +75,14 @@ def save(folder: Path, narration: np.ndarray, sheet: dict) -> None:
     """What the page needs to play it: everybody's lines on one recording, and where each one is."""
     _wav(folder / "voices.part.flac", narration)
     (folder / "voices.part.flac").replace(folder / VOICES)
-    _wav(folder / ECHO, echo())
+    save_echo(folder / ECHO)
     write(folder / SHEET, sheet)
+
+
+def save_echo(path: Path) -> None:
+    part = path.with_name("part-" + path.name)
+    _wav(part, echo())
+    part.replace(path)
 
 
 def _wav(path: Path, sound: np.ndarray) -> None:

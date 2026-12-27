@@ -129,8 +129,8 @@ def test_samples_wait_for_real_work(tmp_path, monkeypatch):
     (tmp_path / "jobs").mkdir()
     job = tmp_path / "jobs/5.json"
     job.write_text("{}")
-    assert tryouts.catch_up(tmp_path, lambda _: None) and not list(tmp_path.glob("voices/*.mp3"))
+    assert tryouts.catch_up(tmp_path, lambda _: None) and [path.name for path in tmp_path.glob("voices/*")] == ["echo.wav"]
     job.unlink()
     assert tryouts.catch_up(tmp_path, lambda _: None)
-    assert sorted(path.name for path in tmp_path.glob("voices/*")) == ["bm_george-100.mp3", "bm_george-76.mp3"]
+    assert sorted(path.name for path in tmp_path.glob("voices/*")) == ["bm_george-100.mp3", "bm_george-76.mp3", "echo.wav"]
     assert not tryouts.catch_up(tmp_path, lambda _: None)
