@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import mixer, movement, pictures, styles, tryouts, voice
+from . import asks, mixer, movement, pictures, styles, tryouts, voice
 from .files import write
 from .render import inside, render
 
@@ -179,7 +179,7 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     has_voice = voice.available()
     while True:
         write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice,
-                                         "movement": movement.ready(), "mixer": True})
+                                         "movement": movement.ready(), "mixer": True, "asks": True})
         if stop.wait(15):
             return
 
@@ -212,14 +212,15 @@ def watch(root: Path, log=print) -> None:
     given_up, looked = set(), 0.0
     try:
         while True:
-            if run_one(root, log):
+            # These take seconds, and somebody is waiting to hear them.
+            if asks.answer(root, log) or run_one(root, log):
                 continue
             # With nothing else to do, makes any sample the Styles page is still missing.
             if time.time() - looked > 15:
                 if tryouts.catch_up(root, log, given_up) or styles.catch_up(root, log, given_up):
                     continue
                 looked = time.time()
-            time.sleep(2)
+            time.sleep(.5)
     except KeyboardInterrupt:
         log("Stopped.")
     finally:

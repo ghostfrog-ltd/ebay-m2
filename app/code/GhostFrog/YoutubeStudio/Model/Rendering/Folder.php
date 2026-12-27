@@ -211,6 +211,33 @@ class Folder
         return $sheet === null || array_filter($files, fn(string $file): bool => !$this->has($file)) !== [] ? null : $sheet + ['files' => $files];
     }
 
+    /** Asks the renderer for somebody's lines in another voice. Only what was asked last for each person is wanted. */
+    public function ask(string $for, array $ask): void
+    {
+        $file = self::ROOT . "/asks/$for.json";
+        $media = $this->media();
+        if (($this->json($file)['name'] ?? '') !== $ask['name']) {
+            $media->writeFile($file . '.part', json_encode($ask, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            $media->renameFile($file . '.part', $file);
+        }
+    }
+
+    /** Those lines, once they are recorded. @return array{url?: string, lines?: array, says?: string}|null */
+    public function take(int $episodeId, string $name): ?array
+    {
+        $file = self::ROOT . "/episodes/$episodeId/render/said/$name";
+        $made = $this->json($file . '.json');
+        return $made === null ? null : (isset($made['error']) ? ['says' => 'The new voice could not be recorded: ' . $made['error']]
+            : ['url' => $this->url($file . '.flac'), 'lines' => $made['lines']]);
+    }
+
+    /** Whether the renderer is in the middle of a job. */
+    public function busy(): bool
+    {
+        $media = $this->media();
+        return $media->isDirectory(self::ROOT . '/jobs') && preg_grep('/\.running\.json$/', $media->read(self::ROOT . '/jobs')) !== [];
+    }
+
     /** @return array<string, string> Samples of voices, as voice-depth => URL, and the echo to play them with. */
     public function tryouts(): array
     {

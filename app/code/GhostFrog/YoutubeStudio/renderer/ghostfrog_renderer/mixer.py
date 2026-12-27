@@ -73,15 +73,21 @@ def duck(lines: list, drop: float) -> list:
 
 def save(folder: Path, narration: np.ndarray, sheet: dict) -> None:
     """What the page needs to play it: everybody's lines on one recording, and where each one is."""
-    _wav(folder / "voices.part.flac", narration)
-    (folder / "voices.part.flac").replace(folder / VOICES)
+    save_sound(folder / VOICES, narration)
     save_echo(folder / ECHO)
+    # Lines tried in other voices are part of it now, or not wanted.
+    for old in (folder / "said").glob("*"):
+        old.unlink()
     write(folder / SHEET, sheet)
 
 
 def save_echo(path: Path) -> None:
+    save_sound(path, echo())
+
+
+def save_sound(path: Path, sound: np.ndarray) -> None:
     part = path.with_name("part-" + path.name)
-    _wav(part, echo())
+    _wav(part, sound)
     part.replace(path)
 
 

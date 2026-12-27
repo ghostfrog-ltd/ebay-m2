@@ -364,7 +364,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                 return '<label class="gfs-slide"><span>' . $e($label) . '</span><input type="range" name="mix' . $a($name) . '" min="' . $limits[1] . '" max="' . $limits[2] . '" value="' . $value . '" ' . $more . '/><output>' . $value . '%</output></label>';
             }; ?>
             <?php if (!$mixing): ?>
-            <div class="gfs-mixer" data-tryouts="<?= $a($sound['tryouts']) ?>"<?php if ($player !== null): ?> data-player="<?= $a($player) ?>"<?php endif; ?>>
+            <div class="gfs-mixer" data-tryouts="<?= $a($sound['tryouts']) ?>"<?php if ($player !== null): ?> data-player="<?= $a($player) ?>" data-say="<?= $a($block->getUrl('*/*/say', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
                 <?php if ($sound['old']): ?><div class="message message-warning"><?= $e(__('The renderer has to be started again before it can do this. In its window press Ctrl+C, then run the same command again.')) ?></div><?php endif; ?>
                 <?php if ($final && $video !== null): ?><details class="gfs-writer"><summary><?= $e(__('Your finished video: watch it, download it or approve it')) ?></summary>
                     <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
@@ -385,7 +385,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <?php endif; ?>
                     <div class="gfs-tracks">
                         <h2><?= $e(__('Voices')) ?></h2>
-                        <p class="gfy-help"><?= $e(__('Change anything here and you hear a sample. While the video plays, you hear the volume and echo in that instead.')) ?><?php if ($player !== null): ?> <?= $e(__('A new voice, depth or speed is in the video once you press Speak it again.')) ?><?php endif; ?></p>
+                        <p class="gfy-help"><?= $e(__('Change anything here and you hear a sample. While the video plays, you hear the volume and echo in that instead.')) ?><?php if ($player !== null): ?> <?= $e(__('A new voice takes a few seconds to record before you hear it in the video.')) ?><?php endif; ?></p>
                         <?php foreach ($sound['people'] as $person): $name = '[cast][' . $person['key'] . ']'; $made = $player === null ? null : $person['made']; ?>
                         <section class="gfs-track" data-person="<?= $a($person['key']) ?>">
                             <h3><?= $e($person['name']) ?></h3>
@@ -421,7 +421,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                 </div>
                 <?php if ($final): ?>
                 <div class="gfs-buttons gfs-next">
-                    <div class="message message-warning" data-stale hidden><?= $e(__('You changed a voice, a depth or a speed. Press Speak it again to put it in the video. It takes a minute or two, and your clips stay as they are.')) ?></div>
+                    <div class="message message-warning" data-stale hidden><?= $e(__('You changed a voice, a depth or a speed. You can hear it here already. Once you are happy with them all, press Speak it again, so that the pictures and the words on screen fit. It takes a minute or two, and your clips stay as they are.')) ?></div>
                     <?php if ($player !== null): ?><?= $block->button('finish', (string)($video === null ? __('Finish the video') : __('Finish the video again')), 'action-primary') ?> <?= $block->button('rerender', (string)__('Speak it again')) ?>
                     <?php else: ?><?= $block->button('rerender', (string)__('Make the pictures and voices'), 'action-primary') ?><?php endif; ?>
                     <?= $block->button('save', (string)__('Save')) ?>

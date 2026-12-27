@@ -124,7 +124,8 @@ define([], function () {
             slider = desk.querySelector('[data-time]'), time = desk.querySelector('[data-clock]'), says = desk.querySelector('[data-says]'),
             tune = desk.querySelector('[data-tune]'), from = desk.querySelector('[data-from]'),
             context = null, ready = null, people = {}, lines = {}, going = [], began = null, wanted = false, held = false,
-            music = new Audio(), room, whole, musicVolume, ducked, faded, recording;
+            music = new Audio(), room, whole, musicVolume, ducked, faded, recording,
+            asked = {}, takes = {};
 
         function share(selector, where) { return Number((where || desk).querySelector(selector).value) / 100; }
 
@@ -172,6 +173,74 @@ define([], function () {
             return Promise.all([get(plan.voices), get(plan.echo)]).then(function (made) { recording = made[0]; room.buffer = made[1]; });
         }
 
+        /** How somebody is set to speak, or nothing when that is how they were recorded. */
+        function wants(person) {
+            var changed = false, how = {};
+
+            each(person, '[data-made]', function (field) {
+                changed = changed || field.value !== field.dataset.made;
+                how[field.matches('[data-voice]') ? 'voice' : field.matches('[data-depth]') ? 'depth' : 'speed'] = field.value;
+            });
+            return changed ? new URLSearchParams(how).toString() : '';
+        }
+
+        /** Has somebody's lines recorded as they are set now. Asked for once, however often it is wanted. */
+        function ask(person) {
+            var key = person.dataset.person, how = wants(person), name = key + '&' + how;
+
+            function look() {
+                var body = new URLSearchParams(how);
+
+                body.set('person', key);
+                body.set('form_key', window.FORM_KEY || '');
+                return fetch(desk.dataset.say, {method: 'POST', body: body, credentials: 'same-origin'}).then(function (answer) {
+                    if (!answer.ok) { throw new Error(answer.status); }
+                    return answer.json();
+                }).then(function (answer) {
+                    if (answer.wait && wants(person) === how) {
+                        if (wanted) { says.textContent = answer.says; }
+                        return new Promise(function (go) { window.setTimeout(go, 700); }).then(look);
+                    }
+                    // Without a recording it is asked for afresh next time.
+                    if (!answer.url) { delete asked[name]; }
+                    return answer;
+                });
+            }
+
+            if (!asked[name]) {
+                asked[name] = Promise.resolve().then(look).catch(function () {
+                    delete asked[name];
+                    return {says: 'The new voice could not be fetched, so you hear the old one. Refresh the page and try again.'};
+                });
+            }
+            return asked[name];
+        }
+
+        /** Everybody as they are set now, before the video plays. Returns what went wrong, if anything did. */
+        function voices() {
+            return Promise.all(Array.prototype.map.call(desk.querySelectorAll('[data-person]'), function (person) {
+                var key = person.dataset.person, how = wants(person);
+
+                if (takes[key] && takes[key].how === how) { return ''; }
+                delete takes[key];
+                if (!how) { return ''; }
+                return ask(person).then(function (answer) {
+                    if (!answer.url) { return answer.says || ''; }
+                    return get(answer.url).then(function (sound) {
+                        if (wants(person) === how) { takes[key] = {how: how, sound: sound, lines: answer.lines}; }
+                        return '';
+                    });
+                });
+            })).then(function (faults) { return faults.filter(Boolean)[0] || ''; });
+        }
+
+        /** A line as it is heard now: which recording, from where in it, and for how long. */
+        function heard(line) {
+            var take = takes[line.key], where = take && take.lines[line.id];
+
+            return where ? {sound: take.sound, from: where[0], lasts: where[1] - where[0]} : {sound: recording, from: line.start, lasts: line.end - line.start};
+        }
+
         /** Every volume as it is on the page now. */
         function set() {
             var now;
@@ -187,7 +256,7 @@ define([], function () {
             if (began) { drop(began.at + now - began.when, now); }
         }
 
-        function drop(at, now) { follow(ducked.gain, duck(plan.lines, 1 - share('[data-duck]')), at, now); }
+        function drop(at, now) { follow(ducked.gain, duck(plan.lines.map(function (line) { return {start: line.start, end: line.start + heard(line).lasts}; }), 1 - share('[data-duck]')), at, now); }
 
         function silence() {
             going.forEach(function (source) { source.stop(); });
@@ -203,13 +272,13 @@ define([], function () {
             silence();
             began = {at: at, when: now};
             plan.lines.forEach(function (line) {
-                var source, start = Math.max(at, line.start);
+                var source, said = heard(line), into = Math.max(0, at - line.start);
 
-                if (line.end <= start) { return; }
+                if (said.lasts <= into) { return; }
                 source = context.createBufferSource();
-                source.buffer = recording;
+                source.buffer = said.sound;
                 source.connect(lines[line.id]);
-                source.start(now + start - at, start, line.end - start);
+                source.start(now + Math.max(0, line.start - at), said.from + into, said.lasts - into);
                 going.push(source);
             });
             drop(at, now);
@@ -249,9 +318,9 @@ define([], function () {
             }
             // Straight away, while it still counts as your click.
             context.resume();
-            ready.then(function () {
-                says.textContent = '';
-                set();
+            ready.then(voices).then(function (fault) {
+                says.textContent = fault;
+                if (wanted) { set(); }
                 if (wanted) { return screen.play(); }
             }).catch(function () {
                 ready = null;
@@ -287,6 +356,10 @@ define([], function () {
         });
         screen.addEventListener('click', function () { (wanted ? stop : play)(); });
         button.addEventListener('click', function () { (wanted ? stop : play)(); });
+        // Begun as soon as it is changed, it is mostly there by the time you want to hear it.
+        each(desk, '[data-made]', function (field) {
+            field.addEventListener('change', function () { if (wants(field.closest('[data-person]'))) { ask(field.closest('[data-person]')); } });
+        });
         slider.addEventListener('input', function () { held = true; screen.currentTime = Number(slider.value); });
         slider.addEventListener('change', function () { held = false; });
         desk.addEventListener('input', set);
