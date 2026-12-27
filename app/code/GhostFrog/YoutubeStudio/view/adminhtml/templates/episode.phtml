@@ -508,6 +508,10 @@ $script .= 'var generate = document.getElementById("gfs_generate"), save = docum
     . 'save.addEventListener("click", function () { document.querySelector(".gfs-form button[value=save]").click(); });'
     . ' generate.addEventListener("click", function () { var film = !document.querySelector("[data-panel=\"3D Scene\"]").hidden, box = document.getElementById(film ? "gfs_film_json" : "gfs_scene_json"), group = box.closest("details");'
     . 'if (!box.value.trim()) { if (group) { group.open = true; } box.scrollIntoView({block: "center"}); box.focus(); return; } document.querySelector(film ? "[data-generate-film]" : "[data-generate]").click(); }); }';
+// A picture opens large when it is clicked. Another click, or Escape, closes it.
+$script .= 'document.addEventListener("click", function (event) { var picture = event.target.closest(".gfs-see img, .gfs-clips img"); if (!picture) { return; }'
+    . ' var large = document.createElement("dialog"), copy = document.createElement("img"); large.className = "gfs-large"; copy.src = picture.src; copy.alt = picture.alt; large.appendChild(copy);'
+    . ' large.addEventListener("click", function () { large.close(); }); large.addEventListener("close", function () { large.remove(); }); document.body.appendChild(large); large.showModal(); });';
 // Back to the same tab after a button.
 $script .= 'document.querySelector(".gfs-form").addEventListener("submit", function (event) { event.target.action = event.target.action.split("#")[0] + window.location.hash; });';
 $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListener("input", function () { typed = true; });'

@@ -152,3 +152,7 @@
 .gfs-said .gfs-slide { grid-column: 2; }
 .gfs-said.gfs-now { background: #fffbbb; }
 .gfs-next [data-stale] { margin: 0; width: 100%; }
+.gfs-see img, .gfs-clips img { cursor: zoom-in; }
+.gfs-large { background: none; border: 0; cursor: zoom-out; margin: auto; max-height: none; max-width: none; overflow: hidden; padding: 0; }
+.gfs-large::backdrop { background: rgba(0, 0, 0, .8); }
+.gfs-large img { display: block; height: 94vh; max-width: 94vw; object-fit: contain; width: auto; }
