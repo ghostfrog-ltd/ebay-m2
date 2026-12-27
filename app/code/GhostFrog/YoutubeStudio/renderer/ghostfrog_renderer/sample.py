@@ -49,5 +49,5 @@ def job(look: str, upright: bool) -> dict:
     ]
     return {"version": 1, "kind": "render", "episode_id": 0, "folder": "episodes/0", "format": "short" if upright else "long",
             "look": look, "title": "Sample", "channel": "GhostFrog", "voice": "bm_george", "speed": 1.0, "captions": True,
-            "music": None, "music_volume": .12,
+            "music": None, "music_volume": .12, "music_start": 0,
             "shots": [{**blank, "id": f"s{n + 1:02d}", **shot} for n, shot in enumerate(shots)]}

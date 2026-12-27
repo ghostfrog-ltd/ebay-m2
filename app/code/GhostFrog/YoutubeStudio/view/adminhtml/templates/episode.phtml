@@ -303,7 +303,9 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <?php if ($stills > 0 && $clips !== []): ?><div class="message message-notice"><?= $e(__('%1 scenes do not have all their clips yet, and would sit still in the video.', $stills)) ?></div><?php endif; ?>
             <?php if ($music = $block->music()): ?>
                 <div class="gfy-form"><label><?= $e(__('Music')) ?><select name="music" class="admin__control-select"><option value=""><?= $e(__('None')) ?></option>
-                    <?php foreach ($music as $file): ?><option value="<?= $a($file) ?>"<?= $episode['music'] === $file ? ' selected' : '' ?>><?= $e($file) ?></option><?php endforeach; ?></select></label></div>
+                    <?php foreach ($music as $file): ?><option value="<?= $a($file) ?>"<?= $episode['music'] === $file ? ' selected' : '' ?>><?= $e($file) ?></option><?php endforeach; ?></select></label>
+                    <label><?= $e(__('Start the music this many seconds into the track')) ?><input type="number" min="0" max="3600" step="1" name="music_start" class="admin__control-text" value="<?= (int)$episode['music_start'] ?>"/></label>
+                    <p class="gfy-help"><?= $e(__('For a track with a quiet opening, so that you hear it from the start of the video.')) ?></p></div>
             <?php endif; ?>
             <?php if ($block->isStory()): ?><?= $block->prompts(['footage_prompt']) ?><?php endif; ?>
             <div class="gfs-buttons<?= $clips === [] ? '' : ' gfs-next' ?>">

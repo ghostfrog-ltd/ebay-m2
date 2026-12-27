@@ -35,6 +35,7 @@
         <column xsi:type="text" name="feedback" nullable="true" comment="What to change on the next try"/>
         <column xsi:type="text" name="error" nullable="true" comment="Why the current step stopped"/>
         <column xsi:type="varchar" name="music" nullable="true" length="255" comment="Music file name"/>
+        <column xsi:type="int" name="music_start" unsigned="true" nullable="false" identity="false" default="0" comment="Seconds into the track where the music starts"/>
         <column xsi:type="varchar" name="output_path" nullable="true" length="255" comment="Finished video, under media"/>
         <column xsi:type="varchar" name="published_url" nullable="true" length="255" comment="Where it is on YouTube"/>
         <column xsi:type="datetime" name="published_at" nullable="true" on_update="false" comment="Published at"/>

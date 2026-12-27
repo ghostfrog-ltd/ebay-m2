@@ -69,7 +69,7 @@ class Actions
             'generate' => $this->scenes($this->episodes->get($id)),
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
-            'approve_images', 'draft' => ['music' => $this->music($data)],
+            'approve_images', 'draft' => ['music' => $this->music($data), 'music_start' => min(3600, max(0, (int)($data['music_start'] ?? 0)))],
             default => [],
         };
         if (in_array($action, ['approve_script', 'redo_shots'], true) && Workflow::spoken($episode['kind'])) {

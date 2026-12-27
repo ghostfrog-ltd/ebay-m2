@@ -172,6 +172,22 @@ def test_a_whole_video(root):
     assert not (root / "episodes/7/render/parts").exists()
 
 
+@pytest.mark.parametrize("start, note", [(0, 220), (6, 1760)])
+def test_music_can_start_part_way_into_the_track(root, start, note):
+    """A track that is a low note for six seconds and then a high one."""
+    (root / "music").mkdir()
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=220:d=6", "-f", "lavfi", "-i", "sine=1760:d=6",
+                    "-filter_complex", "concat=n=2:v=0:a=1", str(root / "music/two.wav")], check=True)
+    result = render({"folder": "episodes/7", "format": "short", "look": "sepia", "channel": "Test", "captions": False,
+                     "music": "music/two.wav", "music_volume": .8, "music_start": start, "shots": [
+                         {**BLANK, "id": "s01", "type": "title", "screen_text": "Hello", "narration": "Hello there."}]},
+                    root, narrator=voice.Silent())
+    sound = memoryview(subprocess.run(["ffmpeg", "-v", "error", "-i", str(root / result["video"]), "-ss", "0.2", "-t", "0.5",
+                                       "-f", "s16le", "-ac", "1", "-"], capture_output=True, check=True).stdout).cast("h")
+    # A note crosses zero twice in every wave.
+    assert abs(sum((a < 0) != (b < 0) for a, b in zip(sound, sound[1:])) - note) < note * .1
+
+
 LINE = {**BLANK, "type": "image", "seconds": 0, "voice": None}
 
 

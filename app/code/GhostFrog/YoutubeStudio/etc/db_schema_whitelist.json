@@ -16,6 +16,7 @@
             "feedback": true,
             "error": true,
             "music": true,
+            "music_start": true,
             "output_path": true,
             "published_url": true,
             "published_at": true,

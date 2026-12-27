@@ -113,6 +113,7 @@ class JobSpec
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
             'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),
             'music' => $episode['music'] === null ? null : 'music/' . $episode['music'], 'music_volume' => $this->config->musicVolume(),
+            'music_start' => (int)($episode['music_start'] ?? 0),
             'shots' => $shots,
         ];
     }

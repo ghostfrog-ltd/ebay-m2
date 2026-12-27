@@ -306,7 +306,8 @@ def _join(work: list, narration: np.ndarray, length: float, job: dict, root: Pat
         command += ["-stream_loop", "-1", "-i", str(inside(root, music))]
         # The music drops while the narrator speaks and fades at the end.
         mix = (f"[1:a]aresample=48000,aformat=channel_layouts=stereo,asplit[say][key];"
-               f"[2:a]aresample=48000,aformat=channel_layouts=stereo,volume={float(job.get('music_volume', .12)):.3f}[tune];"
+               f"[2:a]atrim=start={max(0.0, float(job.get('music_start') or 0)):.2f},asetpts=PTS-STARTPTS,"
+               f"aresample=48000,aformat=channel_layouts=stereo,volume={float(job.get('music_volume', .12)):.3f}[tune];"
                f"[tune][key]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=500[low];"
                f"[say][low]amix=inputs=2:duration=first:normalize=0,"
                f"afade=t=out:st={max(0, length - 1.5):.2f}:d=1.5,{LOUDNESS}[out]")
