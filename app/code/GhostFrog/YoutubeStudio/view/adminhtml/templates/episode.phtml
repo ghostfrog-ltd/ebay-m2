@@ -46,7 +46,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <?php endif; ?>
         <?php if ($working): ?>
             <?php if (!$failed): ?>
-                <div id="gfs_standing" data-again="<?= $job !== null && $job['status'] === 'running' ? 60 : 15 ?>">
+                <div id="gfs_standing" data-again="<?= $status === Workflow::RENDERING ? 4 : ($job !== null && $job['status'] === 'running' ? 60 : 15) ?>">
                 <?php if (in_array($status, [Workflow::WRITING, Workflow::PLANNING], true)): ?>
                     <?= $e(__(Workflow::label($status))) ?>. <?= $e(__('This takes a few minutes. This page keeps checking by itself.')) ?>
                 <?php elseif ($job !== null): $standing = $block->standing($job); ?>
@@ -363,7 +363,11 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             $slide = static function (string $name, string $label, int $value, array $limits, string $more = '') use ($e, $a): string {
                 return '<label class="gfs-slide"><span>' . $e($label) . '</span><input type="range" name="mix' . $a($name) . '" min="' . $limits[1] . '" max="' . $limits[2] . '" value="' . $value . '" ' . $more . '/><output>' . $value . '%</output></label>';
             }; ?>
-            <?php if (!$mixing): ?>
+            <?php if ($status === Workflow::RENDERING && !$mixing): ?>
+                <div class="message <?= $failed ? 'message-error' : 'message-notice' ?>"><strong><?= $e($failed ? __('The pictures and voices could not be made.') : __('The pictures and voices are being made. Your video comes back here by itself.')) ?></strong>
+                    <p><?= $e($failed ? __('The Video tab says what went wrong.') : __('It takes a minute or two while the renderer is running. Your clips and settings are safe. How far it is, is on the Video tab.')) ?></p>
+                    <button type="button" class="action-secondary" data-tab="Video"><?= $e(__('Go to the Video tab')) ?></button></div>
+            <?php elseif (!$mixing): ?>
             <div class="gfs-mixer" data-tryouts="<?= $a($sound['tryouts']) ?>"<?php if ($player !== null): ?> data-player="<?= $a($player) ?>" data-say="<?= $a($block->getUrl('*/*/say', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
                 <?php if ($sound['old']): ?><div class="message message-warning"><?= $e(__('The renderer has to be started again before it can do this. In its window press Ctrl+C, then run the same command again.')) ?></div><?php endif; ?>
                 <?php if ($final && $video !== null): ?><details class="gfs-writer"><summary><?= $e(__('Your finished video: watch it, download it or approve it')) ?></summary>
