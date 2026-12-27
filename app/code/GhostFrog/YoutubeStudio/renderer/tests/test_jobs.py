@@ -102,6 +102,7 @@ def test_a_model_is_not_left_drawing_when_its_work_is_cancelled(model):
 
 def test_stopping_the_renderer_stops_the_drawing_and_keeps_the_job(root, model, monkeypatch):
     monkeypatch.setattr(jobs.styles, "catch_up", lambda *_: False)
+    monkeypatch.setattr(jobs.tryouts, "catch_up", lambda *_: False)
     monkeypatch.setattr(jobs.shutil, "which", lambda _: "ffmpeg")
     before = signal.getsignal(signal.SIGTERM)
     queue(root, 8, {**IMAGES, "count": 1, "shots": [{"id": "s01", "prompt": "wait"}, {"id": "s02", "prompt": "wait"}]})

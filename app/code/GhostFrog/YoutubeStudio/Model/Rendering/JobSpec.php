@@ -16,6 +16,7 @@ class JobSpec
 {
     public const IMAGES = 'images';
     public const RENDER = 'render';
+    public const MIX = 'mix';
     public const POSE = 'Looking straight at the camera, showing off the oddest thing about them';
 
     public function __construct(private readonly Config $config, private readonly Styles $styles)
@@ -88,11 +89,14 @@ class JobSpec
     {
         $shots = [];
         $all = ClipList::all($episode, $pictures);
+        $said = Mixer::spoken($episode);
+        $names = array_combine(array_map(mb_strtolower(...), array_keys($said)), array_keys($said));
         foreach ($episode['shot_list'] as $shot) {
             $picked = ShotList::picked($shot, $pictures);
             $file = $picked === null ? null : self::file($picked);
             $clips = array_map(static fn(array $clip): array => ['file' => substr($clip['file'], strlen(Folder::ROOT) + 1)] + $clip, ClipList::finished($all, $shot['id']));
             $moving = $file !== null && str_ends_with($file, '.mp4');
+            $who = $names[mb_strtolower((string)($shot['who'] ?? ''))] ?? (string)($shot['who'] ?? '');
             $source = $shot['source'] === null ? null : ($episode['sources'][$shot['source']] ?? null);
             $shots[] = [
                 'id' => $shot['id'], 'type' => $shot['type'], 'narration' => $shot['narration'],
@@ -101,7 +105,9 @@ class JobSpec
                 'layout' => $shot['layout'], 'links' => $shot['links'], 'character' => $shot['character'],
                 'people' => $shot['people'] ?? [], 'setting' => $shot['setting'] ?? 'plain',
                 'image' => $moving ? null : $file, 'clips' => $clips ?: ($moving ? [['file' => $file, 'seconds' => 1]] : []),
-                'voice' => $shot['voice'] ?? null, 'take' => $shot['take'] ?? null, 'joined' => $shot['joined'] ?? false, 'seconds' => $shot['seconds'] ?? 0,
+                // Whoever speaks sounds as they are set now, not as they were when the scenes were made.
+                'voice' => ($shot['voice'] ?? null) === null ? null : ($said[$who]['voice'] ?? $shot['voice']), 'who' => $who,
+                'speed' => ($said[$who]['speed'] ?? 100) / 100, 'depth' => ($said[$who]['depth'] ?? 100) / 100, 'take' => $shot['take'] ?? null, 'joined' => $shot['joined'] ?? false, 'seconds' => $shot['seconds'] ?? 0,
                 'source' => $source === null ? null : ['title' => $source['title'], 'url' => $source['url']],
             ];
         }
@@ -111,12 +117,30 @@ class JobSpec
             'cuts' => Workflow::spoken($episode['kind']), 'end' => !Workflow::spoken($episode['kind']),
             // It fades out after its last line instead, and stays black for this many seconds.
             'black' => Workflow::spoken($episode['kind']) ? 2 : 0,
+            // Its picture and its voices are made apart, for the Mixer tab.
+            'mixer' => Workflow::spoken($episode['kind']), 'said_by' => (object)$said,
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
             'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),
             'music' => $episode['music'] === null ? null : 'music/' . $episode['music'], 'music_volume' => $this->config->musicVolume(),
             'music_start' => (int)($episode['music_start'] ?? 0),
             'shots' => $shots,
+        ];
+    }
+
+    /** The sound, for the picture and the voices there are. */
+    public function mix(array $episode): array
+    {
+        $set = Mixer::settings($episode['mixer'], $this->config->musicVolume());
+        $people = [];
+        foreach (Mixer::speakers($episode) as $person) {
+            $sound = Mixer::person($person);
+            $people[$person['name']] = ['volume' => $sound['volume'] / 100, 'echo' => $sound['echo'] / 100];
+        }
+        return $this->head($episode, self::MIX) + [
+            'music' => $episode['music'] === null ? null : 'music/' . $episode['music'], 'music_volume' => $set['music_volume'] / 100,
+            'music_start' => (int)$episode['music_start'], 'duck' => $set['duck'] / 100, 'people' => (object)$people,
+            'lines' => (object)array_map(static fn(int $volume): float => $volume / 100, $set['lines']),
         ];
     }
 

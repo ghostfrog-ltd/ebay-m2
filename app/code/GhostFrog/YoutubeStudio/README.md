@@ -120,6 +120,9 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
 - **Captions**: small and plain, a whole phrase at a time, in one of the styles in `captions.py`, chosen under Studio Configuration.
   No boxes, thick outlines or words lighting up: they make a video look cheap.
 - **Drawing**: Skia and OpenCV, in place of the plan's cairo, which has no ready-made Mac package.
+- **Mixer**: a story's picture (`render/picture.mp4`) and voices (`render/voices.flac`, with `sheet.json` saying who speaks when) are
+  made apart. The Mixer tab plays them with the settings on the page; Finish the video sends a `mix` job, which takes seconds.
+  `web/js/mixer.js` and `renderer/ghostfrog_renderer/mixer.py` do the same sums: change both. A new voice, speed or depth is spoken again.
 - **Music**: put files in `pub/media/ghostfrog_youtube/music` and choose one with the pictures. It drops while the narrator
   speaks.
 

@@ -18,7 +18,7 @@ class Episodes
     /** Where a shot's picture came from. */
     public const DRAWN = 'image';
     public const UPLOAD = 'upload';
-    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list', 'clip_list', 'places'];
+    private const JSON = ['script_notes', 'sources', 'shot_list', 'cast_list', 'clip_list', 'places', 'mixer'];
 
     public function __construct(
         private readonly ResourceConnection $resource,

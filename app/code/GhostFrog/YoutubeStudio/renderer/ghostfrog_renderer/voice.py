@@ -12,10 +12,10 @@ class Silent:
     """Stands in for the narrator: no sound, with words timed about as fast as someone reads."""
     name = "silent"
 
-    def speak(self, text: str, voice: str | None = None) -> tuple:
+    def speak(self, text: str, voice: str | None = None, speed: float = 1.0) -> tuple:
         words, time = [], 0.0
         for word in text.split():
-            length = .13 + .055 * len(word)
+            length = (.13 + .055 * len(word)) / speed
             words.append((word, time, time + length))
             time += length + (.28 if word[-1] in ".!?" else .12 if word[-1] in ",;:" else .03)
         return np.zeros(int(time * RATE), np.float32), words
@@ -32,9 +32,9 @@ class Kokoro:
             self.pipeline = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M")
         self.name, self.speed = voice, speed
 
-    def speak(self, text: str, voice: str | None = None) -> tuple:
+    def speak(self, text: str, voice: str | None = None, speed: float = 1.0) -> tuple:
         sound, tokens, offset = [], [], 0.0
-        for part in self.pipeline(text, voice=known(voice or self.name), speed=self.speed):
+        for part in self.pipeline(text, voice=known(voice or self.name), speed=self.speed * speed):
             audio = part.audio.numpy().astype(np.float32)
             tokens += [(t.text, t.whitespace, None if t.start_ts is None else t.start_ts + offset,
                         None if t.end_ts is None else t.end_ts + offset) for t in part.tokens or []]
@@ -42,6 +42,30 @@ class Kokoro:
             offset += len(audio) / RATE
         audio = np.concatenate(sound) if sound else np.zeros(0, np.float32)
         return trim(audio, words_from(tokens, text, len(audio) / RATE))
+
+
+def say(narrator, text: str, voice: str | None, speed: float = 1.0, depth: float = 1.0) -> tuple:
+    """Speaks quicker or slower, and higher or deeper. Below 1 is deeper: a bigger body, at the same pace."""
+    speed, depth = min(1.6, max(.5, speed)), min(1.4, max(.6, depth))
+    if speed == depth == 1:
+        return narrator.speak(text, voice)
+    # Spoken quicker and played back slower by as much, only the pitch is left changed.
+    audio, words = narrator.speak(text, voice, speed / depth)
+    return stretch(audio, depth), [(word, start / depth, end / depth) for word, start, end in words]
+
+
+def stretch(audio: np.ndarray, rate: float) -> np.ndarray:
+    size = round(len(audio) / rate)
+    if rate == 1 or not size:
+        return audio
+    # Silence at the end, or its first moment would run into its last.
+    padded = np.concatenate([audio, np.zeros(RATE // 5, np.float32)])
+    longer = round(len(padded) / rate)
+    waves = np.fft.rfft(padded)
+    kept = np.zeros(longer // 2 + 1, waves.dtype)
+    both = min(len(kept), len(waves))
+    kept[:both] = waves[:both]
+    return (np.fft.irfft(kept, longer) * longer / len(padded))[:size].astype(np.float32)
 
 
 def trim(audio: np.ndarray, words: list) -> tuple:

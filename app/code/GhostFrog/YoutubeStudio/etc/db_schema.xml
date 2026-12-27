@@ -36,6 +36,7 @@
         <column xsi:type="text" name="error" nullable="true" comment="Why the current step stopped"/>
         <column xsi:type="varchar" name="music" nullable="true" length="255" comment="Music file name"/>
         <column xsi:type="int" name="music_start" unsigned="true" nullable="false" identity="false" default="0" comment="Seconds into the track where the music starts"/>
+        <column xsi:type="text" name="mixer" nullable="true" comment="Volumes of the music and of single lines, JSON"/>
         <column xsi:type="varchar" name="output_path" nullable="true" length="255" comment="Finished video, under media"/>
         <column xsi:type="varchar" name="published_url" nullable="true" length="255" comment="Where it is on YouTube"/>
         <column xsi:type="datetime" name="published_at" nullable="true" on_update="false" comment="Published at"/>
@@ -70,7 +71,7 @@
     <table name="ghostfrog_yt_render_job" resource="default" engine="innodb" comment="Work for the renderer on the Mac">
         <column xsi:type="int" name="job_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
         <column xsi:type="int" name="episode_id" unsigned="true" nullable="false" comment="Episode"/>
-        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="images, starts, rough, full or render"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="images, starts, rough, full, render or mix"/>
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="queued" comment="queued, running, done, failed or cancelled"/>
         <column xsi:type="smallint" name="progress" unsigned="true" nullable="false" default="0" comment="Percent"/>
         <column xsi:type="text" name="log" nullable="true" comment="Last message"/>

@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import movement, pictures, styles, voice
+from . import mixer, movement, pictures, styles, tryouts, voice
 from .files import write
 from .render import inside, render
 
@@ -56,6 +56,8 @@ class Job:
             result = self.clips()
         elif spec["kind"] == "render":
             result = render(spec, self.root, progress=self.progress, check=self.check)
+        elif spec["kind"] == "mix":
+            result = mixer.mix(spec, self.root, inside, progress=self.progress)
         else:
             raise RuntimeError(f"Unknown kind of job: {spec['kind']}")
         self.check()
@@ -177,7 +179,7 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     has_voice = voice.available()
     while True:
         write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice,
-                                         "movement": movement.ready()})
+                                         "movement": movement.ready(), "mixer": True})
         if stop.wait(15):
             return
 
@@ -214,7 +216,7 @@ def watch(root: Path, log=print) -> None:
                 continue
             # With nothing else to do, makes any sample the Styles page is still missing.
             if time.time() - looked > 15:
-                if styles.catch_up(root, log, given_up):
+                if tryouts.catch_up(root, log, given_up) or styles.catch_up(root, log, given_up):
                     continue
                 looked = time.time()
             time.sleep(2)

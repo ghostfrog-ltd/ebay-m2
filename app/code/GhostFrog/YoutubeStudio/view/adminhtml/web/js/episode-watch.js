@@ -42,6 +42,7 @@ define([], function () {
             tab = page.querySelector('[data-tab][aria-selected=true]').dataset.tab;
             put(fresh, '.gfs-steps');
             put(fresh, '[data-panel=Video]');
+            put(fresh, '[data-panel=Mixer]');
             put(fresh, '#gfs_above');
             page.dataset.stage = fresh.dataset.stage;
             opened(tab);

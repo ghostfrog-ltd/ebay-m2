@@ -122,7 +122,7 @@ final class SceneJson
         foreach (array_filter($new, 'is_array') as $person) {
             $before = $known[mb_strtolower(self::text($person, 'name'))] ?? ['look' => '', 'voice' => ''];
             $people[] = ['name' => self::text($person, 'name'), 'look' => self::text($person, 'look') ?: $before['look'], 'voice' => self::text($person, 'voice') ?: $before['voice'],
-                'pose' => self::text($person, 'pose') ?: ($before['pose'] ?? '')];
+                'pose' => self::text($person, 'pose') ?: ($before['pose'] ?? '')] + $before;
         }
         return [...$people, ...$cast];
     }

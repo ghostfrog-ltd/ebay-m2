@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model\Writing;
 
+use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
+
 /**
  * A script with characters: one line of speech to a paragraph, "Name: what they say". Pictures may change in the middle of
  * a line while its voice carries on, so lines are cut into short pieces to plan against. Pure, for tests.
@@ -79,7 +81,7 @@ final class Lines
             $voice = (string)($person['voice'] ?? '');
             $clean[$key] = ['name' => $name, 'look' => mb_substr(trim((string)($person['look'] ?? '')), 0, 500),
                 'voice' => isset(self::VOICES[$voice]) ? $voice : ($key === mb_strtolower(self::NARRATOR) ? $narrator : ($free[0] ?? $narrator))]
-                + (trim((string)($person['pose'] ?? '')) === '' ? [] : ['pose' => mb_substr(trim((string)$person['pose']), 0, 500)]);
+                + Mixer::kept($person) + (trim((string)($person['pose'] ?? '')) === '' ? [] : ['pose' => mb_substr(trim((string)$person['pose']), 0, 500)]);
         }
         return array_values($clean);
     }

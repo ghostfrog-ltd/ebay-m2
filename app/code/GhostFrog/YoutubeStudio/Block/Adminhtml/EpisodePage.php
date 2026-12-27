@@ -9,6 +9,7 @@ use GhostFrog\YoutubeStudio\Model\Episodes;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 use GhostFrog\YoutubeStudio\Model\Rendering\Standing;
 use GhostFrog\YoutubeStudio\Model\Scene\Film;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
@@ -308,6 +309,41 @@ class EpisodePage extends Template
     {
         $path = $this->episode['output_path'] === null ? null : preg_replace('/\.mp4$/', '.srt', $this->episode['output_path']);
         return $this->folder->has($path) ? $this->folder->url($path) : null;
+    }
+
+    /**
+     * Everything on the Mixer tab.
+     *
+     * @return array{people: list<array>, music_volume: int, duck: int, lines: list<array>, player: ?string, old: bool, tryouts: string}
+     */
+    public function mixer(): array
+    {
+        $sheet = $this->folder->sheet((int)$this->episode['episode_id']);
+        $set = Mixer::settings($this->episode['mixer'], $this->config->musicVolume());
+        $made = (array)($sheet['people'] ?? []);
+        $people = array_map(static fn(array $person): array => ['key' => Assets::key(Assets::PERSON, $person['name']), 'name' => $person['name'], 'voice' => $person['voice'],
+            'made' => $made[$person['name']] ?? null] + Mixer::person($person), Mixer::speakers($this->episode));
+        $keys = array_column($people, 'key', 'name');
+        $lines = array_values(array_map(static fn(array $line): array => $line + ['key' => $keys[$line['who']] ?? '', 'volume' => $set['lines'][$line['id']] ?? Mixer::LINE[0]], (array)($sheet['lines'] ?? [])));
+        $renderer = $this->folder->renderer();
+        return ['people' => $people, 'music_volume' => $set['music_volume'], 'duck' => $set['duck'], 'lines' => $lines,
+            'old' => !Standing::off($renderer) && !($renderer['mixer'] ?? false),
+            'tryouts' => json_encode((object)$this->folder->tryouts(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            'player' => $sheet === null ? null : json_encode(['length' => $sheet['length'], 'fade' => $sheet['fade'],
+                'lines' => array_map(static fn(array $line): array => array_intersect_key($line, ['id' => 1, 'key' => 1, 'start' => 1, 'end' => 1]), $lines)]
+                + array_map(fn(string $file): string => $this->folder->url($file), $sheet['files']), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)];
+    }
+
+    /** @return array<string, string> Music file name => URL. */
+    public function tunes(): array
+    {
+        $names = $this->folder->music();
+        return array_combine($names, array_map(fn(string $name): string => $this->folder->url(Folder::ROOT . '/music/' . $name), $names));
+    }
+
+    public function isMixing(): bool
+    {
+        return $this->episode['status'] === Workflow::RENDERING && ($this->job()['kind'] ?? '') === JobSpec::MIX;
     }
 
     public function music(): array

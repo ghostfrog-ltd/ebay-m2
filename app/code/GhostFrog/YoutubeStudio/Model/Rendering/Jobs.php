@@ -65,11 +65,16 @@ class Jobs
             && ShotList::still($shot, $pictures) !== null && ClipList::finished($clips, $shot['id']) === []), 'id');
     }
 
-    /** Starts again what the Mac was doing for the pictures when it stopped. */
+    /** Starts again what the Mac was doing when it stopped. */
     public function again(int $episodeId): void
     {
         $kind = $this->latest($episodeId)['kind'] ?? '';
-        in_array($kind, ClipList::STAGES, true) ? $this->clips($episodeId, $kind) : $this->draw($episodeId);
+        match (true) {
+            $kind === JobSpec::MIX => $this->mix($episodeId),
+            $kind === JobSpec::RENDER => $this->render($episodeId),
+            in_array($kind, ClipList::STAGES, true) => $this->clips($episodeId, $kind),
+            default => $this->draw($episodeId),
+        };
     }
 
     public function render(int $episodeId): void
@@ -79,6 +84,12 @@ class Jobs
             throw new RuntimeException('There is no shot list yet.');
         }
         $this->start($episodeId, $this->spec->render($episode, $this->episodes->pictures($episodeId)));
+    }
+
+    /** Puts the sound to the picture there is. */
+    public function mix(int $episodeId): void
+    {
+        $this->start($episodeId, $this->spec->mix($this->episodes->get($episodeId)));
     }
 
     /** Shots that need a picture and have none picked. @return string[] */
@@ -147,8 +158,9 @@ class Jobs
     private function collect(array $job, array $result): void
     {
         $id = (int)$job['episode_id'];
-        if ($job['kind'] === JobSpec::RENDER) {
-            $video = $this->folder->accept($id, (string)($result['video'] ?? ''));
+        if (in_array($job['kind'], [JobSpec::RENDER, JobSpec::MIX], true)) {
+            // Without its sound yet, it is not a video to watch or approve.
+            $video = isset($result['picture']) ? null : $this->folder->accept($id, (string)($result['video'] ?? ''));
             if ($this->finish($job, self::DONE, (string)($result['summary'] ?? 'Done.'))) {
                 $this->episodes->move($id, Workflow::RENDERING, Workflow::FINAL, ['output_path' => $video]);
             }
@@ -206,7 +218,7 @@ class Jobs
             ['job_id = ?' => $job['job_id'], 'status IN (?)' => [self::QUEUED, self::RUNNING]]) > 0;
         if ($first && $status === self::FAILED) {
             $this->episodes->failed((int)$job['episode_id'],
-                $job['kind'] === JobSpec::RENDER ? Workflow::RENDERING : Workflow::DRAWING, $log);
+                in_array($job['kind'], [JobSpec::RENDER, JobSpec::MIX], true) ? Workflow::RENDERING : Workflow::DRAWING, $log);
         }
         return $first;
     }

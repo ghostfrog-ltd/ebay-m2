@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import skia
 
-from . import captions, draw, shots, splash, voice
+from . import captions, draw, mixer, shots, splash, voice
 from .style import FPS, LOOKS, frame
 
 # Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
@@ -51,21 +51,26 @@ def takes(shot_list: list) -> list:
     return groups
 
 
-def timeline(shot_list: list, narrator, format_: str, progress=lambda share, message: None) -> tuple:
-    """Speaks every shot. Returns the shots with their frames and words, and the whole narration."""
+def timeline(shot_list: list, narrator, format_: str, progress=lambda share, message: None, lines: list | None = None) -> tuple:
+    """Speaks every shot. Returns the shots with their frames and words, and the whole narration. `lines` is given who said what, and when."""
     lead, after, read = PACE[format_]
     placed, sound, start, done = [], [], 0, 0
     for group in takes(shot_list):
         progress(done / len(shot_list), f"Recording shot {done + 1} of {len(shot_list)}")
         done += len(group)
         text = " ".join(shot["narration"].strip() for shot in group).strip()
-        audio, words = narrator.speak(text, group[0].get("voice")) if text else (np.zeros(0, np.float32), [])
+        audio, words = voice.say(narrator, text, group[0].get("voice"), float(group[0].get("speed") or 1), float(group[0].get("depth") or 1)) \
+            if text else (np.zeros(0, np.float32), [])
         tail = after + (read if group[-1]["type"] in ("diagram", "bars", "gears", "source") else 0)
         length = max(group[0].get("seconds") or SHORTEST, len(audio) / voice.RATE + (lead + tail if words else 0))
         frames = max(len(group), round(length * FPS))
         samples = np.zeros(round(frames / FPS * voice.RATE), np.float32)
         at = round(lead * voice.RATE)
         samples[at:at + len(audio)] = audio[: max(0, len(samples) - at)]
+        if text and lines is not None:
+            begins = start / FPS + at / voice.RATE
+            lines.append({"id": group[0]["id"], "who": group[0].get("who") or "", "text": text, "start": begins,
+                          "end": begins + min(len(audio), len(samples) - at) / voice.RATE})
         sound.append(samples)
         # The picture changes in the gap before the next shot's first word.
         cut, first = 0, 0
@@ -261,18 +266,22 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
         progress(share * .15, message)
 
     ending = [shots.end_shot(size)] if job.get("end", True) else []
-    placed, narration = timeline([*with_splash(job["shots"], job.get("splash")), *ending], narrator, job["format"], speaking)
+    lines = []
+    placed, narration = timeline([*with_splash(job["shots"], job.get("splash")), *ending], narrator, job["format"], speaking, lines)
     black = round(float(job.get("black") or 0) * FPS)
     if black and placed:
         # After the last word, so that none of it is lost.
         extra = round(FADE * FPS) + black
         placed[-1] |= {"frames": placed[-1]["frames"] + extra, "black": black}
         narration = np.concatenate([narration, np.zeros(round(extra / FPS * voice.RATE), np.float32)])
+    if job.get("mixer"):
+        mixer.even(narration, lines)
     for item in placed:
         if item["shot"]["type"] == "splash":
             # With the speech, so that music makes way for it too.
             boom, at = splash.sound(voice.RATE), round(item["start"] / FPS * voice.RATE)
             narration[at:at + len(boom)] += boom[:len(narration) - at]
+            lines.append({"id": "splash", "who": "", "text": "", "start": item["start"] / FPS, "end": item["start"] / FPS + len(boom[:len(narration) - at]) / voice.RATE})
     work = tasks(job, placed, root, parts)
     total = sum(item["frames"] for item in work)
     done = 0
@@ -295,14 +304,31 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
     video = output / "video.mp4"
     words = [(text, item["start"] / FPS + s, item["start"] / FPS + e) for item in placed for text, s, e in item["words"]]
     (output / "video.srt").write_text(captions.srt(words), encoding="utf-8")
-    _join(work, narration, total / FPS, job, root, parts, video)
+    if job.get("mixer"):
+        # The sound is put to it on its own page.
+        _picture(work, parts, output / mixer.PICTURE)
+        mixer.save(output, narration, {"length": total / FPS, "fade": max(1.5, float(job.get("black") or 0)),
+                                       "lines": sorted(lines, key=lambda line: line["start"]), "people": job.get("said_by") or {}})
+        video = output / mixer.PICTURE
+    else:
+        _join(work, narration, total / FPS, job, root, parts, video)
     for part in parts.glob("*"):
         part.unlink()
     parts.rmdir()
-    return {"video": f"{job['folder']}/render/video.mp4", "captions": f"{job['folder']}/render/video.srt",
+    return {"picture" if job.get("mixer") else "video": f"{job['folder']}/render/{video.name}", "captions": f"{job['folder']}/render/video.srt",
             "seconds": round(total / FPS, 1),
             "summary": f"{total / FPS:.0f} seconds, {len(job['shots'])} shots, "
                        + ("no voice installed" if narrator.name == "silent" else f"voice {narrator.name}")}
+
+
+def _picture(work: list, parts: Path, picture: Path) -> None:
+    (parts / "list.txt").write_text("".join(f"file '{Path(task['path']).name}'\n" for task in work))
+    unfinished = picture.with_suffix(".part.mp4")
+    result = subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", str(parts / "list.txt"), "-c", "copy",
+                             "-movflags", "+faststart", str(unfinished)], capture_output=True)
+    if result.returncode != 0:
+        raise RuntimeError("ffmpeg could not join the video: " + result.stderr.decode(errors="replace")[-400:])
+    unfinished.replace(picture)
 
 
 def _join(work: list, narration: np.ndarray, length: float, job: dict, root: Path, parts: Path, video: Path) -> None:

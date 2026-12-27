@@ -198,7 +198,31 @@ class Folder
     public function url(string $path): string
     {
         $stat = $this->has($path) ? $this->media()->stat($path) : [];
-        return $this->url->getBaseUrl(['_type' => UrlInterface::URL_TYPE_MEDIA]) . $path . '?v=' . ($stat['mtime'] ?? 0);
+        // Music keeps the name it came with, spaces and all.
+        return $this->url->getBaseUrl(['_type' => UrlInterface::URL_TYPE_MEDIA]) . implode('/', array_map('rawurlencode', explode('/', $path))) . '?v=' . ($stat['mtime'] ?? 0);
+    }
+
+    /** The picture and the voices of a video, made apart for the mixer, or null when they are not there. */
+    public function sheet(int $episodeId): ?array
+    {
+        $folder = self::ROOT . "/episodes/$episodeId/render/";
+        $files = ['picture' => $folder . 'picture.mp4', 'voices' => $folder . 'voices.flac', 'echo' => $folder . 'echo.wav'];
+        $sheet = $this->json($folder . 'sheet.json');
+        return $sheet === null || array_filter($files, fn(string $file): bool => !$this->has($file)) !== [] ? null : $sheet + ['files' => $files];
+    }
+
+    /** @return array<string, string> Samples of voices, as voice-depth => URL. */
+    public function tryouts(): array
+    {
+        $media = $this->media();
+        $folder = self::ROOT . '/voices';
+        $found = [];
+        foreach ($media->isDirectory($folder) ? $media->read($folder) : [] as $path) {
+            if (preg_match('~/(b[fm]_[a-z]+-\d+)\.mp3$~', $path, $match) === 1) {
+                $found[$match[1]] = $this->url($path);
+            }
+        }
+        return $found;
     }
 
     /** @return string[] Music file names. */

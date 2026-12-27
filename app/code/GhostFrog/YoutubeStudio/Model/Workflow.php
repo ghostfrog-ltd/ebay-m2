@@ -61,6 +61,9 @@ final class Workflow
         'back_to_script' => [[self::PLANNING, self::DRAWING, self::IMAGES, self::FINAL], self::SCRIPT],
         'back_to_images' => [[self::DRAWING, self::RENDERING, self::FINAL, self::READY], self::IMAGES],
         'rerender' => [[self::FINAL], self::RENDERING],
+        // The sound, once the pictures and the voices are made.
+        'finish' => [[self::FINAL], self::RENDERING],
+        'back_to_mixer' => [[self::RENDERING], self::FINAL],
         'approve_final' => [[self::FINAL], self::READY],
         'publish' => [[self::READY], self::PUBLISHED],
         'review' => [[self::PUBLISHED, self::REVIEWED], self::REVIEWED],

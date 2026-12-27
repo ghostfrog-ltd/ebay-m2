@@ -7,6 +7,7 @@ namespace GhostFrog\YoutubeStudio\Model;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
+use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
@@ -69,7 +70,6 @@ class Actions
             'generate' => $this->scenes($this->episodes->get($id)),
             'publish' => ['published_url' => self::videoUrl((string)($data['published_url'] ?? '')),
                 'published_at' => gmdate('Y-m-d H:i:s')],
-            'approve_images', 'draft' => ['music' => $this->music($data), 'music_start' => min(3600, max(0, (int)($data['music_start'] ?? 0)))],
             default => [],
         };
         if (in_array($action, ['approve_script', 'redo_shots'], true) && Workflow::spoken($episode['kind'])) {
@@ -85,6 +85,18 @@ class Actions
                 throw new InvalidArgumentException('These shots have no picture yet: ' . implode(', ', $missing)
                     . '. Draw them or add your own.');
             }
+        }
+        if ($action === 'finish') {
+            $sheet = $this->folder->sheet($id) ?? throw new InvalidArgumentException('Make the pictures and voices first.');
+            if (!Mixer::current($this->episodes->get($id), $sheet)) {
+                throw new InvalidArgumentException('A voice, a speed or a depth has changed since the voices were made. Press Speak it again first.');
+            }
+        }
+        if ($action === 'back_to_mixer' && ($this->jobs->latest($id)['kind'] ?? '') !== JobSpec::MIX) {
+            throw new InvalidArgumentException('The pictures and voices are still being made.');
+        }
+        if ($action === 'approve_final' && $this->episodes->get($id)['output_path'] === null) {
+            throw new InvalidArgumentException('Finish the video on the Mixer tab first.');
         }
         $redraw = $action === 'redraw' ? self::chosen($data) : null;
         $stage = $action === 'redo_clips' ? $this->forgetTicked($id, $data) : $action;
@@ -115,6 +127,9 @@ class Actions
             case 'rerender':
                 $this->jobs->render($id);
                 break;
+            case 'finish':
+                $this->jobs->mix($id);
+                break;
             case 'review':
                 $this->review($id, $data);
                 break;
@@ -129,7 +144,7 @@ class Actions
             'redo_clips' => 'Sent to the renderer. Each one appears here as it is done.',
             'redraw' => 'New pictures are on the list for the renderer.', 'approve_images' => 'Pictures approved. The video is next for the renderer.',
             'draft' => 'A draft is next for the renderer, with a card wherever a picture is missing.',
-            'rerender' => 'The video is on the list to be made again.', 'approve_final' => 'Approved. It is ready to upload.',
+            'rerender' => 'The video is on the list to be made again.', 'finish' => 'The sound is being put together.', 'approve_final' => 'Approved. It is ready to upload.',
             'publish' => 'Marked as published.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
         ][$action] ?? 'Done.';
     }
@@ -151,7 +166,8 @@ class Actions
             throw new InvalidArgumentException('This is for videos with people talking or one voice.');
         }
         $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice(), $episode['places']);
-        return ['shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + array_filter(['style_words' => $made['style'], 'portrait' => $made['portrait']]);
+        // Volumes of single lines go by where they are, and they are somewhere else now.
+        return ['mixer' => array_diff_key($episode['mixer'], ['lines' => 1]), 'shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + array_filter(['style_words' => $made['style'], 'portrait' => $made['portrait']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -262,6 +278,7 @@ class Actions
         if (in_array($episode['status'], Workflow::SCRIPTING, true)) {
             $this->saveScript($episode, $data);
             $this->saveAssets($this->episodes->get($id), $data, $files);
+            $this->saveSound($this->episodes->get($id), $data);
         }
         switch ($episode['status']) {
             case Workflow::IMAGES:
@@ -370,10 +387,8 @@ class Actions
             throw new InvalidArgumentException('Nothing to try again.');
         }
         $this->episodes->change($id, ['error' => null]);
-        if ($episode['status'] === Workflow::DRAWING) {
+        if (in_array($episode['status'], [Workflow::DRAWING, Workflow::RENDERING], true)) {
             $this->jobs->again($id);
-        } elseif ($episode['status'] === Workflow::RENDERING) {
-            $this->jobs->render($id);
         }
         return 'Trying again.';
     }
@@ -385,6 +400,18 @@ class Actions
         $this->episodes->review($id, $number('views') === null ? null : max(0, (int)$number('views')),
             $number('average_viewed') === null ? null : min(500, max(0, $number('average_viewed'))),
             $enjoyed === null ? null : min(5, max(1, (int)$enjoyed)), trim((string)($data['notes'] ?? '')));
+    }
+
+    /** The music, how everybody sounds, and lines turned up or down. */
+    private function saveSound(array $episode, array $data): void
+    {
+        $change = isset($data['music']) ? ['music' => $this->music($data), 'music_start' => min(3600, max(0, (int)($data['music_start'] ?? 0)))] : [];
+        if (is_array($data['mix'] ?? null)) {
+            $change += ['mixer' => Mixer::settings($data['mix'] + $episode['mixer'], $this->config->musicVolume()), 'cast_list' => Mixer::cast($episode['cast_list'], (array)($data['mix']['cast'] ?? []))];
+        }
+        if ($change !== []) {
+            $this->episodes->change((int)$episode['episode_id'], $change);
+        }
     }
 
     private function music(array $data): ?string

@@ -17,6 +17,7 @@
             "error": true,
             "music": true,
             "music_start": true,
+            "mixer": true,
             "output_path": true,
             "published_url": true,
             "published_at": true,
