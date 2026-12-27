@@ -6,18 +6,23 @@ use GhostFrog\YoutubeStudio\Model\Workflow;
 /** @var \Magento\Framework\Escaper $escaper */
 $episodes = $block->episodes();
 $gate = $block->gate($episodes);
+$out = static fn(array $episode): bool => in_array($episode['status'], [Workflow::PUBLISHED, Workflow::REVIEWED], true);
+$lists = [[__('Published'), array_filter($episodes, $out), __('Nothing is published yet.')],
+    [__('Not published yet'), array_filter($episodes, static fn(array $episode): bool => !$out($episode)), __('Nothing is being worked on.')]];
 $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 ?>
 <div class="gfy">
     <?php if ($episodes === []): ?>
         <p class="gfy-lead"><?= $e(__('No episodes yet. Press "Make this episode" on one of the Ideas, or add your own below.')) ?></p>
-    <?php else: ?>
+    <?php else: foreach ($lists as [$heading, $listed, $none]): ?>
+        <h2><?= $e($heading) ?></h2>
+        <?php if ($listed === []): ?><p class="gfy-help"><?= $e($none) ?></p><?php continue; endif; ?>
         <table class="gfy-table">
             <thead><tr><th><?= $e(__('Episode')) ?></th><th><?= $e(__('Step')) ?></th><th><?= $e(__('Area')) ?></th>
                 <th class="gfy-num"><?= $e(__('Views')) ?></th><th class="gfy-num"><?= $e(__('Average viewed')) ?></th>
                 <th class="gfy-num"><?= $e(__('Enjoyed')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
             <tbody>
-            <?php foreach ($episodes as $episode): $failed = $episode['error'] !== null;
+            <?php foreach ($listed as $episode): $failed = $episode['error'] !== null;
                 $working = in_array($episode['status'], Workflow::WORKING, true); ?>
                 <tr>
                     <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/view', ['id' => $episode['episode_id']])) ?>"><strong><?= $e($episode['working_title']) ?></strong></a>
@@ -32,7 +37,7 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
             <?php endforeach; ?>
             </tbody>
         </table>
-    <?php endif; ?>
+    <?php endforeach; endif; ?>
 
     <h2><?= $e(__('Six-video gate')) ?></h2>
     <p class="gfy-lead">
