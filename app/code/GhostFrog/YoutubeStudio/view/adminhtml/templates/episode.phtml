@@ -385,6 +385,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <?php endif; ?>
                     <div class="gfs-tracks">
                         <h2><?= $e(__('Voices')) ?></h2>
+                        <p class="gfy-help"><?= $e(__('Change a voice, how deep it is or its speed and you hear a sample.')) ?><?php if ($player !== null): ?> <?= $e(__('To put that in the video, press Speak it again. Volume and echo change while the video plays.')) ?><?php endif; ?></p>
                         <?php foreach ($sound['people'] as $person): $name = '[cast][' . $person['key'] . ']'; $made = $player === null ? null : $person['made']; ?>
                         <section class="gfs-track" data-person="<?= $a($person['key']) ?>">
                             <h3><?= $e($person['name']) ?></h3>
@@ -419,8 +420,8 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     </div>
                 </div>
                 <?php if ($final): ?>
-                <div class="message message-notice" data-stale hidden><?= $e(__('You have changed a voice, a depth or a speed. They have to speak again before you can hear it in the video. It takes a minute or two, and your clips stay as they are.')) ?></div>
                 <div class="gfs-buttons gfs-next">
+                    <div class="message message-warning" data-stale hidden><?= $e(__('You changed a voice, a depth or a speed. Press Speak it again to put it in the video. It takes a minute or two, and your clips stay as they are.')) ?></div>
                     <?php if ($player !== null): ?><?= $block->button('finish', (string)($video === null ? __('Finish the video') : __('Finish the video again')), 'action-primary') ?> <?= $block->button('rerender', (string)__('Speak it again')) ?>
                     <?php else: ?><?= $block->button('rerender', (string)__('Make the pictures and voices'), 'action-primary') ?><?php endif; ?>
                     <?= $block->button('save', (string)__('Save')) ?>

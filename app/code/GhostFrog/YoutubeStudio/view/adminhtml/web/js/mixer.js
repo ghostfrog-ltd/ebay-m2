@@ -43,9 +43,9 @@ define([], function () {
         var made = JSON.parse(desk.dataset.tryouts);
 
         each(desk, '[data-sample]', function (button) {
-            var track = button.closest('[data-person]');
+            var track = button.closest('[data-person]'), speed = track.querySelector('[data-speed]');
 
-            button.addEventListener('click', function () {
+            function hear() {
                 var url = made[track.querySelector('[data-voice]').value + '-' + track.querySelector('[data-depth]').value], was = button.textContent;
 
                 if (sample) { sample.pause(); }
@@ -57,8 +57,16 @@ define([], function () {
                     return;
                 }
                 sample = new Audio(url);
-                sample.playbackRate = Number(track.querySelector('[data-speed]').value) / 100;
-                sample.play();
+                sample.playbackRate = Number(speed.value) / 100;
+                sample.dataset.of = track.dataset.person;
+                // Changed again before it got going, it is stopped for the next one.
+                sample.play().catch(function () {});
+            }
+
+            button.addEventListener('click', hear);
+            [track.querySelector('[data-voice]'), track.querySelector('[data-depth]'), speed].forEach(function (field) { field.addEventListener('change', hear); });
+            speed.addEventListener('input', function () {
+                if (sample && !sample.paused && sample.dataset.of === track.dataset.person) { sample.playbackRate = Number(speed.value) / 100; }
             });
         });
     }

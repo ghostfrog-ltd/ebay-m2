@@ -151,3 +151,4 @@
 .gfs-said p { margin: 0; }
 .gfs-said .gfs-slide { grid-column: 2; }
 .gfs-said.gfs-now { background: #fffbbb; }
+.gfs-next [data-stale] { margin: 0; width: 100%; }
