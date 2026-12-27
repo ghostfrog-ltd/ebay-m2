@@ -288,8 +288,27 @@ class Actions
                     $this->films->keep($id, (string)$data['film_json']);
                 }
                 break;
+            case Workflow::READY:
+                $this->saveUpload($episode, $data);
+                break;
         }
         return 'Saved.';
+    }
+
+    /** What goes on YouTube with the video. */
+    private function saveUpload(array $episode, array $data): void
+    {
+        if (!is_array($data['upload'] ?? null)) {
+            return;
+        }
+        $title = UploadPack::clean((string)($data['upload']['title'] ?? ''), UploadPack::TITLE_LIMIT);
+        $notes = UploadPack::typed($episode, $data['upload'], $this->config->descriptionFooter());
+        // The Topic tab has the same title in it. Whichever was changed is the one meant.
+        $change = ($title === '' || $title === UploadPack::clean((string)$episode['working_title'], UploadPack::TITLE_LIMIT) ? [] : ['working_title' => $title])
+            + ($notes == $episode['script_notes'] ? [] : ['script_notes' => $notes]);
+        if ($change !== []) {
+            $this->episodes->change((int)$episode['episode_id'], $change);
+        }
     }
 
     private function saveScript(array $episode, array $data): void

@@ -358,7 +358,7 @@ class EpisodePage extends Template
 
     public function tags(): string
     {
-        return UploadPack::tags($this->episode['script_notes']['tags'] ?? []);
+        return (string)($this->episode['script_notes']['upload']['tags'] ?? '') ?: UploadPack::tags($this->episode['script_notes']['tags'] ?? []);
     }
 
     public function review(): array

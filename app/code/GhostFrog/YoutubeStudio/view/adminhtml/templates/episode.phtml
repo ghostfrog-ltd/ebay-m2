@@ -440,10 +440,11 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
         <div <?= $panel('Upload') ?>>
         <?php if ($status === Workflow::READY): ?>
             <h2><?= $e(__('Upload it to YouTube')) ?></h2>
+            <?php if ($video !== null): ?><p><a href="<?= $escaper->escapeUrl($video) ?>" download><?= $e(__('Download the video')) ?></a></p><?php endif; ?>
             <div class="gfy-form gfs-wide">
-                <label><?= $e(__('Title')) ?><input type="text" readonly class="admin__control-text" value="<?= $a($episode['working_title']) ?>"/></label>
-                <label><?= $e(__('Description')) ?><textarea readonly class="admin__control-textarea" rows="12"><?= $e($block->description()) ?></textarea></label>
-                <label><?= $e(__('Tags')) ?><textarea readonly class="admin__control-textarea" rows="2"><?= $e($block->tags()) ?></textarea></label>
+                <label><?= $e(__('Title')) ?><input type="text" name="upload[title]" maxlength="100" class="admin__control-text" value="<?= $a($episode['working_title']) ?>"/></label>
+                <label><?= $e(__('Description')) ?><textarea name="upload[description]" maxlength="5000" class="admin__control-textarea" rows="12"><?= $e($block->description()) ?></textarea></label>
+                <label><?= $e(__('Tags')) ?><textarea name="upload[tags]" maxlength="500" class="admin__control-textarea" rows="2"><?= $e($block->tags()) ?></textarea></label>
                 <?php if (!empty($notes['thumbnail_text'])): ?><p><?= $e(__('Thumbnail words: %1', $notes['thumbnail_text'])) ?></p><?php endif; ?>
                 <p class="gfy-help"><?= $e($block->style()['real']
                     ? __('This style looks real, so say yes when YouTube asks about altered content.')
@@ -452,6 +453,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             </div>
             <div class="gfs-buttons">
                 <?= $block->button('publish', (string)__('It is published'), 'action-primary') ?>
+                <?= $block->button('save', (string)__('Save')) ?>
                 <?= $block->button('back_to_images', (string)__('Back to the pictures')) ?>
             </div>
         <?php endif; ?>

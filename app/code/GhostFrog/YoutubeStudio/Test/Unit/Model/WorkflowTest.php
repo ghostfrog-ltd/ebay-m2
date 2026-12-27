@@ -75,6 +75,12 @@ final class WorkflowTest extends TestCase
             UploadPack::description(['script_notes' => ['description' => 'What <it> is.'], 'sources' => [$source('A', 'https://a.test/1'),
                 $source('A again', 'https://a.test/1'), $source('', 'https://b.test'), $source('None', '')]], ' Footer '));
         self::assertSame('one, two', UploadPack::tags(['one', 'two', str_repeat('x', 500)]));
+        $episode = ['script_notes' => ['description' => 'Made.', 'tags' => ['one']], 'sources' => []];
+        $typed = ['script_notes' => UploadPack::typed($episode, ['description' => " Mine <3\r\nTwo ", 'tags' => 'one'], 'Foot')] + $episode;
+        self::assertSame("Mine 3\nTwo", UploadPack::description($typed, 'Foot'));
+        self::assertSame(['description'], array_keys($typed['script_notes']['upload']));
+        self::assertEquals($typed['script_notes'], UploadPack::typed($typed, [], 'Foot'));
+        self::assertEquals($episode['script_notes'], UploadPack::typed($typed, ['description' => '', 'tags' => ''], 'Foot'));
     }
 
     public function testOnlyFilesInTheEpisodesOwnFolderAreAccepted(): void
