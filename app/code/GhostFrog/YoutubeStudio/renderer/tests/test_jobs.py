@@ -248,6 +248,18 @@ def test_clips_fill_the_picture_and_last_as_long_as_the_shot(root):
     assert pixel[0] > 180 and pixel[1] < 60 and pixel[2] < 60
 
 
+def test_the_end_fades_to_black_after_the_last_word(root):
+    (root / "episodes/7/own").mkdir(parents=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=white:s=360x640:r=24:d=5", "-pix_fmt", "yuv420p",
+                    str(root / "episodes/7/own/s01.mp4")], check=True)
+    result = render({"folder": "episodes/7", "format": "short", "look": "realistic", "captions": False, "cuts": True, "end": False, "black": 2, "shots": [
+        {**LINE, "id": "s01", "narration": "", "seconds": 1.5, "clips": [{"file": "episodes/7/own/s01.mp4", "seconds": 1}]}]}, root, narrator=voice.Silent())
+    assert result["seconds"] == 1.5 + 1 + 2
+    grey = lambda at: subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", str(root / result["video"]), "-frames:v", "1", "-vf", "scale=1:1",
+                                      "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout[0]
+    assert grey(1.4) > 200 and 60 < grey(2) < 180 and grey(2.55) < 5 and grey(4.4) < 5
+
+
 def test_a_clip_that_is_not_one_says_so(root):
     (root / "bad.mp4").write_text("no")
     with pytest.raises(RuntimeError, match="could not be read"):

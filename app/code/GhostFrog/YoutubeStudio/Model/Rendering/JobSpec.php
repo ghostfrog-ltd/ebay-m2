@@ -109,6 +109,8 @@ class JobSpec
             'splash' => $this->config->splash(),
             // A story cuts hard from picture to picture and has no closing card.
             'cuts' => Workflow::spoken($episode['kind']), 'end' => !Workflow::spoken($episode['kind']),
+            // It fades out after its last line instead, and stays black for this many seconds.
+            'black' => Workflow::spoken($episode['kind']) ? 2 : 0,
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
             'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),

@@ -16,7 +16,9 @@ from .style import FPS, LOOKS, frame
 # Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
 # quicker, as people swipe away from a pause.
 PACE = {"long": (.12, .28, .5), "short": (.06, .14, .2)}
+FADE = 1.0                     # Seconds the last picture takes to go black, for a video that ends on black.
 SHORTEST = 1.4                 # No shot flashes by quicker than this.
+BLACK = bytes((0, 0, 0, 255))
 LOUDNESS = "loudnorm=I=-14:TP=-1.5:LRA=11"  # What YouTube plays at.
 
 
@@ -176,10 +178,14 @@ def draw_shot(task: dict) -> tuple:
     finish = draw.Finish(look, size.width, size.height)
     picture = draw.load_picture(task["picture"]) if task["picture"] else None
     scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
-    clip = Clips(task["clips"], size.width, size.height, task["frames"]) if task["clips"] else None
+    clip = Clips(task["clips"], size.width, size.height, task["frames"] - task["black"]) if task["clips"] else None
     encoder = _encoder(Path(task["path"]), size.width, size.height)
+    fade, seen = round(FADE * FPS), task["frames"] - task["black"]
     try:
         for index in range(task["frames"]):
+            if index >= seen:
+                encoder.stdin.write(BLACK * (size.width * size.height))
+                continue
             if task["shot"]["type"] == "splash":
                 encoder.stdin.write(splash.picture(size, task["shot"]["name"], task["shot"]["small"], index).tobytes())
                 continue
@@ -187,6 +193,8 @@ def draw_shot(task: dict) -> tuple:
             image = np.ascontiguousarray(finish.apply(image, index))
             if task["captions"] and task["words"]:
                 captions.overlay(skia.Surface(image).getCanvas(), size, task["words"], index / FPS, task["caption_style"])
+            if task["black"] and index >= seen - fade:
+                image[..., :3] = image[..., :3] * ((seen - 1 - index) / fade)
             encoder.stdin.write(image.tobytes())
     except BrokenPipeError:
         pass
@@ -219,7 +227,7 @@ def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
         result.append({"number": n, "look": job.get("look", "explainer"), "format": job["format"],
                        "captions": bool(job.get("captions")), "caption_style": job.get("caption_style", "yellow"),
                        "channel": job.get("channel", ""), "shot": {**item["shot"], "cuts": bool(job.get("cuts"))},
-                       "words": item["words"], "frames": item["frames"],
+                       "words": item["words"], "frames": item["frames"], "black": item.get("black", 0),
                        "picture": str(inside(root, picture)) if picture else None,
                        "clips": [{"path": str(inside(root, clip["file"])), "seconds": max(.1, float(clip["seconds"]))} for clip in clips],
                        "path": str(folder / f"shot-{n:03d}.mp4")})
@@ -254,6 +262,12 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
 
     ending = [shots.end_shot(size)] if job.get("end", True) else []
     placed, narration = timeline([*with_splash(job["shots"], job.get("splash")), *ending], narrator, job["format"], speaking)
+    black = round(float(job.get("black") or 0) * FPS)
+    if black and placed:
+        # After the last word, so that none of it is lost.
+        extra = round(FADE * FPS) + black
+        placed[-1] |= {"frames": placed[-1]["frames"] + extra, "black": black}
+        narration = np.concatenate([narration, np.zeros(round(extra / FPS * voice.RATE), np.float32)])
     for item in placed:
         if item["shot"]["type"] == "splash":
             # With the speech, so that music makes way for it too.
@@ -302,6 +316,7 @@ def _join(work: list, narration: np.ndarray, length: float, job: dict, root: Pat
     command = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", str(parts / "list.txt"), "-i", str(speech)]
     silent = not narration.size or float(np.abs(narration).max()) < 1e-4
     music = job.get("music")
+    out = max(1.5, float(job.get("black") or 0))
     if music:
         command += ["-stream_loop", "-1", "-i", str(inside(root, music))]
         # The music drops while the narrator speaks and fades at the end.
@@ -310,7 +325,7 @@ def _join(work: list, narration: np.ndarray, length: float, job: dict, root: Pat
                f"aresample=48000,aformat=channel_layouts=stereo,volume={float(job.get('music_volume', .12)):.3f}[tune];"
                f"[tune][key]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=500[low];"
                f"[say][low]amix=inputs=2:duration=first:normalize=0,"
-               f"afade=t=out:st={max(0, length - 1.5):.2f}:d=1.5,{LOUDNESS}[out]")
+               f"afade=t=out:st={max(0, length - out):.2f}:d={out:.2f},{LOUDNESS}[out]")
     else:
         # Evening out the loudness of pure silence only adds hiss.
         mix = "[1:a]aresample=48000,aformat=channel_layouts=stereo" + ("" if silent else "," + LOUDNESS) + "[out]"
