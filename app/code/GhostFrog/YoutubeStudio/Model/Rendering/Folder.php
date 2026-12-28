@@ -184,6 +184,12 @@ class Folder
         $this->media()->delete(self::ROOT . "/scenes/$sceneId");
     }
 
+    /** Everything made for an episode. */
+    public function deleteEpisode(int $episodeId): void
+    {
+        $this->media()->delete(self::ROOT . "/episodes/$episodeId");
+    }
+
     /** A file in the folder, or null when it is not there. */
     public function read(string $path): ?string
     {

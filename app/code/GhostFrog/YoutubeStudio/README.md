@@ -1,7 +1,8 @@
 # GhostFrog_YoutubeStudio: from idea to finished video
 
 **GhostFrog → YouTube → Episodes.** Each episode goes through these steps and stops at every one marked ✔ until a
-person presses the button. Nothing is uploaded by itself.
+person presses the button. Nothing is uploaded by itself. One that was never published can be deleted from the list, with
+its files and 3D scenes (`Removal`).
 
 title, topic and shape → you paste the script in → scenes from Claude's JSON ✔ → a picture of each person
 and place (Cast & Places, `Assets`), which every other picture is made from → a picture of each scene → short clips,

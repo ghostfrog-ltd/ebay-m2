@@ -109,6 +109,12 @@ class Episodes
         ] + ($shape && isset($data['format']) ? ['format' => self::shape($data)] : []));
     }
 
+    /** The database only, see Removal. */
+    public function delete(int $id): void
+    {
+        $this->resource->getConnection()->delete($this->table(), ['episode_id = ?' => $id]);
+    }
+
     public function failed(int $id, string $step, string $error): void
     {
         $this->update($id, ['error' => mb_substr($error, 0, 2000)], $step);

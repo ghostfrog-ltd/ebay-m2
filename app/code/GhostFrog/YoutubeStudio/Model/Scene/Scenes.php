@@ -57,6 +57,13 @@ class Scenes
             ->order(['s.updated_at DESC', 's.scene_id DESC']));
     }
 
+    /** @return int[] The scenes made for an episode. */
+    public function of(int $episodeId): array
+    {
+        $db = $this->resource->getConnection();
+        return array_map('intval', $db->fetchCol($db->select()->from($this->table(), ['scene_id'])->where('episode_id = ?', $episodeId)));
+    }
+
     public function change(int $id, array $data): void
     {
         $this->resource->getConnection()->update($this->table(), self::row($data) + ['updated_at' => gmdate('Y-m-d H:i:s')],

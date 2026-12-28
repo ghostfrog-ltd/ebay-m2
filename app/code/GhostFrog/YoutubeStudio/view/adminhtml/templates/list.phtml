@@ -1,9 +1,11 @@
 <?php
 use GhostFrog\YoutubeStudio\Model\Gate;
+use GhostFrog\YoutubeStudio\Model\Removal;
 use GhostFrog\YoutubeStudio\Model\Workflow;
 
 /** @var \GhostFrog\YoutubeStudio\Block\Adminhtml\EpisodeList $block */
 /** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
 $episodes = $block->episodes();
 $gate = $block->gate($episodes);
 $out = static fn(array $episode): bool => in_array($episode['status'], [Workflow::PUBLISHED, Workflow::REVIEWED], true);
@@ -14,13 +16,14 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
 <div class="gfy">
     <?php if ($episodes === []): ?>
         <p class="gfy-lead"><?= $e(__('No episodes yet. Press "Make this episode" on one of the Ideas, or add your own below.')) ?></p>
-    <?php else: foreach ($lists as [$heading, $listed, $none]): ?>
+    <?php else: foreach ($lists as [$heading, $listed, $none]):
+        $deletes = array_filter($listed, [Removal::class, 'allowed']) !== []; ?>
         <h2><?= $e($heading) ?></h2>
         <?php if ($listed === []): ?><p class="gfy-help"><?= $e($none) ?></p><?php continue; endif; ?>
         <table class="gfy-table">
             <thead><tr><th><?= $e(__('Episode')) ?></th><th><?= $e(__('Step')) ?></th><th><?= $e(__('Area')) ?></th>
                 <th class="gfy-num"><?= $e(__('Views')) ?></th><th class="gfy-num"><?= $e(__('Average viewed')) ?></th>
-                <th class="gfy-num"><?= $e(__('Enjoyed')) ?></th><th><?= $e(__('Last change')) ?></th></tr></thead>
+                <th class="gfy-num"><?= $e(__('Enjoyed')) ?></th><th><?= $e(__('Last change')) ?></th><?php if ($deletes): ?><th></th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($listed as $episode): $failed = $episode['error'] !== null;
                 $working = in_array($episode['status'], Workflow::WORKING, true); ?>
@@ -33,6 +36,13 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
                     <td class="gfy-num"><?= $e($episode['average_viewed'] === null ? '-' : (float)$episode['average_viewed'] . '%') ?></td>
                     <td class="gfy-num"><?= $e($episode['enjoyed'] === null ? '-' : $episode['enjoyed'] . '/5') ?></td>
                     <td><?= $e($block->formatDate($episode['updated_at'], \IntlDateFormatter::MEDIUM, true)) ?></td>
+                    <?php if ($deletes): ?><td class="gfy-num"><?php if (Removal::allowed($episode)): ?>
+                        <form method="post" class="gfs-delete" action="<?= $escaper->escapeUrl($block->getUrl('*/*/delete', ['id' => $episode['episode_id']])) ?>"
+                              data-ask="<?= $escaper->escapeHtmlAttr(__('Delete "%1" for good? Its script, pictures, clips and video go too. This cannot be undone.', $episode['working_title'])) ?>">
+                            <?= $block->getBlockHtml('formkey') ?>
+                            <button type="submit" class="action-secondary"><?= $e(__('Delete')) ?></button>
+                        </form>
+                    <?php endif; ?></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -63,3 +73,5 @@ $e = static fn($value): string => $escaper->escapeHtml((string)$value);
         <button type="submit" class="action-primary"><?= $e(__('Add episode')) ?></button>
     </form>
 </div>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], 'document.querySelectorAll(".gfs-delete").forEach(function (form) {'
+    . 'form.addEventListener("submit", function (event) { if (!window.confirm(form.dataset.ask)) { event.preventDefault(); } }); });', false) ?>
