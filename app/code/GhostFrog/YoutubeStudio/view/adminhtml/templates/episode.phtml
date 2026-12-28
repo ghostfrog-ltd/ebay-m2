@@ -1,5 +1,6 @@
 <?php
 use GhostFrog\YoutubeStudio\Model\Workflow;
+use GhostFrog\YoutubeStudio\Model\Rendering\Ending;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 use GhostFrog\YoutubeStudio\Model\Rendering\Transitions;
@@ -29,7 +30,7 @@ $assets = $block->isStory() ? $block->assets() : [];
 $faceless = Assets::missing($assets);
 // What there is to open, whatever step it is at.
 $open = ['Topic' => true, 'Script' => (string)$episode['script'] !== '' || $status === Workflow::SCRIPT, 'Cast' => $block->isStory() && (string)$episode['script'] !== '', 'Scenes' => $shots !== [] || $generate && (string)$episode['script'] !== '', '3D Scene' => $shots !== [] && $block->isStory(), 'Video' => $shots !== [],
-    ...($block->isStory() ? ['Mixer' => $shots !== []] : []),
+    ...($block->isStory() ? ['Mixer' => $shots !== [], 'Ending' => $shots !== []] : []),
     'Upload' => $status === Workflow::READY, 'Review' => in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)];
 $at = 'Topic';
 foreach (Workflow::STEPS as $name => $statuses) {
@@ -71,6 +72,12 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             </div>
             <p class="gfy-help"><?= $e(__('Nothing already made or added is lost. You can add your own while it is stopped.')) ?></p><?php endif; ?>
         <?php endif; ?>
+<?php };
+/* The finished video, on the Mixer tab and the Ending tab. */
+$finished = static function () use ($block, $escaper, $e, $a, $episode, $video): void { ?>
+                    <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
+                    <p><a href="<?= $escaper->escapeUrl($video) ?>" download><?= $e(__('Download the video')) ?></a>
+                        <?php if ($captions = $block->captionsUrl()): ?> &middot; <a href="<?= $escaper->escapeUrl($captions) ?>" download><?= $e(__('Download the captions')) ?></a><?php endif; ?></p>
 <?php }; ?>
 <div class="gfy gfs" data-stage="<?= $a($working && !$failed ? $status : '') ?>">
     <div class="gfs-steps" role="tablist">
@@ -384,9 +391,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <div class="gfs-mixer" data-tryouts="<?= $a($sound['tryouts']) ?>"<?php if ($player !== null): ?> data-player="<?= $a($player) ?>" data-say="<?= $a($block->getUrl('*/*/say', ['id' => $episode['episode_id'], 'isAjax' => 'true'])) ?>"<?php endif; ?>>
                 <?php if ($sound['old']): ?><div class="message message-warning"><?= $e(__('The renderer has to be started again before it can do this. In its window press Ctrl+C, then run the same command again.')) ?></div><?php endif; ?>
                 <?php if ($final && $video !== null): ?><details class="gfs-writer"><summary><?= $e(__('Your finished video: watch it, download it or approve it')) ?></summary>
-                    <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
-                    <p><a href="<?= $escaper->escapeUrl($video) ?>" download><?= $e(__('Download the video')) ?></a>
-                        <?php if ($captions = $block->captionsUrl()): ?> &middot; <a href="<?= $escaper->escapeUrl($captions) ?>" download><?= $e(__('Download the captions')) ?></a><?php endif; ?></p>
+                    <?php $finished(); ?>
                     <?php if ($block->missing() === []): ?><div class="gfs-buttons"><?= $block->button('approve_final', (string)__('Approve the video')) ?></div>
                     <p class="gfy-help"><?= $e(__('Not right yet? Change the sound below and finish it again.')) ?></p><?php endif; ?></details><?php endif; ?>
                 <?php if ($player === null): ?><p class="gfy-lead"><?= $e($final ? __('Choose the voices, then make the pictures and voices. After that you can play the video here and set the sound while it plays.')
@@ -443,9 +448,50 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                     <?php if ($player !== null): ?><?= $block->button('finish', (string)($video === null ? __('Finish the video') : __('Finish the video again')), 'action-primary') ?> <?= $block->button('rerender', (string)__('Speak it again')) ?>
                     <?php else: ?><?= $block->button('rerender', (string)__('Make the pictures and voices'), 'action-primary') ?><?php endif; ?>
                     <?= $block->button('save', (string)__('Save')) ?>
+                    <button type="button" class="action-secondary" data-tab="Ending"><?= $e(__('Go to the Ending')) ?></button>
                 </div>
                 <?php else: ?><?php if ($editing): ?><div class="gfs-buttons gfs-next"><?= $block->button('save', (string)__('Save')) ?> <button type="button" class="action-secondary" data-tab="Video"><?= $e(__('Go to the Video tab')) ?></button></div><?php endif; ?><?php endif; ?>
             </div>
+            <?php endif; ?>
+        <?php endif; ?>
+        </div>
+
+        <div <?= $panel('Ending') ?>>
+        <?php if ($open['Ending']): $ending = $block->ending(); ?>
+            <?php if ($status === Workflow::RENDERING): ?>
+                <div class="message <?= $failed ? 'message-error' : 'message-notice' ?>"><strong><?= $e($failed ? __('It could not be made.') : ($mixing ? __('The video is being finished. It comes back here by itself.') : __('The pictures and voices are being made. The ending comes after them.'))) ?></strong>
+                    <p><?= $e($mixing ? __('How far it is, is on the Mixer tab.') : __('How far it is, is on the Video tab.')) ?></p>
+                    <button type="button" class="action-secondary" data-tab="<?= $mixing ? 'Mixer' : 'Video' ?>"><?= $e($mixing ? __('Go to the Mixer') : __('Go to the Video tab')) ?></button></div>
+            <?php elseif ($editing || $status === Workflow::FINAL): $final = $status === Workflow::FINAL; ?>
+            <div class="gfs-ending">
+                <p class="gfy-lead"><?= $e(__('The words on the black screen after the last scene, so people know what they just watched.')) ?></p>
+                <?php if ($final && $ending['changed']): ?><div class="message message-warning"><?= $e(__('This ending is not in your finished video yet. Press Finish the video again.')) ?></div><?php endif; ?>
+                <div class="gfs-desk">
+                    <div class="gfs-monitor">
+                        <div class="gfs-black gfs-<?= $a($episode['format']) ?>"><p data-ending-words><?= $e($ending['text']) ?></p></div>
+                        <div class="gfs-buttons"><button type="button" class="action-secondary" data-ending-play><?= $e(__('Play')) ?></button></div>
+                    </div>
+                    <div class="gfs-tracks">
+                        <div class="gfy-form">
+                            <label><?= $e(__('What the story was')) ?><textarea name="ending[text]" class="admin__control-textarea" rows="5" maxlength="<?= Ending::MOST ?>" data-ending><?= $e($ending['text']) ?></textarea></label>
+                            <p class="gfy-help" data-ending-count role="status"></p>
+                            <label><?= $e(__('Seconds on screen')) ?><input type="number" name="ending[seconds]" min="<?= Ending::SECONDS[0] ?>" max="<?= Ending::SECONDS[1] ?>" step="0.5" class="admin__control-text gfs-short-field" value="<?= $a($ending['seconds'] ?? '') ?>" placeholder="<?= $a($ending['reading']) ?>" data-ending-seconds/></label>
+                            <p class="gfy-help"><?= $e(__('Leave it empty to go by how long the words take to read. The music fades out under them.')) ?></p>
+                        </div>
+                        <p class="gfy-help"><?= $e(__('Claude writes this with the scenes. Generating the scenes again replaces it when the new ones have an ending.')) ?></p>
+                    </div>
+                </div>
+                <div class="gfs-buttons gfs-next">
+                    <?php if ($final && $block->mixer()['player'] !== null): ?><?= $block->button('finish', (string)($video === null ? __('Finish the video') : __('Finish the video again')), 'action-primary') ?>
+                    <?= $block->button('save', (string)__('Save')) ?>
+                    <?php else: ?><?= $block->button('save', (string)__('Save'), 'action-primary') ?><?php endif; ?>
+                </div>
+                <?php if ($final && $video !== null): ?><h2><?= $e(__('Your finished video')) ?></h2>
+                    <?php $finished(); ?>
+                    <?php if ($block->missing() === [] && !$ending['changed']): ?><div class="gfs-buttons"><?= $block->button('approve_final', (string)__('Approve the video')) ?></div><?php endif; ?><?php endif; ?>
+            </div>
+            <?php else: ?>
+                <p class="gfy-lead"><?= $e($ending['text'] !== '' ? $ending['text'] : __('This video ends on a plain black screen.')) ?></p>
             <?php endif; ?>
         <?php endif; ?>
         </div>
@@ -533,14 +579,14 @@ $script .= 'var typed = false; document.querySelector(".gfs-form").addEventListe
     . 'document.querySelectorAll("[data-tab]").forEach(function (tab) { tab.setAttribute("aria-selected", tab.dataset.tab === name); }); if (generate) { generate.hidden = save.hidden = name !== "Scenes" && !(name === "3D Scene" && document.getElementById("gfs_film_json")); } }'
     . 'var behind = false; document.addEventListener("click", function (event) { var tab = event.target.closest("[data-tab]"); if (!tab) { return; } openTab(tab.dataset.tab);'
     . 'window.history.replaceState(null, "", "#" + encodeURIComponent(tab.dataset.tab));'
-    // Only the Video and Mixer tabs are kept up to date. Once the work is done, the others are fetched when they are opened.
-    . 'if (behind && !typed && tab.dataset.tab !== "Video" && tab.dataset.tab !== "Mixer") { window.location.reload(); } });'
+    // Only the Video, Mixer and Ending tabs are kept up to date. Once the work is done, the others are fetched when they are opened.
+    . 'if (behind && !typed && tab.dataset.tab !== "Video" && tab.dataset.tab !== "Mixer" && tab.dataset.tab !== "Ending") { window.location.reload(); } });'
     . 'var asked = document.querySelector("[data-tab=\"" + decodeURIComponent(window.location.hash.slice(1)).replace(/[^\\w ]/g, "") + "\"]:not([disabled])"); openTab(asked ? asked.dataset.tab : ' . json_encode($start) . ');';
 if ($working && !$failed) {
-    $script .= 'require(["GhostFrog_YoutubeStudio/js/episode-watch"], function (watch) { watch(function (tab) { behind = true; openTab(tab); require(["GhostFrog_YoutubeStudio/js/mixer"], function (mixer) { mixer(); }); }); });';
+    $script .= 'require(["GhostFrog_YoutubeStudio/js/episode-watch"], function (watch) { watch(function (tab) { behind = true; openTab(tab); require(["GhostFrog_YoutubeStudio/js/mixer", "GhostFrog_YoutubeStudio/js/ending"], function (mixer, ending) { mixer(); ending(); }); }); });';
 }
 if ($block->isStory()) {
-    $script .= 'require(["GhostFrog_YoutubeStudio/js/mixer"], function (mixer) { mixer(); });';
+    $script .= 'require(["GhostFrog_YoutubeStudio/js/mixer", "GhostFrog_YoutubeStudio/js/ending"], function (mixer, ending) { mixer(); ending(); });';
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
 if ($shots !== []) {

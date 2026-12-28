@@ -43,6 +43,7 @@ define([], function () {
             put(fresh, '.gfs-steps');
             put(fresh, '[data-panel=Video]');
             put(fresh, '[data-panel=Mixer]');
+            put(fresh, '[data-panel=Ending]');
             put(fresh, '#gfs_above');
             page.dataset.stage = fresh.dataset.stage;
             opened(tab);

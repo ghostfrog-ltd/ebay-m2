@@ -87,7 +87,8 @@ Give back only JSON, laid out like this:
       "happens": "what happens, from start to finish",
       "picture": "what the one picture shows"
     }
-  ]
+  ],
+  "ending": "Keith took a parcel to the wrong house. He never found out what was in it."
 }
 
 style: one sentence for the artist, the same for every picture: what kind of picture it is, how it is drawn or filmed, the mood. Leave out the light, the weather, the time of day and what is in it, as those go with each picture. Take it from what the video is about. If nothing is said there, choose a realistic look that suits the story.
@@ -108,7 +109,9 @@ place: the name of the place it is in, from places.
 
 happens: two to five sentences. Who does what, in order, where they go, what the whole body does and what else moves. Nobody moves their lips, as the voice is laid over it.
 
-picture: who and what, what they are in the middle of doing, which foot is forward, where the hands are, what is near the camera and what is behind, the place, the light and the hour. Use people's names, and leave out their faces and clothes, as those are added. No signs, shop or pub fronts, posters, labels or menus facing us. No real people or brands.</shots_prompt>
+picture: who and what, what they are in the middle of doing, which foot is forward, where the hands are, what is near the camera and what is behind, the place, the light and the hour. Use people's names, and leave out their faces and clothes, as those are added. No signs, shop or pub fronts, posters, labels or menus facing us. No real people or brands.
+
+ending: the words on a black screen after the last scene, so that people know what they have just watched. One or two short sentences, 25 words at the most, saying what happened, or what it was about if it is a true story. Only what is in the script or in what the video is about. Say it the way you would tell somebody who asked what it was. No lesson, no question, no clever last line, and nothing about liking or following.</shots_prompt>
                 <film_prompt>Make one 3D scene that plays the whole video, start to finish, from the script and the reference pictures. It is the plan for the finished video, so what matters is who moves, when, where to, and what the camera does.
 
 Style: a film, not a cartoon and not a slideshow. Cut like a music video, with the voice carrying on over the cuts.

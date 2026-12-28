@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model;
 
+use GhostFrog\YoutubeStudio\Model\Rendering\Ending;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
@@ -97,11 +98,19 @@ class Actions
                 throw new InvalidArgumentException('A transition has changed since the pictures were put together. Press Speak it again first.');
             }
         }
+        if ($action === 'finish' && Ending::shown($this->episodes->get($id)['mixer']) !== null
+            && !Standing::off($renderer = $this->folder->renderer()) && !($renderer['ending'] ?? false)) {
+            // An older one would leave it out without a word.
+            throw new InvalidArgumentException('Your ending is saved, but the renderer needs starting again before it can add it. In its Terminal window press Ctrl and C, then run it again: ' . $this->folder->startCommand());
+        }
         if ($action === 'back_to_mixer' && ($this->jobs->latest($id)['kind'] ?? '') !== JobSpec::MIX) {
             throw new InvalidArgumentException('The pictures and voices are still being made.');
         }
         if ($action === 'approve_final' && $this->episodes->get($id)['output_path'] === null) {
             throw new InvalidArgumentException('Finish the video on the Mixer tab first.');
+        }
+        if ($action === 'approve_final' && Workflow::spoken($episode['kind']) && !Ending::current($this->episodes->get($id)['mixer'], $this->folder->sheet($id) ?? [])) {
+            throw new InvalidArgumentException('The ending has changed since the video was finished. Press Finish the video again first.');
         }
         if ($action === 'whole' && !Standing::off($renderer = $this->folder->renderer()) && !($renderer['whole'] ?? false)) {
             // An older one would refuse it, and nobody would know until the morning.
@@ -183,7 +192,8 @@ class Actions
         }
         $made = SceneJson::read((string)$episode['scene_json'], (string)$episode['script'], $episode['cast_list'], $this->config->voice(), $episode['places']);
         // Volumes of single lines go by where they are, and they are somewhere else now.
-        return ['mixer' => array_diff_key($episode['mixer'], ['lines' => 1]), 'shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + array_filter(['style_words' => $made['style'], 'portrait' => $made['portrait']]);
+        $ending = Ending::typed((string)$made['ending']);
+        return ['mixer' => ($ending === null ? [] : ['ending' => $ending]) + array_diff_key($episode['mixer'], ['lines' => 1]), 'shot_list' => $made['shots'], 'cast_list' => $made['cast'], 'places' => $made['places'], 'clip_list' => [], 'clip_json' => null, 'error' => null] + array_filter(['style_words' => $made['style'], 'portrait' => $made['portrait']]);
     }
 
     /** Adds a scene after another, or takes one out, with what was typed in the others kept. */
@@ -444,12 +454,16 @@ class Actions
             $enjoyed === null ? null : min(5, max(1, (int)$enjoyed)), trim((string)($data['notes'] ?? '')));
     }
 
-    /** The music, how everybody sounds, and lines turned up or down. */
+    /** The music, how everybody sounds, lines turned up or down, and the words after the story. */
     private function saveSound(array $episode, array $data): void
     {
         $change = isset($data['music']) ? ['music' => $this->music($data), 'music_start' => min(3600, max(0, (int)($data['music_start'] ?? 0)))] : [];
         if (is_array($data['mix'] ?? null)) {
-            $change += ['mixer' => Mixer::settings($data['mix'] + $episode['mixer'], $this->config->musicVolume()), 'cast_list' => Mixer::cast($episode['cast_list'], (array)($data['mix']['cast'] ?? []))];
+            $change += ['mixer' => Mixer::settings($data['mix'] + $episode['mixer'], $this->config->musicVolume()) + array_intersect_key($episode['mixer'], ['ending' => 1]), 'cast_list' => Mixer::cast($episode['cast_list'], (array)($data['mix']['cast'] ?? []))];
+        }
+        if (is_array($data['ending'] ?? null)) {
+            $ending = Ending::typed((string)($data['ending']['text'] ?? ''), $data['ending']['seconds'] ?? null);
+            $change['mixer'] = ($ending === null ? [] : ['ending' => $ending]) + array_diff_key($change['mixer'] ?? $episode['mixer'], ['ending' => 1]);
         }
         if ($change !== []) {
             $this->episodes->change((int)$episode['episode_id'], $change);

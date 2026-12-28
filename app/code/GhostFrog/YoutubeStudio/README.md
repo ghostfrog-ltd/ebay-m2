@@ -127,6 +127,9 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
 - **Mixer**: a story's picture (`render/picture.mp4`) and voices (`render/voices.flac`, with `sheet.json` saying who speaks when) are
   made apart. The Mixer tab plays them with the settings on the page; Finish the video sends a `mix` job, which takes seconds.
   `web/js/mixer.js` and `renderer/ghostfrog_renderer/mixer.py` do the same sums: change both. A new voice, speed or depth is spoken again.
+- **Ending**: the words on the black after a story, from the `ending` in the pasted scenes or typed on the Ending tab, kept in the episode's
+  `mixer` JSON. The `mix` job puts them in place of the black at the end of `picture.mp4`, so new words never need the video made again.
+  `ending.py`, `web/js/ending.js` and `studio.css` have the same sizes and times: change them together. The player on the Mixer tab stops before it.
 - **Music**: put files in `pub/media/ghostfrog_youtube/music` and choose one with the pictures. It drops while the narrator
   speaks.
 

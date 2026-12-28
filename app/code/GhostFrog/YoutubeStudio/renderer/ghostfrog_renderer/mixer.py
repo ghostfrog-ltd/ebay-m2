@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import ending
 from .files import write
 from .voice import RATE
 
@@ -134,6 +135,11 @@ def mix(job: dict, root: Path, inside, progress=lambda share, message: None) -> 
         raise RuntimeError("The pictures and voices are not made yet. Make the video first.")
     sheet = json.loads((folder / SHEET).read_text(encoding="utf-8"))
     length, fade = float(sheet["length"]), float(sheet["fade"])
+    words, black = job.get("ending"), length - fade
+    if words:
+        # Its words stay on the black for as long as they need, with the music going down under them.
+        fade = share(words.get("seconds"), 2, 30, 5)
+        length = black + fade
     progress(.1, "Mixing the voices")
     said = voices(_read(folder / VOICES, RATE, 1)[:, 0], sheet, job.get("people") or {}, job.get("lines") or {})
     parts = folder / "mix"
@@ -155,7 +161,7 @@ def mix(job: dict, root: Path, inside, progress=lambda share, message: None) -> 
             sound += ["-f", "f32le", "-ar", str(OUT), "-ac", "2", "-i", str(parts / "music.f32")]
             both += ";[say][1:a]amix=inputs=2:duration=longest:normalize=0[both]"
         else:
-            both += ";[say]anull[both]"
+            both += f";[say]apad=whole_dur={length:.3f}[both]"
         progress(.6, "Setting how loud it is")
         # One turn of the volume for all of it. Evening it out as it goes would undo what was set.
         said_so = _ffmpeg([*sound, "-filter_complex", both + ";[both]ebur128[out]", "-map", "[out]", "-f", "null", "-"]).stderr.decode()
@@ -165,11 +171,16 @@ def mix(job: dict, root: Path, inside, progress=lambda share, message: None) -> 
         _ffmpeg([*sound, "-filter_complex", f"{both};[both]volume={gain:.2f}dB,alimiter=limit={10 ** (PEAK / 20):.4f}:level=false[out]",
                  "-map", "[out]", "-c:a", "aac", "-b:a", "192k", "-ar", str(OUT), str(parts / "sound.m4a")])
         progress(.8, "Joining it to the picture")
-        unfinished = folder / "video.part.mp4"
-        _ffmpeg(["-i", str(folder / PICTURE), "-i", str(parts / "sound.m4a"), "-map", "0:v", "-map", "1:a", "-c", "copy",
+        unfinished, seen = folder / "video.part.mp4", folder / PICTURE
+        if words:
+            ending.make(words["text"], fade, job["format"], parts / "words.mp4")
+            seen = ending.join(seen, black, parts / "words.mp4", parts)
+        _ffmpeg(["-i", str(seen), "-i", str(parts / "sound.m4a"), "-map", "0:v", "-map", "1:a", "-c", "copy",
                  "-t", f"{length:.3f}", "-movflags", "+faststart", str(unfinished)])
         # Only a finished file takes the real name.
         unfinished.replace(folder / "video.mp4")
+        # So that Magento can tell when it has been changed since.
+        write(folder / SHEET, sheet | {"ended": words or None})
     finally:
         for part in parts.glob("*"):
             part.unlink()

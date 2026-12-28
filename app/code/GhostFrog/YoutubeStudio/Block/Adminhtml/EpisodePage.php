@@ -6,6 +6,7 @@ namespace GhostFrog\YoutubeStudio\Block\Adminhtml;
 
 use GhostFrog\YoutubeStudio\Model\Config;
 use GhostFrog\YoutubeStudio\Model\Episodes;
+use GhostFrog\YoutubeStudio\Model\Rendering\Ending;
 use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
@@ -347,6 +348,14 @@ class EpisodePage extends Template
             'player' => $sheet === null ? null : json_encode(['length' => $sheet['length'], 'fade' => $sheet['fade'],
                 'lines' => array_map(static fn(array $line): array => array_intersect_key($line, ['id' => 1, 'key' => 1, 'start' => 1, 'end' => 1]), $lines)]
                 + array_map(fn(string $file): string => $this->folder->url($file), $sheet['files']), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)];
+    }
+
+    /** @return array{text: string, seconds: ?float, reading: float, changed: bool} The words after the story, and whether they are not in the finished video yet. */
+    public function ending(): array
+    {
+        $kept = ($this->episode['mixer']['ending'] ?? null) ?: ['text' => '', 'seconds' => null];
+        return $kept + ['reading' => Ending::reading($kept['text']),
+            'changed' => $this->videoUrl() !== null && !Ending::current($this->episode['mixer'], $this->folder->sheet((int)$this->episode['episode_id']) ?? [])];
     }
 
     /** @return array<string, string> Music file name => URL. */

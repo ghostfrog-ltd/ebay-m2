@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import skia
 
-from . import captions, draw, mixer, shots, splash, transitions, voice
+from . import captions, draw, encode, mixer, shots, splash, transitions, voice
 from .style import FPS, LOOKS, frame
 
 # Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
@@ -101,16 +101,6 @@ def joined(placed: list) -> list:
         else:
             result.append(item)
     return result
-
-
-def _encoder(path: Path, width: int, height: int) -> subprocess.Popen:
-    return subprocess.Popen(
-        ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{width}x{height}", "-r", str(FPS),
-         "-i", "-", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-maxrate", "14M", "-bufsize", "28M",
-         "-pix_fmt", "yuv420p",
-         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-g", str(FPS * 2), "-threads", "2", str(path)],
-        stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
 class Clip:
@@ -214,7 +204,7 @@ def draw_shot(task: dict) -> tuple:
     early, late = task.get("early", 0), task.get("late", 0)
     fade, seen = round(FADE * FPS), task["frames"] - task["black"]
     own, other = Source(task, size, page, finish), None
-    encoder = _encoder(Path(task["path"]), size.width, size.height)
+    encoder = encode.writer(Path(task["path"]), size.width, size.height)
     try:
         own.skip(early)
         for index in range(task["frames"]):

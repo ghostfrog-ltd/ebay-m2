@@ -168,3 +168,9 @@
 .gfs-samples figcaption { display: grid; font-size: 1.3rem; gap: .4rem; justify-items: start; margin-top: .6rem; }
 .gfs-samples figcaption span { color: #666; min-height: 3.6rem; }
 .gfs-samples button { padding: .5rem .9rem; white-space: nowrap; }
+/* The black screen after a story. Sizes as in renderer/ghostfrog_renderer/ending.py: its letters are 5.2% of the short side. */
+.gfs-ending .gfs-desk { align-items: start; }
+.gfs-black { align-items: center; aspect-ratio: 9 / 16; background: #000; container-type: inline-size; display: flex; justify-content: center; width: 100%; }
+.gfs-black.gfs-long { aspect-ratio: 16 / 9; }
+.gfs-black p { color: #ebebe6; font: 500 5.2cqw/1.45 Futura, "Avenir Next", sans-serif; margin: 0; max-width: 78cqw; overflow-wrap: anywhere; text-align: center; text-wrap: balance; white-space: pre-line; }
+.gfs-black.gfs-long p { font-size: 2.49cqw; max-width: 60cqw; }

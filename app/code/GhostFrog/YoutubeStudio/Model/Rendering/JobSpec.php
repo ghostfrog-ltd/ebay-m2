@@ -159,6 +159,7 @@ class JobSpec
             'music' => $episode['music'] === null ? null : 'music/' . $episode['music'], 'music_volume' => $set['music_volume'] / 100,
             'music_start' => (int)$episode['music_start'], 'duck' => $set['duck'] / 100, 'people' => (object)$people,
             'lines' => (object)array_map(static fn(int $volume): float => $volume / 100, $set['lines']),
+            'ending' => Ending::shown($episode['mixer']),
         ];
     }
 

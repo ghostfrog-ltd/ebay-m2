@@ -31,7 +31,7 @@ class SceneJsonTest extends TestCase
             // Other quotes and dashes, a name in front, and two people in one scene.
             self::scene("I didn’t have anything else on - nothing\nDave: Is that good news?"),
             self::scene('It is.'),
-        ], ['style' => 'Cold light.', 'people' => [['name' => 'Dave', 'look' => 'a barman', 'voice' => 'bm_fable'], ['name' => 'keith']]], "Here you go:\n```json\n%s\n```\nAnything else?");
+        ], ['style' => 'Cold light.', 'ending' => ' It was good news. ', 'people' => [['name' => 'Dave', 'look' => 'a barman', 'voice' => 'bm_fable'], ['name' => 'keith']]], "Here you go:\n```json\n%s\n```\nAnything else?");
         self::assertSame(['s01', 's02', 's03', 's04', 's05'], array_column($made['shots'], 'id'));
         self::assertSame(['I got there about eight.', '', "I didn't have anything else on – nothing.", 'Is that good news?', 'It is.'], array_column($made['shots'], 'narration'));
         self::assertSame([false, false, false, true, false], array_column($made['shots'], 'joined'));
@@ -39,7 +39,7 @@ class SceneJsonTest extends TestCase
         // One line cut in two is still spoken in one go.
         self::assertSame([0, null, 0, 1, 2], array_column($made['shots'], 'take'));
         self::assertSame(['He walks in.', 'Keith mid-step', 4.0], [$made['shots'][0]['moves'], $made['shots'][0]['image_prompt'], $made['shots'][1]['seconds']]);
-        self::assertSame('Cold light.', $made['style']);
+        self::assertSame(['Cold light.', 'It was good news.'], [$made['style'], $made['ending']]);
         self::assertSame(['Dave' => 'a barman', 'keith' => 'a man in a navy jacket'], array_column($made['cast'], 'look', 'name'));
         self::assertSame('bm_lewis', $made['shots'][0]['voice']);
     }
