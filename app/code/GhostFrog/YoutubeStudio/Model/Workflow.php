@@ -67,6 +67,8 @@ final class Workflow
         'back_to_mixer' => [[self::RENDERING], self::FINAL],
         'approve_final' => [[self::FINAL], self::READY],
         'publish' => [[self::READY], self::PUBLISHED],
+        // Out already, but to be changed and put up again.
+        'reopen' => [[self::PUBLISHED, self::REVIEWED], self::FINAL],
         'review' => [[self::PUBLISHED, self::REVIEWED], self::REVIEWED],
         'drop' => [[self::TOPIC, self::WRITING, self::SCRIPT, self::PLANNING, self::DRAWING, self::IMAGES,
             self::RENDERING, self::FINAL, self::READY], self::DROPPED],

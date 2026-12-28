@@ -130,6 +130,8 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
 - **Ending**: the words on the black after a story, from the `ending` in the pasted scenes or typed on the Ending tab, kept in the episode's
   `mixer` JSON. The `mix` job puts them in place of the black at the end of `picture.mp4`, so new words never need the video made again.
   `ending.py`, `web/js/ending.js` and `studio.css` have the same sizes and times: change them together. The player on the Mixer tab stops before it.
+- **Changing a published video**: Change this video, on the Video, Mixer, Ending and Review tabs, takes it back to the Mixer (`reopen`). YouTube cannot
+  swap a video, so the new one is approved, uploaded and given its link like any other.
 - **Music**: put files in `pub/media/ghostfrog_youtube/music` and choose one with the pictures. It drops while the narrator
   speaks.
 

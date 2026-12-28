@@ -48,6 +48,14 @@ final class WorkflowTest extends TestCase
         self::assertTrue(Workflow::can($status, 'back_to_images'));
     }
 
+    /** Published by mistake, or to be done better: it goes through approval and upload again. */
+    public function testAPublishedVideoCanBeChanged(): void
+    {
+        self::assertSame(Workflow::FINAL, Workflow::apply(Workflow::PUBLISHED, 'reopen'));
+        self::assertSame(Workflow::FINAL, Workflow::apply(Workflow::REVIEWED, 'reopen'));
+        self::assertFalse(Workflow::can(Workflow::READY, 'reopen'));
+    }
+
     public function testAStaleButtonIsRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);

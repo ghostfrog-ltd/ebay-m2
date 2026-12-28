@@ -170,7 +170,7 @@ class Actions
             'redraw' => 'New pictures are on the list for the renderer.', 'approve_images' => 'Pictures approved. The video is next for the renderer.',
             'draft' => 'A draft is next for the renderer, with a card wherever a picture is missing.',
             'rerender' => 'The video is on the list to be made again.', 'finish' => 'The sound is being put together.', 'approve_final' => 'Approved. It is ready to upload.',
-            'publish' => 'Marked as published.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
+            'publish' => 'Marked as published.', 'reopen' => 'You can change it now. The one on YouTube stays as it is.', 'review' => 'Review saved.', 'drop' => 'Dropped.',
         ][$action] ?? 'Done.';
     }
 

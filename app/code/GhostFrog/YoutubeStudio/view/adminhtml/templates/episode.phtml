@@ -73,6 +73,12 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <p class="gfy-help"><?= $e(__('Nothing already made or added is lost. You can add your own while it is stopped.')) ?></p><?php endif; ?>
         <?php endif; ?>
 <?php };
+/* The way back once it is out, on every tab where there is something to change. */
+$reopen = static function () use ($block, $e): void { if ($block->can('reopen')): ?>
+            <div class="message message-notice"><strong><?= $e(__('This video is published. To change its music, voices or ending, open it again first.')) ?></strong>
+                <p><?= $e(__('The one on YouTube stays as it is. YouTube cannot swap a video for a new one, so you upload the new one and delete the old one there.')) ?></p>
+                <?= $block->button('reopen', (string)__('Change this video'), 'action-primary') ?></div>
+<?php endif; };
 /* The finished video, on the Mixer tab and the Ending tab. */
 $finished = static function () use ($block, $escaper, $e, $a, $episode, $video): void { ?>
                     <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
@@ -343,6 +349,7 @@ $finished = static function () use ($block, $escaper, $e, $a, $episode, $video):
                 <?php elseif ($clips !== [] || !$block->isStory()): ?><?= $block->button('approve_images', (string)(array_filter($clips, $block->isRough(...)) === [] ? __('Make the video') : __('Make the video with the rough clips')), $stills > 0 || $block->stage('full', $clips, false) !== '' ? 'action-secondary' : 'action-primary') ?><?php endif; ?>
             </div>
         <?php endif; ?>
+        <?php $reopen(); ?>
         <?php if ($video !== null && !($block->isStory() && ($status === Workflow::FINAL || $mixing))): ?>
             <?php if (in_array($status, [Workflow::SCRIPT, Workflow::PLANNING, Workflow::DRAWING, Workflow::IMAGES, Workflow::RENDERING], true)): ?><p class="gfy-help"><?= $e(__('This is the last one made, before what you are changing now.')) ?></p><?php endif; ?>
             <video class="gfs-video gfs-<?= $a($episode['format']) ?>" controls preload="metadata" src="<?= $escaper->escapeUrl($video) ?>"></video>
@@ -379,6 +386,7 @@ $finished = static function () use ($block, $escaper, $e, $a, $episode, $video):
         <div <?= $panel('Mixer') ?>>
         <?php if ($open['Mixer']):
             if ($mixing) { $work(); }
+            $reopen();
             $sound = $block->mixer(); $final = $status === Workflow::FINAL; $player = $final ? $sound['player'] : null; $tunes = $block->tunes();
             $slide = static function (string $name, string $label, int $value, array $limits, string $more = '') use ($e, $a): string {
                 return '<label class="gfs-slide"><span>' . $e($label) . '</span><input type="range" name="mix' . $a($name) . '" min="' . $limits[1] . '" max="' . $limits[2] . '" value="' . $value . '" ' . $more . '/><output>' . $value . '%</output></label>';
@@ -457,7 +465,7 @@ $finished = static function () use ($block, $escaper, $e, $a, $episode, $video):
         </div>
 
         <div <?= $panel('Ending') ?>>
-        <?php if ($open['Ending']): $ending = $block->ending(); ?>
+        <?php if ($open['Ending']): $ending = $block->ending(); $reopen(); ?>
             <?php if ($status === Workflow::RENDERING): ?>
                 <div class="message <?= $failed ? 'message-error' : 'message-notice' ?>"><strong><?= $e($failed ? __('It could not be made.') : ($mixing ? __('The video is being finished. It comes back here by itself.') : __('The pictures and voices are being made. The ending comes after them.'))) ?></strong>
                     <p><?= $e($mixing ? __('How far it is, is on the Mixer tab.') : __('How far it is, is on the Video tab.')) ?></p>
@@ -521,7 +529,7 @@ $finished = static function () use ($block, $escaper, $e, $a, $episode, $video):
         </div>
 
         <div <?= $panel('Review') ?>>
-        <?php if (in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)): $review = $block->review(); ?>
+        <?php if (in_array($status, [Workflow::PUBLISHED, Workflow::REVIEWED], true)): $review = $block->review(); $reopen(); ?>
             <p><a href="<?= $escaper->escapeUrl($episode['published_url']) ?>" target="_blank" rel="noopener"><?= $e(__('Open it on YouTube')) ?></a></p>
             <h2><?= $e(__('How did it do?')) ?></h2>
             <p class="gfy-help"><?= $e(__('Views and average percentage viewed are in YouTube Studio, under the video\'s Analytics. A week after publishing is a fair time to look.')) ?></p>
