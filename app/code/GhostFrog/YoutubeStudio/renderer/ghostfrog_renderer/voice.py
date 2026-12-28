@@ -6,6 +6,9 @@ import warnings
 import numpy as np
 
 RATE = 24000
+# British voices of our own, each halfway between two of Kokoro's. The pairs are the ones least like each other.
+MIXES = {"bm_arthur": "bm_george,bm_fable", "bm_harry": "bm_fable,bm_daniel", "bm_stanley": "bm_lewis,bm_daniel", "bm_tom": "bm_george,bm_lewis",
+         "bf_rose": "bf_emma,bf_alice", "bf_grace": "bf_emma,bf_lily", "bf_ruby": "bf_isabella,bf_alice", "bf_florence": "bf_isabella,bf_lily"}
 
 
 class Silent:
@@ -28,13 +31,15 @@ class Kokoro:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             from kokoro import KPipeline
-            # b is British English.
-            self.pipeline = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M")
+            # b is British English and a is American. They say words differently but share the model.
+            british = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M")
+            self.pipelines = {"b": british, "a": KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", model=british.model)}
         self.name, self.speed = voice, speed
 
     def speak(self, text: str, voice: str | None = None, speed: float = 1.0) -> tuple:
         sound, tokens, offset = [], [], 0.0
-        for part in self.pipeline(text, voice=known(voice or self.name), speed=self.speed * speed):
+        name = known(voice or self.name)
+        for part in self.pipelines[name[0]](text, voice=MIXES.get(name, name), speed=self.speed * speed):
             audio = part.audio.numpy().astype(np.float32)
             tokens += [(t.text, t.whitespace, None if t.start_ts is None else t.start_ts + offset,
                         None if t.end_ts is None else t.end_ts + offset) for t in part.tokens or []]
@@ -127,7 +132,7 @@ def _spread(words: list, start: float, end: float) -> list:
 
 
 def known(voice: str) -> str:
-    if not re.fullmatch(r"b[fm]_[a-z]+", voice):
+    if not re.fullmatch(r"[ab][fm]_[a-z]+", voice):
         raise RuntimeError(f"Unknown voice: {voice}")
     return voice
 

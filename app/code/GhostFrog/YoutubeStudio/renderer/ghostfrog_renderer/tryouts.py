@@ -7,7 +7,9 @@ import numpy as np
 from . import mixer, voice
 
 # Lines::VOICES and Mixer::DEPTHS in Magento.
-VOICES = ("bm_george", "bm_fable", "bm_lewis", "bm_daniel", "bf_emma", "bf_isabella", "bf_alice", "bf_lily")
+VOICES = ("bm_george", "bm_fable", "bm_lewis", "bm_daniel", "bf_emma", "bf_isabella", "bf_alice", "bf_lily", *voice.MIXES,
+          "am_fenrir", "am_michael", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx", "af_heart", "af_bella", "af_nicole", "af_aoede",
+          "af_kore", "af_sarah", "af_nova", "af_alloy", "af_sky", "af_jessica", "af_river")
 DEPTHS = (112, 106, 100, 92, 84, 76)
 WORDS = "Nobody slept for three days. Then he laughed. What have you done?"
 

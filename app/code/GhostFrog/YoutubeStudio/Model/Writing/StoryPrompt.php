@@ -99,7 +99,8 @@ TXT;
     public static function script(array $episode, int $words): string
     {
         $lines = [...self::brief($episode, $words),
-            'Voices: ' . implode('; ', array_map(static fn(string $key, string $name): string => "$key ($name)", array_keys(Lines::VOICES), Lines::VOICES)),
+            'Voices: ' . implode('; ', array_map(static fn(string $key, string $name): string => "$key ($name)", array_keys(Lines::VOICES), Lines::VOICES))
+                . '. The American ones are only for people who are American.',
         ];
         if (trim((string)$episode['feedback']) !== '' && trim((string)$episode['script']) !== '') {
             $lines[] = "\nThe cast now:\n" . self::people($episode['cast_list']) . "\n\nThe previous draft:\n" . Plain::text($episode['script']);

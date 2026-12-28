@@ -103,6 +103,32 @@
                         <option label="Isabella (British woman)">bf_isabella</option>
                         <option label="Alice (British woman)">bf_alice</option>
                         <option label="Lily (British woman)">bf_lily</option>
+                        <option label="Arthur (British man)">bm_arthur</option>
+                        <option label="Harry (British man)">bm_harry</option>
+                        <option label="Stanley (British man)">bm_stanley</option>
+                        <option label="Tom (British man)">bm_tom</option>
+                        <option label="Rose (British woman)">bf_rose</option>
+                        <option label="Grace (British woman)">bf_grace</option>
+                        <option label="Ruby (British woman)">bf_ruby</option>
+                        <option label="Florence (British woman)">bf_florence</option>
+                        <option label="Fenrir (American man)">am_fenrir</option>
+                        <option label="Michael (American man)">am_michael</option>
+                        <option label="Puck (American man)">am_puck</option>
+                        <option label="Echo (American man)">am_echo</option>
+                        <option label="Eric (American man)">am_eric</option>
+                        <option label="Liam (American man)">am_liam</option>
+                        <option label="Onyx (American man)">am_onyx</option>
+                        <option label="Heart (American woman)">af_heart</option>
+                        <option label="Bella (American woman)">af_bella</option>
+                        <option label="Nicole (American woman)">af_nicole</option>
+                        <option label="Aoede (American woman)">af_aoede</option>
+                        <option label="Kore (American woman)">af_kore</option>
+                        <option label="Sarah (American woman)">af_sarah</option>
+                        <option label="Nova (American woman)">af_nova</option>
+                        <option label="Alloy (American woman)">af_alloy</option>
+                        <option label="Sky (American woman)">af_sky</option>
+                        <option label="Jessica (American woman)">af_jessica</option>
+                        <option label="River (American woman)">af_river</option>
                     </options>
                 </field>
                 <field id="speed" translate="label comment" type="text" sortOrder="30" showInDefault="1">

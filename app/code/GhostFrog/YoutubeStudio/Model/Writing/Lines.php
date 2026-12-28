@@ -13,9 +13,17 @@ use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 final class Lines
 {
     public const NARRATOR = 'Narrator';
-    /** Kokoro's British voices. */
+    /** Kokoro's British voices, then our mixes of them (MIXES in the renderer's voice.py), then its American ones. */
     public const VOICES = ['bm_george' => 'George, man', 'bm_fable' => 'Fable, man', 'bm_lewis' => 'Lewis, man', 'bm_daniel' => 'Daniel, man',
-        'bf_emma' => 'Emma, woman', 'bf_isabella' => 'Isabella, woman', 'bf_alice' => 'Alice, woman', 'bf_lily' => 'Lily, woman'];
+        'bf_emma' => 'Emma, woman', 'bf_isabella' => 'Isabella, woman', 'bf_alice' => 'Alice, woman', 'bf_lily' => 'Lily, woman',
+        'bm_arthur' => 'Arthur, man', 'bm_harry' => 'Harry, man', 'bm_stanley' => 'Stanley, man', 'bm_tom' => 'Tom, man',
+        'bf_rose' => 'Rose, woman', 'bf_grace' => 'Grace, woman', 'bf_ruby' => 'Ruby, woman', 'bf_florence' => 'Florence, woman',
+        'am_fenrir' => 'Fenrir, American man', 'am_michael' => 'Michael, American man', 'am_puck' => 'Puck, American man',
+        'am_echo' => 'Echo, American man', 'am_eric' => 'Eric, American man', 'am_liam' => 'Liam, American man',
+        'am_onyx' => 'Onyx, American man', 'af_heart' => 'Heart, American woman', 'af_bella' => 'Bella, American woman',
+        'af_nicole' => 'Nicole, American woman', 'af_aoede' => 'Aoede, American woman', 'af_kore' => 'Kore, American woman',
+        'af_sarah' => 'Sarah, American woman', 'af_nova' => 'Nova, American woman', 'af_alloy' => 'Alloy, American woman',
+        'af_sky' => 'Sky, American woman', 'af_jessica' => 'Jessica, American woman', 'af_river' => 'River, American woman'];
     /** Neither side of a cut inside a sentence may have fewer words than this. */
     private const SHORTEST = 4;
 
@@ -77,7 +85,9 @@ final class Lines
                 continue;
             }
             $used = array_column($clean, 'voice');
-            $free = array_values(array_diff(array_keys(self::VOICES), $used, [$narrator]));
+            // Nobody is made American without being asked for.
+            $british = array_filter(array_keys(self::VOICES), static fn(string $key): bool => $key[0] === 'b');
+            $free = array_values(array_diff($british, $used, [$narrator]));
             $voice = (string)($person['voice'] ?? '');
             $clean[$key] = ['name' => $name, 'look' => mb_substr(trim((string)($person['look'] ?? '')), 0, 500),
                 'voice' => isset(self::VOICES[$voice]) ? $voice : ($key === mb_strtolower(self::NARRATOR) ? $narrator : ($free[0] ?? $narrator))]
