@@ -55,6 +55,7 @@ final class Workflow
         'starts' => [[self::IMAGES], self::DRAWING],
         'rough' => [[self::IMAGES], self::DRAWING],
         'full' => [[self::IMAGES], self::DRAWING],
+        'whole' => [[self::IMAGES], self::DRAWING],
         'redo_clips' => [[self::IMAGES], self::DRAWING],
         'approve_images' => [[self::IMAGES], self::RENDERING],
         'draft' => [[self::IMAGES], self::RENDERING],

@@ -74,7 +74,20 @@ class Folder
     /** About how many minutes the Mac needs for a stage of these clips, from how long it took lately, or null before it ever has. */
     public function minutes(string $stage, array $clips): ?int
     {
-        $pace = $this->json(self::ROOT . '/movement.json')[$stage] ?? null;
+        $paces = $this->json(self::ROOT . '/movement.json') ?? [];
+        if ($stage === ClipList::WHOLE) {
+            $seconds = 0.0;
+            foreach ($clips as $clip) {
+                foreach (ClipList::ahead($clip) as $next) {
+                    if (!is_numeric($paces[$next] ?? null)) {
+                        return null;
+                    }
+                    $seconds += $paces[$next] * ($next === ClipList::STARTS ? 1 : $clip['seconds']);
+                }
+            }
+            return max(1, (int)round($seconds / 60));
+        }
+        $pace = $paces[$stage] ?? null;
         $work = $stage === ClipList::STARTS ? count($clips) : array_sum(array_column($clips, 'seconds'));
         return is_numeric($pace) ? max(1, (int)round($pace * $work / 60)) : null;
     }

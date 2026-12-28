@@ -51,18 +51,33 @@ class JobSpec
         $clips = [];
         foreach (ClipList::left(ClipList::all($episode, $pictures), $stage) as $clip) {
             $made = $clip['made'];
-            $from = $stage === ClipList::STARTS ? ShotList::still($scenes[substr($clip['id'], 0, -1)], $pictures) : $clip['start'];
+            $starts = $stage === ClipList::STARTS || $stage === ClipList::WHOLE && $clip['start'] === null && $made === null;
+            $from = $starts ? ShotList::still($scenes[substr($clip['id'], 0, -1)], $pictures) : $clip['start'];
             if ($from === null) {
                 continue;
             }
             $clips[] = ['id' => $clip['id'], 'image' => self::file($from), 'seconds' => min(ClipList::LONGEST, $clip['seconds'] + .4)] + match ($stage) {
+                ClipList::WHOLE => $this->whole($clip, $episode),
                 ClipList::STARTS => ['prompt' => $this->start($clip, $episode)],
                 ClipList::ROUGH => ['prompt' => $this->movement($clip, $episode)],
                 // The very same clip, with the words it was begun with, even if they have been changed since.
-                ClipList::FULL => ['prompt' => (string)$made['prompt'], 'rough' => self::file($made), 'seed' => ClipList::seed($made['path'])],
+                ClipList::FULL => self::begun($made),
             };
         }
         return $this->head($episode, $stage) + ['clips' => $clips];
+    }
+
+    /** A clip's stages, one after another. Without a starting picture, the image is the example to draw one from. */
+    private function whole(array $clip, array $episode): array
+    {
+        $stages = ClipList::ahead($clip);
+        return ['stages' => $stages] + ($stages === [ClipList::FULL] ? self::begun($clip['made']) : ['prompt' => $this->movement($clip, $episode)])
+            + (in_array(ClipList::STARTS, $stages, true) ? ['start_prompt' => $this->start($clip, $episode)] : []);
+    }
+
+    private static function begun(array $made): array
+    {
+        return ['prompt' => (string)$made['prompt'], 'rough' => self::file($made), 'seed' => ClipList::seed($made['path'])];
     }
 
     private static function file(array $made): string

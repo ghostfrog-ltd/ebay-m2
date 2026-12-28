@@ -8,6 +8,7 @@ use GhostFrog\YoutubeStudio\Model\Rendering\Folder;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
+use GhostFrog\YoutubeStudio\Model\Rendering\Standing;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
@@ -98,6 +99,10 @@ class Actions
         if ($action === 'approve_final' && $this->episodes->get($id)['output_path'] === null) {
             throw new InvalidArgumentException('Finish the video on the Mixer tab first.');
         }
+        if ($action === 'whole' && !Standing::off($renderer = $this->folder->renderer()) && !($renderer['whole'] ?? false)) {
+            // An older one would refuse it, and nobody would know until the morning.
+            throw new InvalidArgumentException('The renderer needs starting again before it can do this. In its Terminal window press Ctrl and C, then run it again: ' . $this->folder->startCommand());
+        }
         $redraw = $action === 'redraw' ? self::chosen($data) : null;
         $stage = $action === 'redo_clips' ? $this->forgetTicked($id, $data) : $action;
         if (!$this->episodes->move($id, $status, $to, $extra)) {
@@ -119,6 +124,7 @@ class Actions
             case 'starts':
             case 'rough':
             case 'full':
+            case 'whole':
             case 'redo_clips':
                 $this->jobs->clips($id, $stage);
                 break;
@@ -141,6 +147,7 @@ class Actions
             'starts' => 'Sent to the renderer. Each one appears here as it is done.',
             'rough' => 'Sent to the renderer. Each one appears here as it is done.',
             'full' => 'Sent to the renderer. Each one appears here as it is done.',
+            'whole' => 'Sent to the renderer. It goes on until every clip is at full size, so you can leave it.',
             'redo_clips' => 'Sent to the renderer. Each one appears here as it is done.',
             'redraw' => 'New pictures are on the list for the renderer.', 'approve_images' => 'Pictures approved. The video is next for the renderer.',
             'draft' => 'A draft is next for the renderer, with a card wherever a picture is missing.',

@@ -25,7 +25,8 @@ def models(tmp_path_factory, monkeypatch):
         path.touch()
     ltx.write_text(f"#!{sys.executable}\nimport json, sys\nask = json.load(sys.stdin)\nopen({str(home / 'asked')!r}, 'a').write(json.dumps(ask) + '\\n')\n"
                    "if ask['prompt'] == 'break': sys.exit('out of memory')\nif ask['rough']: open(ask['stage'], 'wb').write(b'stage')\nopen(ask['output'], 'wb').write(b'clip')\n")
-    flux.write_text(f"#!{sys.executable}\nimport sys\nwords = sys.argv[1:]\nopen(words[words.index('--output') + 1], 'wb').write(open(words[words.index('--prompt-file') + 1], 'rb').read())\n")
+    flux.write_text(f"#!{sys.executable}\nimport sys\nwords = sys.argv[1:]\nsaid = open(words[words.index('--prompt-file') + 1], 'rb').read()\n"
+                    "open(words[words.index('--output') + 1], 'wb').write(open(words[words.index('--image-paths') + 1], 'rb').read() if said == b'A real picture' else said)\n")
     for path in (ltx, flux):
         path.chmod(0o755)
     monkeypatch.setattr(movement, "HOME", home)
@@ -79,6 +80,23 @@ def test_what_was_finished_is_kept_when_one_fails_and_not_made_again(root, model
     assert report["state"] == "failed" and "out of memory" in report["message"]
     assert [made["shot"] for made in report["result"]["clips"]] == ["s01a"]
     assert work(root, "rough", [clip("s01a"), clip("s01b")])["state"] == "done" and len(asked(models)) == 3
+
+
+def test_in_one_go_each_clip_does_every_stage_it_has_left(root, models):
+    every = ["starts", "rough", "full"]
+    report = work(root, "whole", [clip("s01a", stages=every[1:]), clip("s01b", stages=every, start_prompt="A real picture")])
+    assert report["state"] == "done", report
+    made = report["result"]["clips"]
+    assert [(one["shot"], one["stage"]) for one in made] == [("s01a", "rough"), ("s01a", "full"), ("s01b", "starts"), ("s01b", "rough"), ("s01b", "full")]
+    assert made[2]["prompt"] == "A real picture" and made[3]["prompt"] == "He runs"
+    rough, full = asked(models)[2:]
+    assert rough["seed"] == full["seed"] and full["stage"] == str((root / made[3]["path"]).with_suffix(".safetensors").resolve())
+
+
+def test_in_one_go_a_clip_that_fails_does_not_stop_the_others(root, models):
+    report = work(root, "whole", [clip("s01a", "break", stages=["rough", "full"]), clip("s01b", stages=["rough", "full"])])
+    assert report["state"] == "failed" and "1 of 2" in report["message"] and "out of memory" in report["message"]
+    assert [one["shot"] for one in report["result"]["clips"]] == ["s01b", "s01b"]
 
 
 def test_without_the_models_it_says_so(root, monkeypatch, tmp_path):

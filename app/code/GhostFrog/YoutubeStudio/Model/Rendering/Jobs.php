@@ -72,7 +72,7 @@ class Jobs
         match (true) {
             $kind === JobSpec::MIX => $this->mix($episodeId),
             $kind === JobSpec::RENDER => $this->render($episodeId),
-            in_array($kind, ClipList::STAGES, true) => $this->clips($episodeId, $kind),
+            in_array($kind, [...ClipList::STAGES, ClipList::WHOLE], true) => $this->clips($episodeId, $kind),
             default => $this->draw($episodeId),
         };
     }
@@ -166,8 +166,8 @@ class Jobs
             }
             return;
         }
-        if (in_array($job['kind'], ClipList::STAGES, true)) {
-            if ($this->finish($job, self::DONE, count((array)($result['clips'] ?? [])) . ' made.')) {
+        if (in_array($job['kind'], [...ClipList::STAGES, ClipList::WHOLE], true)) {
+            if ($this->finish($job, self::DONE, count(array_unique(array_column((array)($result['clips'] ?? []), 'shot'))) . ' made.')) {
                 $this->episodes->move($id, Workflow::DRAWING, Workflow::IMAGES);
             }
             return;
@@ -194,7 +194,7 @@ class Jobs
         foreach ($clips as $clip) {
             $path = $this->folder->accept($id, (string)$clip['path']);
             if (!in_array($path, $have, true)) {
-                $this->episodes->addPicture($id, (string)$clip['shot'], $path, (string)$clip['prompt'], ClipList::KEPT_AS[$job['kind']]);
+                $this->episodes->addPicture($id, (string)$clip['shot'], $path, (string)$clip['prompt'], ClipList::KEPT_AS[$clip['stage'] ?? $job['kind']]);
             }
         }
     }

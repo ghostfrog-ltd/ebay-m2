@@ -71,6 +71,16 @@ final class ClipsTest extends TestCase
         self::assertSame(77, ClipList::seed('x/clips/s01b-7-77-full.mp4'));
     }
 
+    public function testInOneGoEachClipDoesTheStagesItHasLeft(): void
+    {
+        $ahead = static fn(array $made): array => array_map(ClipList::ahead(...), array_column(ClipList::left(
+            ClipList::all(self::episode(self::plan()), self::SCENE + $made), ClipList::WHOLE), null, 'id'));
+        $rough = ['type' => 'rough', 'path' => 'x/clips/s01b-6-77.mp4', 'picked' => 1];
+        self::assertSame(['s01a' => ['rough', 'full'], 's01b' => ['starts', 'rough', 'full']], $ahead([]));
+        self::assertSame(['s01a' => ['rough', 'full'], 's01b' => ['full']], $ahead(['s01b' => [$rough]]));
+        self::assertSame(['s01a' => ['rough', 'full']], $ahead(['s01b' => [['type' => 'clip', 'path' => 'x/own/s01b.mp4', 'picked' => 1]]]));
+    }
+
     public function testASceneMovesOnceAllItsClipsAreMade(): void
     {
         $clip = static fn(string $id): array => [['type' => 'rough', 'path' => "x/clips/$id-6-77.mp4", 'picked' => 1]];

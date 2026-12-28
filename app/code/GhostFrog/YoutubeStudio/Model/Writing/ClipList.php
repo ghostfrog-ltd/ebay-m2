@@ -14,6 +14,8 @@ final class ClipList
     public const STARTS = 'starts';
     public const ROUGH = 'rough';
     public const FULL = 'full';
+    /** Every stage of each clip, one after another, without stopping for a look. */
+    public const WHOLE = 'whole';
     public const STAGES = [self::STARTS, self::ROUGH, self::FULL];
     /** What a finished one is kept as. */
     public const KEPT_AS = [self::STARTS => 'start', self::ROUGH => 'rough', self::FULL => 'clip'];
@@ -72,8 +74,20 @@ final class ClipList
             self::STARTS => $clip['start'] === null && $clip['made'] === null,
             self::ROUGH => $clip['start'] !== null && $clip['made'] === null,
             self::FULL => self::rough($clip),
+            self::WHOLE => $clip['made'] === null || self::rough($clip),
             default => false,
         }));
+    }
+
+    /** The stages a clip still has to go through. @return string[] */
+    public static function ahead(array $clip): array
+    {
+        return match (true) {
+            self::rough($clip) => [self::FULL],
+            $clip['made'] !== null => [],
+            $clip['start'] !== null => [self::ROUGH, self::FULL],
+            default => self::STAGES,
+        };
     }
 
     public static function rough(array $clip): bool

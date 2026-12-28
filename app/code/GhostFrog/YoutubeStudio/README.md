@@ -106,7 +106,8 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
   each scene is split into short clips, planned by Claude in a chat like the scenes. Each clip goes through three stages, and only
   what is ticked is made again: a starting picture (FLUX, with the scene's picture as the example), a rough clip (the first half of
   LTX, all the movement at half size), and full size (the second half, on the very same clip: the `.safetensors` file next to a rough
-  clip is what it carries on from). Both models are in `ghostfrog-animate` beside the project. See `ClipList`, `ClipJson`,
+  clip is what it carries on from). The `whole` job does every stage of each clip without stopping, for overnight; one that fails does
+  not stop the rest. Both models are in `ghostfrog-animate` beside the project. See `ClipList`, `ClipJson`,
   `movement.py` and `renderer/ltx/clip.py`, which uses inside parts of ltx-2-mlx 0.19.1: check it when that is updated.
 - **Voice**: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), on the Mac, Apache 2.0. It also gives the time of
   every word, which is what the captions and the diagrams follow.

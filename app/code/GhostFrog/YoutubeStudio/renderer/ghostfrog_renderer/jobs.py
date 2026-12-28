@@ -52,7 +52,7 @@ class Job:
             raise RuntimeError("This job is not one the renderer understands.")
         if spec["kind"] == "images":
             result = self.images()
-        elif spec["kind"] in movement.STAGES:
+        elif spec["kind"] in (*movement.STAGES, movement.WHOLE):
             result = self.clips()
         elif spec["kind"] == "render":
             result = render(spec, self.root, progress=self.progress, check=self.check)
@@ -64,36 +64,62 @@ class Job:
         self.report("done", 1, "Done", result)
 
     def clips(self) -> dict:
-        """One stage of the clips: the pictures they start from, rough clips, or those same clips at full size."""
-        spec, stage = self.spec, self.spec["kind"]
+        """One stage of the clips: the pictures they start from, rough clips, or those same clips at full size. Or every stage of
+        each clip, for leaving it to run: then one that goes wrong does not stop the others."""
+        spec, whole = self.spec, self.spec["kind"] == movement.WHOLE
         if not all(re.fullmatch(r"s\d{2,3}[a-z]", clip["id"]) for clip in spec["clips"]):
             raise RuntimeError("A clip has an odd name.")
+        steps = [(n, stage) for n, clip in enumerate(spec["clips"]) for stage in (clip["stages"] if whole else [spec["kind"]])]
+        if not all(stage in movement.STAGES for _, stage in steps):
+            raise RuntimeError("A clip has a stage the renderer does not know.")
+        if whole and not movement.ready():
+            raise RuntimeError(movement.HELP)
         self.made = {"clips": []}
-        total, done = movement.work(stage, spec["clips"]) or 1, 0.0
-        for n, clip in enumerate(spec["clips"]):
+        clips, wrong = [dict(clip) for clip in spec["clips"]], {}
+
+        def lasts(some: list) -> float:
+            return sum(movement.work(stage, [clips[n]]) * (movement.pace(self.root, stage) or movement.USUAL[stage]) for n, stage in some)
+
+        for i, (n, stage) in enumerate(steps):
+            if n in wrong:
+                continue
+            clip = clips[n]
             seed = int(clip.get("seed") or (self.number * 7919 + n))
             # The seed is in the name, as finishing a rough clip needs the same one.
             name = f"{spec['folder']}/clips/{clip['id']}-{self.number}-{seed}" + {"starts": "-start.png", "rough": ".mp4", "full": "-full.mp4"}[stage]
+            prompt = clip["start_prompt"] if whole and stage == movement.STARTS else clip["prompt"]
             # Picked up again after a stop, it does not make the finished ones twice.
             if not (self.root / name).is_file():
-                pace = movement.pace(self.root, stage)
-                wait = "" if pace is None else f", about {max(1, round(pace * (total - done) / 60))} minutes left"
+                left = lasts(steps[i:])
+                share = 1 - left / (lasts(steps) or 1)
+                known = all(movement.pace(self.root, each) is not None for _, each in steps[i:])
                 message = {"starts": "Drawing starting picture", "rough": "Making rough clip", "full": "Making full size clip"}[stage] \
-                    + f" {n + 1} of {len(spec['clips'])}{wait}"
-
-                def check() -> None:
-                    self.progress(done / total, message)
-
+                    + f" {n + 1} of {len(clips)}" + (f", about {max(1, round(left / 60))} minutes left" if known else "")
                 self.last = 0
-                picture, output = inside(self.root, clip["image"]), self.root / name
-                if stage == movement.STARTS:
-                    movement.start(picture, clip["prompt"], spec["format"], seed, output, self.root, check)
-                else:
-                    movement.animate(picture, clip["prompt"], clip["seconds"], spec["format"], seed, output, self.root, check, stage == movement.ROUGH,
-                                     inside(self.root, clip["rough"]) if clip.get("rough") else None)
-            done += movement.work(stage, [clip])
-            self.made["clips"].append({"shot": clip["id"], "path": name, "prompt": clip["prompt"]})
+                try:
+                    self._clip(stage, clip, prompt, seed, self.root / name, lambda: self.progress(share, message))
+                except RuntimeError as error:
+                    if not whole:
+                        raise
+                    wrong[n] = str(error)
+                    continue
+            self.made["clips"].append({"shot": clip["id"], "path": name, "prompt": prompt, "stage": stage})
+            # The next stage goes on from this one.
+            if stage == movement.STARTS:
+                clip["image"] = name
+            elif stage == movement.ROUGH:
+                clip.update(rough=name, seed=seed)
+        if wrong:
+            raise RuntimeError(f"{len(wrong)} of {len(clips)} clips could not be made. The others are done. The last one said: {list(wrong.values())[-1]}")
         return self.made
+
+    def _clip(self, stage: str, clip: dict, prompt: str, seed: int, output: Path, check) -> None:
+        picture = inside(self.root, clip["image"])
+        if stage == movement.STARTS:
+            movement.start(picture, prompt, self.spec["format"], seed, output, self.root, check)
+        else:
+            begun = inside(self.root, clip["rough"]) if stage == movement.FULL and clip.get("rough") else None
+            movement.animate(picture, prompt, clip["seconds"], self.spec["format"], seed, output, self.root, check, stage == movement.ROUGH, begun)
 
     def images(self) -> dict:
         spec = self.spec
@@ -179,7 +205,7 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     has_voice = voice.available()
     while True:
         write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice,
-                                         "movement": movement.ready(), "mixer": True, "asks": True})
+                                         "movement": movement.ready(), "mixer": True, "asks": True, "whole": True})
         if stop.wait(15):
             return
 

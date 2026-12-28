@@ -281,7 +281,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                 <div class="gfs-buttons"><?= $block->button('plan_clips', (string)($clips === [] ? __('Make the clip list') : __('Make the clip list again')), $clips === [] ? 'action-primary' : 'action-secondary') ?></div>
             </details>
             <?php if ($clips !== []): ?>
-            <p class="gfy-lead"><?= $e(__('%1 clips. Look at the pictures before making clips from them, and at the rough clips before finishing them. Tick any that are wrong, change the words if they are to blame, and only those are made again.', count($clips))) ?></p>
+            <p class="gfy-lead"><?= $e(__('%1 clips. Look at the pictures before making clips from them, and at the rough clips before finishing them. Tick any that are wrong, change the words if they are to blame, and only those are made again. To leave it running overnight, make them full size in one go: it does every step without stopping.', count($clips))) ?></p>
             <div class="gfs-cliprows"><?php foreach ($clips as $clip): $name = 'clip[' . $clip['id'] . ']'; $own = $clip['picture'] !== ''; ?>
                 <section class="gfs-cliprow">
                     <div class="gfs-see"><?php if ($clip['made'] !== null): ?><?php /* Without a picture of its own, it shows its first frame. */ ?><video controls muted loop <?php if ($clip['start'] !== null): ?>preload="none" poster="<?= $a($block->fileUrl($clip['start']['path'])) ?>"<?php else: ?>preload="metadata"<?php endif; ?> class="gfs-<?= $a($episode['format']) ?>" src="<?= $escaper->escapeUrl($block->fileUrl($clip['made']['path'])) ?>#t=0.01"></video>
@@ -316,7 +316,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <div class="gfs-buttons<?= $clips === [] ? '' : ' gfs-next' ?>">
                 <?php if ($clips !== []):
                     $starts = $block->stage('starts', $clips, true); $rough = $block->stage('rough', $clips, $starts === ''); $full = $block->stage('full', $clips, $starts . $rough === '');
-                    ?><?= $starts ?> <?= $rough ?> <?= $full ?>
+                    ?><?= $starts ?> <?= $rough ?> <?= $full ?> <?php /* With only the last stage left, it would be the same as Finish. */ ?><?= $starts . $rough === '' ? '' : $block->stage('whole', $clips, false) ?>
                     <?php if (array_filter($clips, static fn(array $clip): bool => $clip['made'] !== null || $clip['picture'] !== '' && $clip['start'] !== null) !== []): ?><?= $block->button('redo_clips', (string)__('Do the ticked ones again')) ?><?php endif; ?>
                     <?= $block->button('save', (string)__('Save')) ?><?php endif; ?>
                 <?php if ($block->missing() !== []): ?><?= $block->button('draft', (string)__('Make a draft without the missing pictures')) ?>

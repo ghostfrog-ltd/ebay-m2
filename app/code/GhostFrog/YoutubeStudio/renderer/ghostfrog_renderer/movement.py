@@ -16,6 +16,8 @@ LONGEST = 121               # Frames, about 5 seconds. It falls apart when it ha
 SIZES = {"short": (704, 1280), "long": (1280, 704)}
 STARTS, ROUGH, FULL = "starts", "rough", "full"
 STAGES = (STARTS, ROUGH, FULL)
+WHOLE = "whole"             # All of them for each clip, one after another.
+USUAL = {STARTS: 215, ROUGH: 50, FULL: 92}  # Seconds, until this Mac has a pace of its own.
 HELP = f"LTX and FLUX are not installed in {HOME}, so clips cannot be made."
 
 

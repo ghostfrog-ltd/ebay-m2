@@ -157,6 +157,7 @@ class EpisodePage extends Template
         $label = (string)match ($stage) {
             ClipList::STARTS => __('Make %1 starting pictures', count($left)),
             ClipList::ROUGH => __('Make %1 rough clips', count($left)),
+            ClipList::WHOLE => __('Make %1 clips full size in one go', count($left)),
             default => __('Finish %1 clips at full size', count($left)),
         };
         return $this->button($stage, $label . match (true) {
