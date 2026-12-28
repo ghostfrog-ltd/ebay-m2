@@ -240,8 +240,12 @@ class Folder
     {
         $file = self::ROOT . "/episodes/$episodeId/render/said/$name";
         $made = $this->json($file . '.json');
-        return $made === null ? null : (isset($made['error']) ? ['says' => 'The new voice could not be recorded: ' . $made['error']]
-            : ['url' => $this->url($file . '.flac'), 'lines' => $made['lines']]);
+        if (isset($made['error'])) {
+            // Said once, then forgotten, so asking again tries again.
+            $this->media()->delete($file . '.json');
+            return ['says' => 'The new voice could not be recorded: ' . $made['error']];
+        }
+        return $made === null ? null : ['url' => $this->url($file . '.flac'), 'lines' => $made['lines']];
     }
 
     /** Whether the renderer is in the middle of a job. */
@@ -258,7 +262,7 @@ class Folder
         $folder = self::ROOT . '/voices';
         $found = [];
         foreach ($media->isDirectory($folder) ? $media->read($folder) : [] as $path) {
-            if (preg_match('~/(b[fm]_[a-z]+-\d+|echo)\.(?:mp3|wav)$~', $path, $match) === 1) {
+            if (preg_match('~/([ab][fm]_[a-z]+-\d+|echo)\.(?:mp3|wav)$~', $path, $match) === 1) {
                 $found[$match[1]] = $this->url($path);
             }
         }
