@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GhostFrog\YoutubeStudio\Model\Writing;
 
+use GhostFrog\YoutubeStudio\Model\Rendering\Transitions;
 use InvalidArgumentException;
 
 /** Adds scenes to an episode and takes them out. In the list a scene is a shot, with any joined to it for what others say in it. Pure. */
@@ -14,7 +15,7 @@ final class SceneList
     {
         [, $end] = $shots === [] ? [0, 0] : self::find($shots, $after);
         $id = sprintf('s%02d', 1 + max([0, ...array_map(static fn(array $shot): int => (int)substr($shot['id'], 1), $shots)]));
-        $new = ['id' => $id, 'same_as' => null, 'joined' => false, 'added' => true, 'narration' => '', 'who' => '', 'take' => null, 'voice' => null, 'seconds' => 4,
+        $new = ['id' => $id, 'same_as' => null, 'joined' => false, 'added' => true, 'transition' => Transitions::CUT, 'narration' => '', 'who' => '', 'take' => null, 'voice' => null, 'seconds' => 4,
             'shows' => [], 'image_prompt' => '', 'moves' => '', 'type' => 'image', 'screen_text' => '', 'items' => [], 'people' => [], 'source' => null] + ($shots[0] ?? StoryShots::blank());
         array_splice($shots, $end, 0, [$new]);
         return [$shots, $id];

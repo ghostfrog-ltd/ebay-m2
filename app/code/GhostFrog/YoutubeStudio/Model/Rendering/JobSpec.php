@@ -123,6 +123,7 @@ class JobSpec
                 // Whoever speaks sounds as they are set now, not as they were when the scenes were made.
                 'voice' => ($shot['voice'] ?? null) === null ? null : ($said[$who]['voice'] ?? $shot['voice']), 'who' => $who,
                 'speed' => ($said[$who]['speed'] ?? 100) / 100, 'depth' => ($said[$who]['depth'] ?? 100) / 100, 'take' => $shot['take'] ?? null, 'joined' => $shot['joined'] ?? false, 'seconds' => $shot['seconds'] ?? 0,
+                'transition' => Transitions::of($shot),
                 'source' => $source === null ? null : ['title' => $source['title'], 'url' => $source['url']],
             ];
         }
@@ -134,6 +135,8 @@ class JobSpec
             'black' => Workflow::spoken($episode['kind']) ? 2 : 0,
             // Its picture and its voices are made apart, for the Mixer tab.
             'mixer' => Workflow::spoken($episode['kind']), 'said_by' => (object)$said,
+            // Kept with the picture, to tell when it no longer has the ones chosen.
+            'transitions' => (object)Transitions::used($episode['shot_list']),
             'look' => $episode['look'], 'title' => $episode['working_title'], 'channel' => $this->config->channelName(),
             'voice' => $this->config->voice(), 'speed' => $this->config->speed(),
             'captions' => $this->config->burnCaptions($episode['format']), 'caption_style' => $this->config->captionStyle(),

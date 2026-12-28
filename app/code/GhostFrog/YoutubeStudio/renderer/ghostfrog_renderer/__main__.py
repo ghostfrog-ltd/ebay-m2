@@ -1,11 +1,11 @@
-"""run watch | check | sample | styles"""
+"""run watch | check | sample | styles | transitions"""
 import argparse
 import os
 import shutil
 import tempfile
 from pathlib import Path
 
-from . import jobs, movement, pictures, sample, styles, voice
+from . import jobs, movement, pictures, sample, styles, transition_samples, voice
 from .render import render
 from .style import LOOKS
 
@@ -25,6 +25,7 @@ def main() -> None:
     example.add_argument("--look", choices=sorted(LOOKS), default="explainer")
     example.add_argument("--long", action="store_true", help="wide instead of upright")
     commands.add_parser("styles", help="make the samples missing from Magento's Styles page")
+    commands.add_parser("transitions", help="make the samples of the transitions again, after changing one")
     options = parser.parse_args()
     if options.command == "watch":
         if not options.root.parent.is_dir():
@@ -32,6 +33,8 @@ def main() -> None:
         jobs.watch(options.root)
     elif options.command == "check":
         check(options.root)
+    elif options.command == "transitions":
+        transition_samples.make()
     elif options.command == "styles":
         given_up = set()
         while styles.catch_up(options.root, given_up=given_up):

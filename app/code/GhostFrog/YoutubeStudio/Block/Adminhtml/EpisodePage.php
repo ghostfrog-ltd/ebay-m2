@@ -11,6 +11,7 @@ use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 use GhostFrog\YoutubeStudio\Model\Rendering\Standing;
+use GhostFrog\YoutubeStudio\Model\Rendering\Transitions;
 use GhostFrog\YoutubeStudio\Model\Scene\Film;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Styles;
@@ -271,6 +272,19 @@ class EpisodePage extends Template
     public function scenePlayer(): string
     {
         return $this->getViewFileUrl('GhostFrog_YoutubeStudio::js/scene/film.js');
+    }
+
+    /** A little video that shows a transition. */
+    public function transitionSample(string $name): string
+    {
+        return $this->getViewFileUrl('GhostFrog_YoutubeStudio::images/transitions/' . $name . '.mp4');
+    }
+
+    /** Whether the picture on the Mixer tab was made with other transitions than those chosen now. */
+    public function hasOldTransitions(): bool
+    {
+        $sheet = $this->folder->sheet((int)$this->episode['episode_id']);
+        return $sheet !== null && !Transitions::current($this->episode, $sheet);
     }
 
     /** @return string[] Shots whose picture is still missing. */

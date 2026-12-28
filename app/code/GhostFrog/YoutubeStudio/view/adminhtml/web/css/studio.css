@@ -156,3 +156,15 @@
 .gfs-large { background: none; border: 0; cursor: zoom-out; margin: auto; max-height: none; max-width: none; overflow: hidden; padding: 0; }
 .gfs-large::backdrop { background: rgba(0, 0, 0, .8); }
 .gfs-large img { display: block; height: 94vh; max-width: 94vw; object-fit: contain; width: auto; }
+.gfs-scene { min-width: 0; }
+/* The gap between two scenes. Nothing comes before the first. */
+.gfs-join { align-items: center; display: flex; gap: 1.2rem; justify-content: center; min-height: 4.4rem; padding: 0 0 1.2rem; }
+.gfs-scene:first-child .gfs-join { display: none; }
+.gfs-join label { align-items: center; display: flex; font-size: 1.3rem; gap: .8rem; }
+.gfs-join video { background: #20242a; height: 9.6rem; width: 5.4rem; }
+.gfs-samples { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); margin-top: 1.6rem; }
+.gfs-samples figure { margin: 0; }
+.gfs-samples video { aspect-ratio: 9 / 16; background: #20242a; display: block; width: 100%; }
+.gfs-samples figcaption { display: grid; font-size: 1.3rem; gap: .4rem; justify-items: start; margin-top: .6rem; }
+.gfs-samples figcaption span { color: #666; min-height: 3.6rem; }
+.gfs-samples button { padding: .5rem .9rem; white-space: nowrap; }

@@ -93,6 +93,7 @@ app/code/GhostFrog/YoutubeStudio/renderer/run check    # what is installed and w
 app/code/GhostFrog/YoutubeStudio/renderer/run watch    # leave this running while making videos
 app/code/GhostFrog/YoutubeStudio/renderer/run sample sample.mp4 --look blueprint
 app/code/GhostFrog/YoutubeStudio/renderer/run styles   # the clips on the Styles page
+app/code/GhostFrog/YoutubeStudio/renderer/run transitions # the samples of the transitions, after changing one
 app/code/GhostFrog/YoutubeStudio/renderer/run pictures # once: the model that draws the pictures
 ```
 
@@ -120,6 +121,8 @@ It needs `ffmpeg` and `uv` from Homebrew. The first run installs its Python pack
   after the first line, or nowhere: see Studio Configuration.
 - **Captions**: small and plain, a whole phrase at a time, in one of the styles in `captions.py`, chosen under Studio Configuration.
   No boxes, thick outlines or words lighting up: they make a video look cheap.
+- **Transitions**: chosen between two scenes on the Scenes tab and kept with the second one, so they move along with it. Drawn by `transitions.py`, half in
+  each scene, so the length stays the same. To add one, draw it there, name it in `Model/Rendering/Transitions.php` and run `run transitions` for its sample.
 - **Drawing**: Skia and OpenCV, in place of the plan's cairo, which has no ready-made Mac package.
 - **Mixer**: a story's picture (`render/picture.mp4`) and voices (`render/voices.flac`, with `sheet.json` saying who speaks when) are
   made apart. The Mixer tab plays them with the settings on the page; Finish the video sends a `mix` job, which takes seconds.

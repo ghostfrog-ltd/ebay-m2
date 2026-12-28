@@ -2,6 +2,7 @@
 use GhostFrog\YoutubeStudio\Model\Workflow;
 use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
+use GhostFrog\YoutubeStudio\Model\Rendering\Transitions;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\Lines;
 use GhostFrog\YoutubeStudio\Model\Writing\Plain;
@@ -192,9 +193,21 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
             <?php $strip(); ?>
             <?php if ($block->isStory()): ?><p><?= $e(__('The video will be about %1 long.', $block->filmLength())) ?></p><?php endif; ?>
             <?php if ($editing): ?><p class="gfy-help"><?= $e(__('Drag a picture, or a scene by its handle, to move it. Click a picture to go to it.')) ?> <span data-ordered role="status"></span></p><?php endif; ?>
+            <?php $joining = $editing || $status === Workflow::FINAL; if ($joining && count($shots) > 1): ?>
+            <details class="gfs-writer" data-transitions><summary><?= $e(__('Transitions: see them all')) ?></summary>
+                <p class="gfy-help"><?= $e(__('Choose one in the gap between two scenes, below. A few in a video are enough; most joins are best as a cut. Your video stays the same length.')) ?></p>
+                <div class="gfs-samples"><?php foreach (Transitions::ALL as $value => [$label, $good]): ?><figure><video muted loop playsinline preload="none" src="<?= $escaper->escapeUrl($block->transitionSample($value)) ?>"></video>
+                    <figcaption><strong><?= $e(__($label)) ?></strong><span><?= $e(__($good)) ?></span><button type="button" class="action-secondary" data-everywhere="<?= $a($value) ?>"><?= $e(__('Use it everywhere')) ?></button></figcaption></figure><?php endforeach; ?></div>
+            </details><?php endif; ?>
+            <?php if ($status === Workflow::FINAL && $joining && count($shots) > 1): ?><div class="gfs-buttons"><?= $block->button('rerender', (string)__('Make the video with these transitions')) ?> <?= $block->button('save', (string)__('Save')) ?></div>
+                <p class="gfy-help"><?= $e($block->isStory() ? __('It takes a minute or two and your clips stay as they are. Then press Finish the video on the Mixer tab.') : __('Your clips stay as they are.')) ?></p><?php endif; ?>
             <div class="gfs-rows">
             <?php $number = 0; foreach ($shots as $shot): $name = 'shot[' . $shot['id'] . ']'; $first = $shot['start']; $again = $shot['same_as'] ?? null; ?>
-                <section class="gfs-row" data-scene-id="<?= $a($shot['id']) ?>">
+                <div class="gfs-scene" data-scene-id="<?= $a($shot['id']) ?>">
+                <?php $join = Transitions::of($shot); if ($joining): ?><div class="gfs-join"><label><span><?= $e(__('Transition')) ?></span> <select class="admin__control-select" name="transition[<?= $a($shot['id']) ?>]" data-join><?php foreach (Transitions::ALL as $value => [$label]): ?><option value="<?= $a($value) ?>" data-sample="<?= $a($block->transitionSample($value)) ?>"<?= $join === $value ? ' selected' : '' ?>><?= $e(__($label)) ?></option><?php endforeach; ?></select></label>
+                    <video muted loop playsinline autoplay hidden aria-hidden="true"></video></div>
+                <?php elseif ($join !== Transitions::CUT): ?><div class="gfs-join"><span><?= $e(__('Transition: %1', __(Transitions::ALL[$join][0]))) ?></span></div><?php endif; ?>
+                <section class="gfs-row">
                     <?php if ($editing): ?><div class="gfs-grip" title="<?= $a(__('Drag to move this scene')) ?>"><span aria-hidden="true">&#8942;&#8942;</span><?= $e(__('Drag')) ?></div><?php endif; ?>
                     <?php if ($shot['needs_image']): ?><div class="gfs-see">
                         <?php if ($first === null): ?><div class="gfs-empty"><?= $e(__('No picture yet')) ?></div>
@@ -223,7 +236,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                         <?= $block->button('add_scene:' . $shot['id'], (string)__('Add a scene after this')) ?>
                         <?= $block->button('delete_scene:' . $shot['id'], (string)__('Delete this scene'), 'action-secondary', (string)__('Delete scene %1, with its words, its picture and its clips on the Video tab? This cannot be undone.', $number)) ?>
                     </div><?php endif; ?>
-                </section>
+                </section></div>
             <?php endforeach; ?>
             </div>
             <?php if ($editing): ?><div class="gfs-buttons">
@@ -425,6 +438,7 @@ $work = static function () use ($block, $e, $a, $episode, $status, $failed, $wor
                 </div>
                 <?php if ($final): ?>
                 <div class="gfs-buttons gfs-next">
+                    <?php if ($player !== null && $block->hasOldTransitions()): ?><div class="message message-warning"><?= $e(__('You changed a transition on the Scenes tab. Press Speak it again to put it in the video.')) ?></div><?php endif; ?>
                     <div class="message message-warning" data-stale hidden><?= $e(__('You changed a voice, a depth or a speed. You can hear it here already. Once you are happy with them all, press Speak it again, so that the pictures and the words on screen fit. It takes a minute or two, and your clips stay as they are.')) ?></div>
                     <?php if ($player !== null): ?><?= $block->button('finish', (string)($video === null ? __('Finish the video') : __('Finish the video again')), 'action-primary') ?> <?= $block->button('rerender', (string)__('Speak it again')) ?>
                     <?php else: ?><?= $block->button('rerender', (string)__('Make the pictures and voices'), 'action-primary') ?><?php endif; ?>
@@ -530,7 +544,7 @@ if ($block->isStory()) {
 }
 echo /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false);
 if ($shots !== []) {
-    echo /* @noEscape */ $secureRenderer->renderTag('script', [], 'require(["GhostFrog_YoutubeStudio/js/scene-order"], function (order) { order(document.querySelectorAll(".gfs-strip")); });', false);
+    echo /* @noEscape */ $secureRenderer->renderTag('script', [], 'require(["GhostFrog_YoutubeStudio/js/scene-order"], function (order) { order(document.querySelectorAll(".gfs-strip")); }); require(["GhostFrog_YoutubeStudio/js/transitions"], function (show) { show(document.querySelector(".gfs-form")); });', false);
 }
 if ($shots !== []) {
     echo /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module', 'src' => $block->scenePlayer()], ' ', false);

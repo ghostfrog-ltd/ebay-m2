@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import skia
 
-from . import captions, draw, mixer, shots, splash, voice
+from . import captions, draw, mixer, shots, splash, transitions, voice
 from .style import FPS, LOOKS, frame
 
 # Seconds of breath before a shot's words, after them, and longer after a diagram or chart to take it in. Shorts go
@@ -175,27 +175,66 @@ def shares(weights: list, frames: int) -> list:
     return [end - start for start, end in zip([0, *ends], ends)]
 
 
+class Source:
+    """A shot's own picture, frame after frame, without captions. It begins `early` frames before the shot does and goes on `late` frames
+    after it, for the transitions on either side, so that nothing stands still in them."""
+
+    def __init__(self, task: dict, size, page: np.ndarray, finish):
+        self.task, self.size, self.page, self.finish = task, size, page, finish
+        self.early, seen = task.get("early", 0), task["frames"] - task["black"]
+        self.index, self.last = -self.early, seen - 1
+        self.clip = Clips(task["clips"], size.width, size.height, self.early + seen + task.get("late", 0)) if task["clips"] else None
+        picture = draw.load_picture(task["picture"]) if task["picture"] else None
+        self.scene = shots.Scene(size, LOOKS[task["look"]], task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
+
+    def skip(self, frames: int) -> None:
+        self.index += frames
+        for _ in range(frames if self.clip else 0):
+            self.clip.frame()
+
+    def frame(self) -> np.ndarray:
+        index, self.index = self.index, self.index + 1
+        inside_ = min(max(index, 0), self.last)
+        if self.task["shot"]["type"] == "splash":
+            return splash.picture(self.size, self.task["shot"]["name"], self.task["shot"]["small"], inside_)
+        image = self.clip.frame() if self.clip else shots.render(self.scene, self.page.copy(), inside_)
+        return np.ascontiguousarray(self.finish.apply(image, inside_))
+
+    def close(self) -> None:
+        if self.clip:
+            self.clip.close()
+
+
 def draw_shot(task: dict) -> tuple:
     """Draws one shot to its own file. Runs in its own process."""
     cv2.setNumThreads(1)
     look, size = LOOKS[task["look"]], frame(task["format"], task["captions"])
     page = draw.paper(look, size.width, size.height)
     finish = draw.Finish(look, size.width, size.height)
-    picture = draw.load_picture(task["picture"]) if task["picture"] else None
-    scene = shots.Scene(size, look, task["shot"], task["words"], task["frames"] / FPS, task["channel"], picture)
-    clip = Clips(task["clips"], size.width, size.height, task["frames"] - task["black"]) if task["clips"] else None
-    encoder = _encoder(Path(task["path"]), size.width, size.height)
+    early, late = task.get("early", 0), task.get("late", 0)
     fade, seen = round(FADE * FPS), task["frames"] - task["black"]
+    own, other = Source(task, size, page, finish), None
+    encoder = _encoder(Path(task["path"]), size.width, size.height)
     try:
+        own.skip(early)
         for index in range(task["frames"]):
             if index >= seen:
                 encoder.stdin.write(BLACK * (size.width * size.height))
                 continue
-            if task["shot"]["type"] == "splash":
-                encoder.stdin.write(splash.picture(size, task["shot"]["name"], task["shot"]["small"], index).tobytes())
-                continue
-            image = clip.frame() if clip else shots.render(scene, page.copy(), index)
-            image = np.ascontiguousarray(finish.apply(image, index))
+            image = own.frame()
+            if index < early:
+                if index == 0:
+                    before = task["before"]
+                    other = Source(before, size, page, finish)
+                    other.skip(before.get("early", 0) + before["frames"])
+                image = transitions.frame(task["shot"]["transition"], other.frame(), image, early + index, early)
+            elif late and index >= seen - late:
+                if index == seen - late:
+                    if other:
+                        other.close()
+                    other = Source(task["after"], size, page, finish)
+                image = transitions.frame(task["after"]["shot"]["transition"], image, other.frame(), index - seen + late, late)
+            # Over the transition, so that the words stay readable in it.
             if task["captions"] and task["words"]:
                 captions.overlay(skia.Surface(image).getCanvas(), size, task["words"], index / FPS, task["caption_style"])
             if task["black"] and index >= seen - fade:
@@ -205,8 +244,9 @@ def draw_shot(task: dict) -> tuple:
         pass
     finally:
         encoder.stdin.close()
-        if clip:
-            clip.close()
+        own.close()
+        if other:
+            other.close()
     message = encoder.stderr.read().decode(errors="replace")
     if encoder.wait() != 0:
         raise RuntimeError(f"ffmpeg failed on shot {task['shot']['id']}: {message[-400:]}")
@@ -236,6 +276,11 @@ def tasks(job: dict, placed: list, root: Path, folder: Path) -> list:
                        "picture": str(inside(root, picture)) if picture else None,
                        "clips": [{"path": str(inside(root, clip["file"])), "seconds": max(.1, float(clip["seconds"]))} for clip in clips],
                        "path": str(folder / f"shot-{n:03d}.mp4")})
+    for last, now in zip(result, result[1:]):
+        now["early"] = last["late"] = transitions.half(now["shot"].get("transition"), last["frames"] - last["black"], now["frames"] - now["black"], FPS)
+    # Each draws its own half of a transition, so it needs to know what is on the other side.
+    for last, now, plain in [(last, now, dict(last)) for last, now in zip(result, result[1:]) if now["early"]]:
+        now["before"], last["after"] = plain, {key: value for key, value in now.items() if key != "before"}
     return result
 
 
@@ -308,7 +353,8 @@ def render(job: dict, root: Path, narrator=None, progress=lambda share, message:
         # The sound is put to it on its own page.
         _picture(work, parts, output / mixer.PICTURE)
         mixer.save(output, narration, {"length": total / FPS, "fade": max(1.5, float(job.get("black") or 0)),
-                                       "lines": sorted(lines, key=lambda line: line["start"]), "people": job.get("said_by") or {}})
+                                       "lines": sorted(lines, key=lambda line: line["start"]), "people": job.get("said_by") or {},
+                                       "transitions": job.get("transitions") or {}})
         video = output / mixer.PICTURE
     else:
         _join(work, narration, total / FPS, job, root, parts, video)

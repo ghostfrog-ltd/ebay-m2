@@ -9,6 +9,7 @@ use GhostFrog\YoutubeStudio\Model\Rendering\JobSpec;
 use GhostFrog\YoutubeStudio\Model\Rendering\Jobs;
 use GhostFrog\YoutubeStudio\Model\Rendering\Mixer;
 use GhostFrog\YoutubeStudio\Model\Rendering\Standing;
+use GhostFrog\YoutubeStudio\Model\Rendering\Transitions;
 use GhostFrog\YoutubeStudio\Model\Scene\Films;
 use GhostFrog\YoutubeStudio\Model\Writing\Assets;
 use GhostFrog\YoutubeStudio\Model\Writing\ClipJson;
@@ -92,6 +93,9 @@ class Actions
             if (!Mixer::current($this->episodes->get($id), $sheet)) {
                 throw new InvalidArgumentException('A voice, a speed or a depth has changed since the voices were made. Press Speak it again first.');
             }
+            if (!Transitions::current($this->episodes->get($id), $sheet)) {
+                throw new InvalidArgumentException('A transition has changed since the pictures were put together. Press Speak it again first.');
+            }
         }
         if ($action === 'back_to_mixer' && ($this->jobs->latest($id)['kind'] ?? '') !== JobSpec::MIX) {
             throw new InvalidArgumentException('The pictures and voices are still being made.');
@@ -102,6 +106,11 @@ class Actions
         if ($action === 'whole' && !Standing::off($renderer = $this->folder->renderer()) && !($renderer['whole'] ?? false)) {
             // An older one would refuse it, and nobody would know until the morning.
             throw new InvalidArgumentException('The renderer needs starting again before it can do this. In its Terminal window press Ctrl and C, then run it again: ' . $this->folder->startCommand());
+        }
+        if (in_array($action, ['approve_images', 'draft', 'rerender'], true) && Transitions::used($this->episodes->get($id)['shot_list']) !== []
+            && !Standing::off($renderer = $this->folder->renderer()) && !($renderer['transitions'] ?? false)) {
+            // An older one would leave them out without a word.
+            throw new InvalidArgumentException('Your transitions are saved, but the renderer needs starting again before it can make them. In its Terminal window press Ctrl and C, then run it again: ' . $this->folder->startCommand());
         }
         $redraw = $action === 'redraw' ? self::chosen($data) : null;
         $stage = $action === 'redo_clips' ? $this->forgetTicked($id, $data) : $action;
@@ -286,6 +295,13 @@ class Actions
             $this->saveScript($episode, $data);
             $this->saveAssets($this->episodes->get($id), $data, $files);
             $this->saveSound($this->episodes->get($id), $data);
+        }
+        if (is_array($data['transition'] ?? null) && in_array($episode['status'], [Workflow::IMAGES, Workflow::FINAL], true)) {
+            $shots = Transitions::choose($episode['shot_list'], $data['transition']);
+            if ($shots !== $episode['shot_list']) {
+                $this->episodes->change($id, ['shot_list' => $shots]);
+                $episode['shot_list'] = $shots;
+            }
         }
         switch ($episode['status']) {
             case Workflow::IMAGES:

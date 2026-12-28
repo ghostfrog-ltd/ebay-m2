@@ -205,7 +205,7 @@ def _heartbeat(root: Path, stop: threading.Event) -> None:
     has_voice = voice.available()
     while True:
         write(root / "renderer.json", {"seen_at": int(time.time()), "images": pictures.ready(), "voice": has_voice,
-                                         "movement": movement.ready(), "mixer": True, "asks": True, "whole": True})
+                                         "movement": movement.ready(), "mixer": True, "asks": True, "whole": True, "transitions": True})
         if stop.wait(15):
             return
 
