@@ -42,6 +42,19 @@ whether it has controllers ends in `-contents-unstated`, because many of those
 are bare headsets. The source starts as Collect Only: switch that off
 on the source in Admin once enough sold prices have built up.
 
+## FPV
+
+`ebay-fpv` collects UK listings for FPV drones and their parts from Radio Control
+& RC Toys (2562) and Cameras & Photography (625), every two hours. The searches
+name makers and parts, and leave out "wifi" and "foldable", because most
+listings that just say FPV are toys. Buy It Now listings under £5 are left out.
+It costs about 120 Browse calls a day. `Rules/Fpv` gives every listing an item
+type (drone, controller, goggles, camera, board, motor and so on), which the
+listings grid can filter by, and a key when it knows the model. A DJI drone that
+does not say what comes with it ends in `-contents-unstated`. FPV listings are
+kept out of `ebay-vr` and `ebay-actioncams` by `exclude_titles`. The source
+starts as Collect Only.
+
 ## Price precision
 
 Run Magento's `setup:upgrade` to apply the declarative price changes before

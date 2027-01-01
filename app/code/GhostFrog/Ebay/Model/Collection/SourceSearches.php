@@ -228,6 +228,8 @@ final class SourceSearches
             // straps, face covers and grips. Auctions have none, because headsets often start at 99p.
             'categories' => [183067],
             'exclude_leaf_categories' => [183069, 183070],
+            // FPV goggles are listed here too. They belong to ebay-fpv, and a listing has only one source.
+            'exclude_titles' => '~\b(?:fpv|dji goggles?)\b~i',
             'filters' => [
                 'bin' => 'itemLocationCountry:GB,price:[15..],priceCurrency:GBP',
                 'auction' => 'itemLocationCountry:GB',
@@ -235,6 +237,43 @@ final class SourceSearches
             'page_size' => 200,
             // No search words: the whole category.
             'queries' => [''],
+        ],
+        'ebay-fpv' => [
+            // FPV drones and everything they are built and flown with (Rules/Fpv): controllers, goggles, cameras,
+            // video transmitters, flight controllers, ESCs, motors, receivers, batteries, frames and the rest.
+            // Radio Control & RC Toys (2562) and Cameras & Photography (625), because sellers use both. "FPV" alone
+            // is mostly WiFi toys, so those words are left out and the searches name the makers and parts instead.
+            // On 2027-01-01 these held about 5,000 Buy It Now listings and 130 auctions, roughly 60 new a day, so
+            // one page of 200 per search covers a run, at about 120 Browse calls a day.
+            'categories' => [2562, 625],
+            // Under £5 is mostly screws, lanyards and single propellers. Auctions have no floor.
+            'filters' => [
+                'bin' => 'itemLocationCountry:GB,price:[5..],priceCurrency:GBP',
+                'auction' => 'itemLocationCountry:GB',
+            ],
+            'page_size' => 200,
+            'category_queries' => [
+                2562 => [
+                    'fpv -wifi -foldable',
+                    '(cinewhoop, whoop, tinywhoop, mobula, meteor65, meteor75, nazgul, geprc, iflight, betafpv, '
+                        . 'happymodel, flywoo, diatone, darwinfpv, emax)',
+                    '(radiomaster, frsky, taranis, tx16s, "jumper t", elrs, expresslrs, crossfire, "fs-i6x", '
+                        . '"tbs tango", "tbs mambo")',
+                    '("flight controller", betaflight, speedybee, matek, mamba, f405, f722, h743, "4in1 esc", '
+                        . '"4-in-1 esc", "blheli_s", blheli, pixhawk)',
+                    '(vtx, runcam, caddx, foxeer, walksnail, hdzero, "air unit", "fat shark", fatshark, skyzone, '
+                        . 'eachine, rapidfire, "video transmitter")',
+                    '(tmotor, 2207, 2306, 2806, 1404, xing, gemfan, hqprop, "hq prop", dalprop, "racing drone")',
+                    '(tattu, cnhl, gnb, gaoneng, ovonic) (lipo, lihv, battery, batteries)',
+                ],
+                625 => [
+                    'fpv -wifi -foldable',
+                    '(avata, "dji fpv", "dji goggles", "air unit", "motion controller", "goggles 3", "goggles 2", '
+                        . '"goggles n3", "goggles v2")',
+                    '(cinewhoop, whoop, geprc, iflight, betafpv, happymodel, runcam, caddx, foxeer, walksnail, '
+                        . 'hdzero, fatshark, "fat shark", skyzone, radiomaster, eachine)',
+                ],
+            ],
         ],
         'ebay-retro-pc' => [
             'getitem_needs_title_key' => true,
@@ -251,6 +290,8 @@ final class SourceSearches
         ],
         'ebay-actioncams' => [
             'getitem_needs_title_key' => true,
+            // FPV drones belong to ebay-fpv. A GoPro sold for one is still a GoPro.
+            'exclude_titles' => '~^(?!.*\bgopro\b).*\b(?:fpv|avata)\b~i',
             'categories' => [11724, 179697],
             'queries' => ['a'],
         ],

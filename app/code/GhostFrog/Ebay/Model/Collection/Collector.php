@@ -159,6 +159,7 @@ final class Collector
             ? null : new DateTimeImmutable($source['last_scraped_at'], new DateTimeZone('UTC'));
         $excludedLeaves = array_map('strval', $definition['exclude_leaf_categories'] ?? []);
         $keepVariations = !empty($definition['keep_variations']);
+        $excludedTitles = $definition['exclude_titles'] ?? null;
         // Buy It Now runs at the source's interval; auctions only when their own interval has passed.
         $auctionsDue = $this->auctionsDueAt($source);
         $auctionsDue = $auctionsDue === null || $auctionsDue <= $now;
@@ -189,6 +190,9 @@ final class Collector
             }
             $leaf = $item['leafCategoryIds'][0] ?? null;
             if ($excludedLeaves !== [] && is_scalar($leaf) && in_array((string)$leaf, $excludedLeaves, true)) {
+                continue;
+            }
+            if ($excludedTitles !== null && preg_match($excludedTitles, (string)($item['title'] ?? ''))) {
                 continue;
             }
             // One sold-out variation says nothing about the others; the snapshot reads the whole listing.

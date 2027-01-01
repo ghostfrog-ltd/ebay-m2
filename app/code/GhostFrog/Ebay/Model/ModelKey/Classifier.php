@@ -9,6 +9,7 @@ use GhostFrog\Ebay\Model\ModelKey\Rules\Cameras;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Components;
 use GhostFrog\Ebay\Model\ModelKey\Rules\ConsoleAccessories;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Consoles;
+use GhostFrog\Ebay\Model\ModelKey\Rules\Fpv;
 use GhostFrog\Ebay\Model\ModelKey\Rules\Headphones;
 use GhostFrog\Ebay\Model\ModelKey\Rules\HondaMsx125;
 use GhostFrog\Ebay\Model\ModelKey\Rules\HondaNc750;
@@ -51,7 +52,7 @@ final class Classifier
 
     /**
      * The listing columns a classification decides: model_key always, and for sources with item types
-     * (ebay-rc) also item_type, key_source and the canonical brand.
+     * also item_type (ebay-rc and ebay-fpv), key_source and the canonical brand (ebay-rc).
      *
      * @return array<string, ?string>
      */
@@ -73,6 +74,9 @@ final class Classifier
     /** @return array<string, ?string> model_key, plus the DETAIL_COLUMNS the source's rules decide */
     public function columns(string $source, string $title, array $attrs): array
     {
+        if (strtolower(trim($source)) === Fpv::SOURCE) {
+            return trim($title) === '' ? ['model_key' => 'unknown'] : Fpv::classify($attrs, $title);
+        }
         if (strtolower(trim($source)) !== RcCars::SOURCE) {
             $key = $this->plainKey($source, $title, $attrs);
             if (!in_array(strtolower(trim($source)), self::ACCESSORY_SOURCES, true)) {

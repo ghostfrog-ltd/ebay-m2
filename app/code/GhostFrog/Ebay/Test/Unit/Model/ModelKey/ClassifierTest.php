@@ -132,6 +132,12 @@ final class ClassifierTest extends TestCase
             [],
             'vr-meta-quest-3-512gb',
         ];
+        yield 'ebay-fpv' => [
+            'ebay-fpv',
+            'RadioMaster Pocket ELRS 2.4GHz Transmitter Charcoal Remote Control RC FPV',
+            [],
+            'fpv-radio-radiomaster-pocket-elrs',
+        ];
         yield 'ebay-stick-drift' => [
             'ebay-stick-drift',
             'Sony DualSense PS5 Wireless Controller - stick drift',

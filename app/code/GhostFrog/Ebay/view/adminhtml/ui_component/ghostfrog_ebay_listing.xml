@@ -129,7 +129,7 @@
         </column>
         <column name="item_type" component="Magento_Ui/js/grid/columns/select" sortOrder="190">
             <settings>
-                <options class="GhostFrog\Ebay\Model\Config\Source\RcItemTypes"/>
+                <options class="GhostFrog\Ebay\Model\Config\Source\ItemTypes"/>
                 <filter>select</filter>
                 <dataType>select</dataType>
                 <visible>false</visible>
