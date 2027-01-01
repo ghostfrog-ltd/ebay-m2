@@ -9,9 +9,9 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
 
 /**
- * Registers the guitar effects pedals source. It starts enabled because SourceSearches marks it collect-only:
- * it builds price history without opportunities or alerts until that flag is removed. Postage and profit suit
- * a compact pedal, and with one key per model it needs fewer comps than the default.
+ * Registers the guitar effects pedals source. It starts enabled because SetSourceCollectOnly marks it
+ * collect-only: it builds price history without opportunities or alerts until that is changed in Admin.
+ * Postage and profit suit a compact pedal, and with one key per model it needs fewer comps than the default.
  */
 class AddPedalsSource implements DataPatchInterface
 {

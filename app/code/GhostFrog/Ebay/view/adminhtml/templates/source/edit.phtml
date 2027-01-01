@@ -1,5 +1,6 @@
 <?php
 
+use GhostFrog\Ebay\Model\Collection\SourceSearches;
 use GhostFrog\Ebay\Model\Comps\Valuation;
 use GhostFrog\Ebay\Model\ResourceModel\Source;
 use Magento\Backend\Block\Template;
@@ -12,6 +13,8 @@ use Magento\Framework\View\Helper\SecureHtmlRenderer;
 $source = $block->getData('source');
 $search = $block->getData('search');
 $enabled = (int)$source['enabled'] === 1;
+$collectOnly = (int)($source['collect_only'] ?? 0) === 1;
+$isResearch = in_array((string)($source['domain'] ?? ''), SourceSearches::research(), true);
 $seconds = (int)$source['scrape_interval_seconds'];
 $minutes = max(Source::MIN_INTERVAL_MINUTES, (int)round($seconds / 60));
 $details = [
@@ -70,6 +73,26 @@ $colour = (string)($source['colour'] ?? '');
                         <?= $escaper->escapeHtml(__(
                             'Disabling pauses all work for this source: eBay searches, Trading enrichment, condition checks, model keys, final-price lookups, opportunities, price checks and alerts. Collected listings stay in Magento, and queued work resumes when the source is enabled again.'
                         )) ?>
+                    </div>
+                </div>
+            </div>
+            <div class="admin__field admin__field-wide">
+                <label class="admin__field-label" for="source-collect-only">
+                    <span><?= $escaper->escapeHtml(__('Collect Only')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <select class="admin__control-select" id="source-collect-only" name="source[collect_only]"
+                            aria-describedby="source-collect-only-note">
+                        <option value="0" <?= $collectOnly ? '' : 'selected' ?>><?= $escaper->escapeHtml(__('No')) ?></option>
+                        <option value="1" <?= $collectOnly ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Yes')) ?></option>
+                    </select>
+                    <div class="admin__field-note" id="source-collect-only-note">
+                        <?= $escaper->escapeHtml(__(
+                            'When set to Yes, this source still collects listings and builds sold comps for price history, but stays out of Opportunities, Accessories, Hot Picks, price checks and alerts. Setting it to Yes drops existing opportunities for this source; setting it to No rebuilds them on the next indexer run.'
+                        )) ?>
+                        <?php if ($isResearch): ?>
+                            <strong><?= $escaper->escapeHtml(__('This is a research source, so it always stays out of Opportunities, comps and alerts regardless of this setting.')) ?></strong>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

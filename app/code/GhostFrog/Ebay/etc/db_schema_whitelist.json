@@ -540,6 +540,7 @@
             "type": true,
             "base_url": true,
             "enabled": true,
+            "collect_only": true,
             "created_at_utc": true,
             "updated_at_utc": true,
             "niche": true,

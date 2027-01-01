@@ -750,6 +750,7 @@
         <column xsi:type="varchar" name="type" nullable="false" length="64" default="website" comment="Type"/>
         <column xsi:type="longtext" name="base_url" nullable="false" comment="Base URL"/>
         <column xsi:type="boolean" name="enabled" nullable="true" default="true" comment="Enabled"/>
+        <column xsi:type="boolean" name="collect_only" nullable="false" default="false" comment="Collect for price history only, without opportunities, price checks or alerts"/>
         <column xsi:type="datetime" name="created_at_utc" nullable="false" on_update="false" comment="Created at UTC"/>
         <column xsi:type="datetime" name="updated_at_utc" nullable="false" on_update="false" comment="Updated at UTC"/>
         <column xsi:type="longtext" name="niche" nullable="true" comment="Niche"/>

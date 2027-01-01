@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace GhostFrog\Ebay\Model\Collection;
 
+/**
+ * What each source searches for. Whether a source is collect-only (price history, with no opportunities, price
+ * checks or alerts) is not set here: it is the collect_only column of ghostfrog_ebay_sources, edited in Admin.
+ * A data patch that adds a source to collect only must insert collect_only = 1.
+ */
 final class SourceSearches
 {
-    /**
-     * Source domains collected for price history only, with no opportunities, price checks or alerts.
-     * Research sources are included: they are collect-only and more besides (see research()).
-     */
-    public static function collectOnly(): array
-    {
-        return array_keys(array_filter(
-            self::DEFINITIONS,
-            static fn(array $definition): bool => !empty($definition['collect_only']) || !empty($definition['research'])
-        ));
-    }
-
     /**
      * Source domains collected as research data only. On top of the collect-only exclusions, their sales never
      * become sold comparables and their listings get no Trading enrichment, condition checks or final-price
@@ -46,8 +39,6 @@ final class SourceSearches
     // Search seeds from the Python retrieve adapters, keyed by sources.domain.
     public const DEFINITIONS = [
         'motomine' => [
-            // Collected for price tracking only: never valued as an opportunity, price-checked or alerted.
-            'collect_only' => true,
             'seller' => 'motomine',
             'page_limit' => 4,
             'listing_limit' => 250,
@@ -56,9 +47,6 @@ final class SourceSearches
         'ebay-motorcycles' => [
             // Every complete bike, working or spares/repair, from UK sellers other than MotoMine (its own
             // source). Keys match MotoMine's without the "motomine-" prefix, so the two line up by model.
-            // Collected for price history only from 2026-12-13; switch collect_only off after three or four
-            // weeks to start valuing it and looking for cheap bikes.
-            'collect_only' => true,
             // Motorcycles & Scooters (422), without Trikes, ATVs & Quads (18449). On 2026-12-13 it held about
             // 440 auctions and 900 Buy It Now bikes, roughly 125 new a day. Its 35,000 classified ads are left
             // out: they never show a sold price.
@@ -216,9 +204,7 @@ final class SourceSearches
             'queries' => ['(drift, drifting)'],
         ],
         'ebay-pedals' => [
-            // Guitar effects pedals, tracked model by model (Rules/Pedals). Collected for price history only
-            // from 2026-12-02; switch collect_only off after three or four weeks to start valuing and alerting.
-            'collect_only' => true,
+            // Guitar effects pedals, tracked model by model (Rules/Pedals).
             // Effects Pedals (181222, from the Taxonomy API), without its Boards & Cases (41412) and
             // Power Supplies (101975) leaves. UK sellers only, so postage matches the source setting.
             'categories' => [181222],
@@ -235,9 +221,7 @@ final class SourceSearches
             ],
         ],
         'ebay-vr' => [
-            // VR headsets, their controllers and official parts (Rules/Vr). Collected for price history only from
-            // 2026-12-25; switch collect_only off after three or four weeks to start valuing and alerting.
-            'collect_only' => true,
+            // VR headsets, their controllers and official parts (Rules/Vr).
             // All of Virtual Reality (183067, from the Taxonomy API), without Smartphone VR Headsets (183069) and
             // Cases, Covers & Skins (183070). On 2026-12-25 it held about 200 UK auctions and 5,500 Buy It Now
             // listings, so one search of 200 results per sale type covers it. The Buy It Now floor drops cheap new

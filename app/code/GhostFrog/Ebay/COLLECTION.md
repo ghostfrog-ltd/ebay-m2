@@ -39,8 +39,8 @@ It costs about 25 to 40 Browse calls a day. `Rules/Vr` keys headsets by model,
 storage and contents, and controllers and official parts as `accessory-vr-...`
 with `is_accessory` set. A headset whose title and description never say
 whether it has controllers ends in `-contents-unstated`, because many of those
-are bare headsets. The source is `collect_only` from 2026-12-25: remove that in
-`SourceSearches` once enough sold prices have built up.
+are bare headsets. The source starts as Collect Only: switch that off
+on the source in Admin once enough sold prices have built up.
 
 ## Price precision
 
@@ -213,8 +213,8 @@ auctions and 900 Buy It Now bikes, roughly 125 new a day. Its search has no
 query, because eBay treats a seed such as `a` as a word and returned only 9 of
 the auctions. Bikes are keyed from item specifics with MotoMine's rule, without
 the `motomine-` prefix, so `yamaha-mt07-690cc` here lines up with
-`motomine-yamaha-mt07-690cc`. The source is collect-only until it has three or
-four weeks of sold prices.
+`motomine-yamaha-mt07-690cc`. The source starts as Collect Only: switch
+that off in Admin once it has three or four weeks of sold prices.
 
 ### RC listings: brand, item type and key
 
@@ -292,10 +292,11 @@ as pending but never alerts.
 ### Research sources: 3D-printed RC parts
 
 A source whose definition in `SourceSearches` sets `'research' => true` collects
-research data only. It goes further than `collect_only`:
+research data only. It goes further than Collect Only, whatever that is
+set to in Admin:
 
 - It never appears in Opportunities, gets no price checks and sends no alerts.
-  These are the `collect_only` exclusions, which research sources inherit.
+  These are the Collect Only exclusions, which research sources inherit.
 - Its sales are never sold comparables, so they also stay out of Repeat Demand.
 - Its listings get no early model key, Trading enrichment, condition checks or
   final-price checks.
@@ -393,7 +394,7 @@ working nor faulty. Refurbishers' grading notes mention dead pixels and
 sellers write "no cracked screen", so that text is too loose to sort by.
 Accessories, boxes, parts of a device, job lots and locked devices stay out of
 both. Every source has a faulty track, though MotoMine is collected for price
-history only (`collect_only` in `SourceSearches`): it builds comps but never
+history only (Collect Only on the source in Admin): it builds comps but never
 appears in either Opportunities list, gets no price checks and sends no
 alerts. In a game title "dead" does not count
 as a fault, because it is usually part of the name (Evil Dead, Red Dead). The

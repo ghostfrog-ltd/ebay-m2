@@ -137,7 +137,8 @@ final class Picker
             ->where('l.price_current > 0')
             ->where("l.sale_type = 'bin' OR (l.sale_type = 'both' AND l.price_bin_current > 0)")
             ->where("l.end_time > UTC_TIMESTAMP() OR (l.end_time IS NULL AND l.sale_type = 'bin')")
-            ->where(Source::activeListing($this->resource, 'l'));
+            ->where(Source::activeListing($this->resource, 'l'))
+            ->where(Source::notCollectOnly($this->resource, 'l'));
     }
 
     /** Wraps the list's select with the thresholds, ranking and limit. */

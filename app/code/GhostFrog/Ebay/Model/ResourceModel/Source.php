@@ -53,6 +53,20 @@ class Source
     }
 
     /**
+     * SQL condition that is true unless the listing aliased $listingAlias belongs to a collect-only source, which
+     * is kept for its price history. Lists of things to buy apply it alongside activeListing().
+     */
+    public static function notCollectOnly(ResourceConnection $resource, string $listingAlias = 'a'): string
+    {
+        return sprintf(
+            'NOT EXISTS (SELECT 1 FROM %s AS gf_collect_only_source WHERE gf_collect_only_source.id = %s.source_id'
+            . ' AND gf_collect_only_source.collect_only = 1)',
+            $resource->getConnection()->quoteIdentifier($resource->getTableName(self::TABLE)),
+            $listingAlias
+        );
+    }
+
+    /**
      * SQL condition that is true unless the listing aliased $listingAlias belongs to a research source
      * (SourceSearches::research()). Research listings stay out of comps, enrichment and final-price checks.
      */
@@ -224,6 +238,12 @@ class Source
             'enabled' => (int)$input['enabled'],
             'scrape_interval_seconds' => self::intervalSeconds($input['interval_minutes']),
         ];
+        if (array_key_exists('collect_only', $input)) {
+            if (!in_array($input['collect_only'], ['0', '1'], true)) {
+                throw new LocalizedException(__('Choose Yes or No for Collect Only.'));
+            }
+            $values['collect_only'] = (int)$input['collect_only'];
+        }
         foreach (self::PRICING_FIELDS as $field) {
             if (array_key_exists($field, $input)) {
                 $values[$field] = $field === 'min_comps'
@@ -256,7 +276,7 @@ class Source
                     $changes + ['updated_at_utc' => gmdate('Y-m-d H:i:s')],
                     ['id = ?' => $id]
                 );
-                if (($changes['enabled'] ?? null) === 0) {
+                if (($changes['enabled'] ?? null) === 0 || ($changes['collect_only'] ?? null) === 1) {
                     $this->removeOpportunities([$id]);
                 }
             }
@@ -266,7 +286,11 @@ class Source
             throw $exception;
         }
         $repriced = array_intersect_key($changes, array_flip(self::PRICING_FIELDS)) !== [];
-        if (($changes['enabled'] ?? null) === 1 || ($repriced && ($changes['enabled'] ?? $current['enabled']) === 1)) {
+        $activeAfter = ($changes['enabled'] ?? $current['enabled']) === 1
+            && ($changes['collect_only'] ?? $current['collect_only']) === 0;
+        if (($changes['enabled'] ?? null) === 1 && $activeAfter
+            || ($changes['collect_only'] ?? null) === 0 && $activeAfter
+            || ($repriced && $activeAfter)) {
             $this->rebuildOpportunities();
         }
     }
@@ -322,7 +346,7 @@ class Source
         $db = $this->resource->getConnection();
         $source = $db->fetchRow($db->select()
             ->from($this->resource->getTableName(self::TABLE), [
-                'id', 'name', 'domain', 'type', 'niche', 'base_url', 'enabled', 'scrape_interval_seconds',
+                'id', 'name', 'domain', 'type', 'niche', 'base_url', 'enabled', 'collect_only', 'scrape_interval_seconds',
                 'min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'max_buy_price', 'min_comps', 'colour', 'last_scraped_at', 'created_at_utc', 'updated_at_utc',
             ])
             ->where('id = ?', $id)
@@ -337,6 +361,7 @@ class Source
     {
         $values = [
             'enabled' => (int)$source['enabled'] === 1 ? 1 : 0,
+            'collect_only' => (int)($source['collect_only'] ?? 0) === 1 ? 1 : 0,
             'scrape_interval_seconds' => (int)$source['scrape_interval_seconds'],
         ];
         foreach (['min_profit', 'min_roi_percent', 'shipping', 'selling_fee_percent', 'max_buy_price'] as $field) {

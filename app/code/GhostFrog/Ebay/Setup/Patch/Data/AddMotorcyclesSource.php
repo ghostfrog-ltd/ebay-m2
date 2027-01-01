@@ -10,8 +10,8 @@ use Magento\Framework\Setup\Patch\DataPatchInterface;
 
 /**
  * Registers the whole-bike source: every complete motorcycle from UK sellers other than MotoMine. It starts
- * enabled because SourceSearches marks it collect-only: it builds price history without opportunities or
- * alerts until that flag is removed. Bike models are spread thin, so it needs fewer comps than the default.
+ * enabled because SetSourceCollectOnly marks it collect-only: it builds price history without opportunities or
+ * alerts until that is changed in Admin. Bike models are spread thin, so it needs fewer comps than the default.
  * Shipping is a rough collection cost, editable on the source.
  */
 class AddMotorcyclesSource implements DataPatchInterface

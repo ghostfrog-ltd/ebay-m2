@@ -35,9 +35,8 @@ final class SourceTest extends TestCase
         return [['0'], ['-5'], ['10081'], ['1.5'], ['abc'], [''], [null], [['60']]];
     }
 
-    public function testMotomineIsCollectedForPriceHistoryOnly(): void
+    public function testRc3dIsTheOnlyResearchSource(): void
     {
-        self::assertSame(['motomine', 'ebay-motorcycles', 'ebay-rc-3d', 'ebay-pedals', 'ebay-vr'], \GhostFrog\Ebay\Model\Collection\SourceSearches::collectOnly());
         self::assertSame(['ebay-rc-3d'], \GhostFrog\Ebay\Model\Collection\SourceSearches::research());
     }
 
@@ -165,6 +164,29 @@ final class SourceTest extends TestCase
             . ' WHERE gf_paused_source.id = listing.source_id AND COALESCE(gf_paused_source.enabled, 0) <> 1)',
             Source::activeListing($resource, 'listing')
         );
+    }
+
+    public function testNotCollectOnlyConditionKeepsListingsWithoutASource(): void
+    {
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('quoteIdentifier')->willReturnCallback(static fn(string $name): string => "`$name`");
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($db);
+        $resource->method('getTableName')->willReturnArgument(0);
+
+        self::assertSame(
+            'NOT EXISTS (SELECT 1 FROM `ghostfrog_ebay_sources` AS gf_collect_only_source'
+            . ' WHERE gf_collect_only_source.id = listing.source_id AND gf_collect_only_source.collect_only = 1)',
+            Source::notCollectOnly($resource, 'listing')
+        );
+    }
+
+    /** The Admin option is the only switch, so a flag in the definitions would do nothing. */
+    public function testDefinitionsCarryNoCollectOnlyFlag(): void
+    {
+        foreach (\GhostFrog\Ebay\Model\Collection\SourceSearches::DEFINITIONS as $domain => $definition) {
+            self::assertArrayNotHasKey('collect_only', $definition, $domain);
+        }
     }
 
     public function testWithinMaxBuyConditionComparesThePriceToTheSourceLimit(): void
@@ -322,6 +344,64 @@ final class SourceTest extends TestCase
     {
         $this->expectException(LocalizedException::class);
         $this->source($this->createMock(AdapterInterface::class))->save(6, ['enabled' => 'yes'], 'x');
+    }
+
+    public function testEnablingCollectOnlyRemovesOpportunitiesWithoutAReindex(): void
+    {
+        $row = $this->row(['enabled' => '1', 'collect_only' => '0']);
+        $db = $this->connection($row);
+        $db->expects(self::once())->method('update')->with(
+            'ghostfrog_ebay_sources',
+            self::callback(static fn(array $values): bool => $values['collect_only'] === 1
+                && !array_key_exists('enabled', $values)),
+            ['id = ?' => 6]
+        );
+        $db->expects(self::once())->method('delete')->with('ghostfrog_ebay_opportunities', self::callback(
+            static fn(array $where): bool => array_keys($where) === ['listing_id IN (?)']
+        ));
+        $indexers = $this->createMock(IndexerRegistry::class);
+        $indexers->expects(self::never())->method('get');
+
+        $source = $this->source($db, $indexers);
+        $source->save(6, ['enabled' => '1', 'collect_only' => '1', 'interval_minutes' => '60'], $source->revision($row));
+    }
+
+    public function testDisablingCollectOnlyInvalidatesOpportunitiesWhenSourceIsEnabled(): void
+    {
+        $row = $this->row(['enabled' => '1', 'collect_only' => '1']);
+        $db = $this->connection($row);
+        $db->expects(self::once())->method('update')->with(
+            'ghostfrog_ebay_sources',
+            self::callback(static fn(array $values): bool => $values['collect_only'] === 0),
+            ['id = ?' => 6]
+        );
+        $db->expects(self::never())->method('delete');
+        $indexer = $this->createMock(IndexerInterface::class);
+        $indexer->expects(self::once())->method('invalidate');
+        $indexers = $this->createMock(IndexerRegistry::class);
+        $indexers->expects(self::once())->method('get')->with('ghostfrog_ebay_opportunities')->willReturn($indexer);
+
+        $source = $this->source($db, $indexers);
+        $source->save(6, ['enabled' => '1', 'collect_only' => '0', 'interval_minutes' => '60'], $source->revision($row));
+    }
+
+    public function testDisablingCollectOnlyOnAPausedSourceDoesNotReindex(): void
+    {
+        $row = $this->row(['enabled' => '0', 'collect_only' => '1']);
+        $db = $this->connection($row);
+        $db->expects(self::once())->method('update');
+        $indexers = $this->createMock(IndexerRegistry::class);
+        $indexers->expects(self::never())->method('get');
+
+        $source = $this->source($db, $indexers);
+        $source->save(6, ['enabled' => '0', 'collect_only' => '0', 'interval_minutes' => '60'], $source->revision($row));
+    }
+
+    public function testInvalidCollectOnlyValueIsRejected(): void
+    {
+        $this->expectException(LocalizedException::class);
+        $this->source($this->createMock(AdapterInterface::class))
+            ->save(6, ['enabled' => '1', 'collect_only' => 'yes', 'interval_minutes' => '60'], 'x');
     }
 
     private function row(array $values): array

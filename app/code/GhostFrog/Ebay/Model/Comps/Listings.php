@@ -147,7 +147,9 @@ final class Listings
             // Paused sources drop out of opportunities, price checks and alerts.
             ->where('s.id IS NULL OR COALESCE(s.enabled, 0) = 1')
             // So do collect-only sources, which are kept for their price history.
-            ->where('s.domain IS NULL OR s.domain NOT IN (?)', SourceSearches::collectOnly());
+            ->where('s.id IS NULL OR COALESCE(s.collect_only, 0) = 0')
+            // Research sources inherit the same exclusion regardless of the Admin flag.
+            ->where('s.domain IS NULL OR s.domain NOT IN (?)', SourceSearches::research() ?: ['']);
         return $requireFresh ? $select->where(self::FRESH_OBSERVATION) : $select;
     }
 

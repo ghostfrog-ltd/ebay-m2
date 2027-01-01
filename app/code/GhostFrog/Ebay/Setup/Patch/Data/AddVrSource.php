@@ -9,8 +9,9 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
 
 /**
- * Registers the VR source: headsets, controllers and official parts. It starts enabled because SourceSearches
- * marks it collect-only: it builds price history without opportunities or alerts until that flag is removed.
+ * Registers the VR source: headsets, controllers and official parts. It starts enabled because
+ * SetSourceCollectOnly marks it collect-only: it builds price history without opportunities or alerts until that
+ * is changed in Admin.
  */
 class AddVrSource implements DataPatchInterface
 {
