@@ -292,8 +292,15 @@ final class SourceSearches
             'getitem_needs_title_key' => true,
             // FPV drones belong to ebay-fpv. A GoPro sold for one is still a GoPro.
             'exclude_titles' => '~^(?!.*\bgopro\b).*\b(?:fpv|avata)\b~i',
-            'categories' => [11724, 179697],
-            'queries' => ['a'],
+            // Camcorders (11724). The old 'a' seed only matched titles containing "A": 18 of 661 listings in a
+            // month were a known camera. Camera Drones (179697) was dropped: it held no action camera auctions.
+            'categories' => [11724],
+            'queries' => [
+                '(gopro, "go pro")',
+                '(dji, osmo) (action, pocket, 360)',
+                '(insta360, "insta 360")',
+                '(akaso, sjcam, "drift ghost")',
+            ],
         ],
         'ebay-watches' => [
             'categories' => [31387],
